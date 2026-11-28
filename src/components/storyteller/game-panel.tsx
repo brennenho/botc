@@ -94,7 +94,7 @@ function GameHistory({ events }: { events: GameEvent[] }) {
       <Select
         label="History order"
         variant="quiet"
-        className="mx-2 mt-1 min-h-11 self-start text-xs"
+        className="relative mx-2.5 mt-2 mb-3 h-8 gap-1 self-start px-2 text-xs pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:h-11"
         options={historyOrderOptions}
         value={order}
         onValueChange={setOrder}
