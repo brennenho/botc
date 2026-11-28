@@ -461,6 +461,22 @@
   background: #eee2c6;
 }
 
+.game-timeline-details .game-timeline-marker {
+  --marker-size: 26px;
+  position: relative;
+  justify-self: center;
+  padding: 5px;
+}
+
+.game-timeline-marker[data-marker="alive"] {
+  color: #46634c;
+  background: #dfe8dc;
+}
+
+.game-timeline-marker[data-marker="dead"] {
+  background: #e1ded7;
+}
+
 .game-timeline time {
   color: var(--ink-muted);
   font: 500 11px/1.4 var(--font-utility);

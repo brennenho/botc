@@ -65,8 +65,9 @@ function HistoryEntry({ event }: { event: PhaseDetail }) {
     return (
       <li>
         <Icon
+          className="game-timeline-marker"
+          data-marker={alive ? "alive" : "dead"}
           aria-hidden="true"
-          className="relative size-[26px] justify-self-center rounded-full bg-[var(--parchment-light)] p-1 text-[var(--ink-muted)]"
         />
         <span>
           <strong>{playerName}</strong> marked {alive ? "alive" : "dead"}
