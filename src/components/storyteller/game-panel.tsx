@@ -1,4 +1,4 @@
-import { Flag, Moon, Sun, Undo2 } from "lucide-react";
+import { Flag, Heart, Moon, Skull, Sun, Undo2 } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 
 import { NightOrderPanel } from "@/components/storyteller/night-order-sheet";
@@ -16,7 +16,7 @@ import { isPhaseReturn, phaseLabel } from "@/lib/game-phase";
 const eventTime = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
 const historyIcons = { day: Sun, night: Moon, setup: Flag, return: Undo2 };
 
-type ReminderEvent = Exclude<GameEvent, { kind: "phase_started" }>;
+type PhaseDetail = Exclude<GameEvent, { kind: "phase_started" }>;
 type HistoryOrder = "newest" | "oldest";
 
 const historyOrderOptions = [
@@ -35,20 +35,20 @@ function groupHistory(events: GameEvent[], order: HistoryOrder) {
   const groups: {
     anchor: GameEvent;
     returned: boolean;
-    reminders: ReminderEvent[];
+    details: PhaseDetail[];
   }[] = [];
-  let reminders: ReminderEvent[] = [];
+  let details: PhaseDetail[] = [];
 
   // History is newest first. Each phase start closes its own group, even on a return.
   for (const [index, event] of events.entries()) {
-    if (event.kind !== "phase_started") reminders.push(event);
+    if (event.kind !== "phase_started") details.push(event);
     if (event.kind === "phase_started" || index === events.length - 1) {
       groups.push({
         anchor: event,
         returned: isPhaseReturn(event, events[index + 1]),
-        reminders: order === "oldest" ? reminders.reverse() : reminders,
+        details: order === "oldest" ? details.reverse() : details,
       });
-      reminders = [];
+      details = [];
     }
   }
   return order === "oldest" ? groups.reverse() : groups;
@@ -58,7 +58,25 @@ function EventTime({ at }: { at: string }) {
   return <time dateTime={at}>{eventTime.format(new Date(at))}</time>;
 }
 
-function ReminderEntry({ event }: { event: ReminderEvent }) {
+function HistoryEntry({ event }: { event: PhaseDetail }) {
+  if (event.kind === "player_status_changed") {
+    const { playerName, alive } = event.playerStatus;
+    const Icon = alive ? Heart : Skull;
+    return (
+      <li>
+        <Icon
+          className="game-timeline-marker"
+          data-marker={alive ? "alive" : "dead"}
+          aria-hidden="true"
+        />
+        <span>
+          <strong>{playerName}</strong> marked {alive ? "alive" : "dead"}
+        </span>
+        <EventTime at={event.occurredAt} />
+      </li>
+    );
+  }
+
   const { label, playerName, roleId } = event.reminder;
   const action = event.kind === "reminder_placed" ? "Added to" : "Removed from";
   return (
@@ -100,7 +118,7 @@ function GameHistory({ events }: { events: GameEvent[] }) {
         onValueChange={setOrder}
       />
       <ol aria-label="Game history" role="list" className="game-timeline">
-        {groupHistory(events, order).map(({ anchor, returned, reminders }) => {
+        {groupHistory(events, order).map(({ anchor, returned, details }) => {
           const phase = phaseLabel(anchor);
           const marker = returned ? "return" : anchor.phase;
           const Icon = historyIcons[marker];
@@ -120,14 +138,14 @@ function GameHistory({ events }: { events: GameEvent[] }) {
           return (
             <li key={`${anchor.gameVersion}-${anchor.ordinal}`}>
               {order === "oldest" && phaseHeading}
-              {reminders.length > 0 && (
+              {details.length > 0 && (
                 <ol
-                  className="game-timeline-reminders"
+                  className="game-timeline-details"
                   role="list"
-                  aria-label={`${phase} reminders`}
+                  aria-label={`${phase} events`}
                 >
-                  {reminders.map((event) => (
-                    <ReminderEntry
+                  {details.map((event) => (
+                    <HistoryEntry
                       key={`${event.gameVersion}-${event.ordinal}`}
                       event={event}
                     />

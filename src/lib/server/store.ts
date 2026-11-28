@@ -381,7 +381,7 @@ export async function getStorytellerSnapshotByCode(
     getSupabaseAdmin()
       .from("game_events")
       .select(
-        "kind, reminder, phase, dayNumber:day_number, gameVersion:game_version, ordinal, occurredAt:occurred_at",
+        "kind, reminder, playerStatus:player_status, phase, dayNumber:day_number, gameVersion:game_version, ordinal, occurredAt:occurred_at",
       )
       .eq("game_id", game.id)
       .lte("game_version", game.version)

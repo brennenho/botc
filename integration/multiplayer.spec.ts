@@ -145,6 +145,20 @@ test("storyteller changes reach a connected player in realtime", async ({
   await expect(roleCard.getByText("Vote Used")).toBeVisible({
     timeout: 10_000,
   });
+
+  const observer = await storyteller.context.newPage();
+  await observer.goto(`/game/${joinCode}/storyteller`);
+  await observer.getByRole("button", { name: "Game", exact: true }).click();
+  await observer.getByRole("tab", { name: "History" }).click();
+  const entries = observer
+    .getByRole("list", { name: "Setup events" })
+    .getByRole("listitem");
+  await expect(entries).toHaveText([/Alice marked dead/]);
+  await lifeStatus.getByRole("button", { name: "Alive" }).click();
+  await expect(entries).toHaveText(
+    [/Alice marked alive/, /Alice marked dead/],
+    { timeout: 20_000 },
+  );
 });
 
 test("focus reconciliation recovers an update missed while realtime is unavailable", async ({

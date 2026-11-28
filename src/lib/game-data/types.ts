@@ -24,6 +24,10 @@ export type GameEvent = GamePhase & {
 } & (
     | { kind: "phase_started" }
     | {
+        kind: "player_status_changed";
+        playerStatus: { seatId: string; playerName: string; alive: boolean };
+      }
+    | {
         kind: "reminder_placed" | "reminder_removed";
         reminder: {
           label: string;
