@@ -56,7 +56,8 @@ test("@ipad starting mid-game and stepping back update open history and player v
   await observer.getByRole("tab", { name: "History" }).click();
   await expect(observer.getByText("No game events yet.")).toBeVisible();
   await page.getByText("Start mid-game").click();
-  await page.getByRole("combobox", { name: "Phase" }).selectOption("day");
+  await page.getByRole("combobox", { name: "Phase" }).click();
+  await page.getByRole("option", { name: "Day", exact: true }).click();
   await page.getByLabel("Number", { exact: true }).fill("3");
   await page.getByRole("button", { name: "Start tracking" }).click();
   await expect(

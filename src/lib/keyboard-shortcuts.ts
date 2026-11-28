@@ -52,7 +52,9 @@ export function isEditableKeyboardShortcutTarget(target: EventTarget | null) {
   if (!(target instanceof Element)) return false;
 
   return Boolean(
-    target.closest('input, textarea, select, [contenteditable="true"]'),
+    target.closest(
+      'input, textarea, select, [role="combobox"], [role="listbox"], [contenteditable="true"]',
+    ),
   );
 }
 

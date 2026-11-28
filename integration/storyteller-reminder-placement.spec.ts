@@ -284,8 +284,9 @@ test("@ipad missing setup reminders place directly from the compact tray", async
   );
   await expect(setup.locator(".reminder-token-face img")).toBeVisible();
   const order = observer.getByRole("combobox", { name: "History order" });
-  await expect(order).toHaveValue("newest");
-  await order.selectOption("oldest");
+  await expect(order).toHaveText("Newest first");
+  await order.click();
+  await observer.getByRole("option", { name: "Oldest first" }).click();
 
   const game = storyteller.page.getByRole("button", {
     name: "Game",
@@ -320,6 +321,7 @@ test("@ipad missing setup reminders place directly from the compact tray", async
     "Setup",
   ];
   await expect(historyRows).toHaveText([...newestFirst].reverse());
-  await order.selectOption("newest");
+  await order.click();
+  await observer.getByRole("option", { name: "Newest first" }).click();
   await expect(historyRows).toHaveText(newestFirst);
 });

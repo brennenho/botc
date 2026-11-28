@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import type { GamePhase } from "@/lib/game-data/types";
 import { nextPhase, phaseLabel, previousPhase } from "@/lib/game-phase";
 
@@ -11,6 +12,11 @@ export type PhaseControlsProps = {
   disabled: boolean;
   onChangePhase: (target: GamePhase) => void;
 };
+
+const phaseOptions = [
+  { value: "night", label: "Night" },
+  { value: "day", label: "Day" },
+] as const;
 
 export function NightPhaseControls({
   game,
@@ -41,10 +47,12 @@ export function NightPhaseControls({
         >
           <label>
             Phase
-            <select name="phase">
-              <option value="night">Night</option>
-              <option value="day">Day</option>
-            </select>
+            <Select
+              name="phase"
+              label="Phase"
+              defaultValue="night"
+              options={phaseOptions}
+            />
           </label>
           <label>
             Number

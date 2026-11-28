@@ -499,14 +499,6 @@
   font-size: 12px;
 }
 
-.night-start-form select {
-  height: 40px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-control);
-  padding-inline: 8px;
-  background: var(--control-secondary-bg);
-}
-
 .night-controls {
   display: flex;
   gap: 7px;

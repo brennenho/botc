@@ -7,6 +7,7 @@ import {
   type PhaseControlsProps,
 } from "@/components/storyteller/night-phase-controls";
 import { ReminderToken } from "@/components/storyteller/reminder-token";
+import { Select } from "@/components/ui/select";
 import { Tabs } from "@/components/ui/tabs";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import type { GameEvent } from "@/lib/game-data/types";
@@ -17,6 +18,11 @@ const historyIcons = { day: Sun, night: Moon, setup: Flag, return: Undo2 };
 
 type ReminderEvent = Exclude<GameEvent, { kind: "phase_started" }>;
 type HistoryOrder = "newest" | "oldest";
+
+const historyOrderOptions = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+] as const;
 
 const defaultHistoryOrder = (): HistoryOrder => "newest";
 const historyOrderCodec = {
@@ -85,17 +91,14 @@ function GameHistory({ events }: { events: GameEvent[] }) {
 
   return (
     <>
-      <select
-        aria-label="History order"
-        className="mx-[18px] mt-1 min-h-11 shrink-0 cursor-pointer self-start rounded-sm text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
+      <Select
+        label="History order"
+        variant="quiet"
+        className="mx-2 mt-1 min-h-11 self-start text-xs"
+        options={historyOrderOptions}
         value={order}
-        onChange={(event) =>
-          setOrder(historyOrderCodec.parse(event.target.value))
-        }
-      >
-        <option value="newest">Newest first</option>
-        <option value="oldest">Oldest first</option>
-      </select>
+        onValueChange={setOrder}
+      />
       <ol aria-label="Game history" role="list" className="game-timeline">
         {groupHistory(events, order).map(({ anchor, returned, reminders }) => {
           const phase = phaseLabel(anchor);
