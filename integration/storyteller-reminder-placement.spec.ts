@@ -197,8 +197,10 @@ test("@ipad missing setup reminders place directly from the compact tray", async
   await observer.goto(`/game/${joinCode}/storyteller`);
   await observer.getByRole("button", { name: "Game", exact: true }).click();
   await observer.getByRole("tab", { name: "History" }).click();
-  await expect(observer.getByText("No game events yet.")).toBeVisible();
   const timeline = observer.getByRole("list", { name: "Game history" });
+  const setup = timeline.getByRole("list", { name: "Setup events" });
+  const assignment = `${washerwomanSeat.playerName} was assigned the Washerwoman`;
+  await expect(setup.getByRole("listitem")).toContainText([assignment]);
 
   const summary = storyteller.page.getByRole("button", {
     name: "Show 2 missing setup reminders",
@@ -277,9 +279,8 @@ test("@ipad missing setup reminders place directly from the compact tray", async
     storyteller.page.locator('[aria-label^="Wrong reminder on"]'),
   ).toHaveCount(0);
 
-  const setup = timeline.getByRole("list", { name: "Setup events" });
   await expect(setup.getByRole("listitem")).toContainText(
-    `Townsfolk Added to ${targetPlayerName}`,
+    [`Townsfolk Added to ${targetPlayerName}`, assignment],
     { timeout: 20_000 },
   );
   await expect(setup.locator(".reminder-token-face img")).toBeVisible();
@@ -318,6 +319,7 @@ test("@ipad missing setup reminders place directly from the compact tray", async
     /Townsfolk Removed from/,
     "Night 1",
     /Townsfolk Added to/,
+    /was assigned the Washerwoman/,
     "Setup",
   ];
   await expect(historyRows).toHaveText([...newestFirst].reverse());
