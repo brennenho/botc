@@ -61,7 +61,7 @@ test("@ipad starting mid-game and stepping back update open history and player v
   await page.getByRole("button", { name: "Start tracking" }).click();
   await expect(
     observer.getByRole("list", { name: "Game history" }).getByRole("heading"),
-  ).toHaveText(["Day 3 began"], { timeout: 20_000 });
+  ).toHaveText(["Day 3"], { timeout: 20_000 });
   await expect(playerEdition.getByText("Day 3", { exact: true })).toBeVisible({
     timeout: 20_000,
   });
@@ -133,11 +133,11 @@ test("@ipad Storyteller tracks phases and each night starts a fresh checklist", 
   await history.click();
   const timeline = page.getByRole("list", { name: "Game history" });
   await expect(timeline.getByRole("heading")).toHaveText([
-    "Night 2 began",
-    "Day 1 began",
-    "Night 1 began",
+    "Night 2",
+    "Day 1",
+    "Night 1",
     "Returned to Setup",
-    "Night 1 began",
+    "Night 1",
   ]);
   await expect(timeline.locator(".lucide-moon")).toHaveCount(3);
   await expect(timeline.locator(".lucide-sun")).toHaveCount(1);

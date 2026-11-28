@@ -98,13 +98,7 @@ function GameHistory({ events }: { events: GameEvent[] }) {
                 data-marker={marker}
                 aria-hidden="true"
               />
-              <h3>
-                {returned
-                  ? `Returned to ${phase}`
-                  : started
-                    ? `${phase} began`
-                    : phase}
-              </h3>
+              <h3>{returned ? `Returned to ${phase}` : phase}</h3>
               {started && <EventTime at={anchor.occurredAt} />}
             </div>
           </li>

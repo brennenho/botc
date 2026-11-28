@@ -312,7 +312,7 @@ test("@ipad missing setup reminders place directly from the compact tray", async
     .or(setup.getByRole("listitem"));
   await expect(historyRows).toHaveText([
     /Townsfolk Removed from/,
-    "Night 1 began",
+    "Night 1",
     /Townsfolk Added to/,
     "Setup",
   ]);
