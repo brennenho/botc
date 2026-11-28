@@ -39,13 +39,8 @@ function groupHistory(events: GameEvent[]) {
   return groups;
 }
 
-function EventTime({ at, latest }: { at: string; latest: boolean }) {
-  return (
-    <div className="game-timeline-timestamp">
-      {latest && <span>Latest</span>}
-      <time dateTime={at}>{eventTime.format(new Date(at))}</time>
-    </div>
-  );
+function EventTime({ at }: { at: string }) {
+  return <time dateTime={at}>{eventTime.format(new Date(at))}</time>;
 }
 
 function ReminderEntry({
@@ -58,7 +53,7 @@ function ReminderEntry({
   const { label, playerName, roleId } = event.reminder;
   const action = event.kind === "reminder_placed" ? "Added to" : "Removed from";
   return (
-    <li>
+    <li aria-current={latest || undefined}>
       <ReminderToken label={label} roleId={roleId} size="inline" />
       <div>
         <strong>{label}</strong>{" "}
@@ -66,7 +61,7 @@ function ReminderEntry({
           {action} {playerName ?? "the board"}
         </small>
       </div>
-      <EventTime at={event.occurredAt} latest={latest} />
+      <EventTime at={event.occurredAt} />
     </li>
   );
 }
@@ -88,7 +83,10 @@ function GameHistory({ events }: { events: GameEvent[] }) {
         const Icon = historyIcons[marker];
         const started = anchor.kind === "phase_started";
         return (
-          <li key={`${anchor.gameVersion}-${anchor.ordinal}`}>
+          <li
+            key={`${anchor.gameVersion}-${anchor.ordinal}`}
+            aria-current={(started && anchor === events[0]) || undefined}
+          >
             {reminders.length > 0 && (
               <ol
                 className="game-timeline-reminders"
@@ -111,12 +109,7 @@ function GameHistory({ events }: { events: GameEvent[] }) {
                 aria-hidden="true"
               />
               <h3>{returned ? `Returned to ${phase}` : phase}</h3>
-              {started && (
-                <EventTime
-                  at={anchor.occurredAt}
-                  latest={anchor === events[0]}
-                />
-              )}
+              {started && <EventTime at={anchor.occurredAt} />}
             </div>
           </li>
         );

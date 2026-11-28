@@ -283,8 +283,12 @@ test("@ipad missing setup reminders place directly from the compact tray", async
     { timeout: 20_000 },
   );
   await expect(setup.locator(".reminder-token-face img")).toBeVisible();
-  const latest = timeline.getByText("Latest", { exact: true });
-  await expect(setup.getByRole("listitem")).toContainText("Latest");
+  const latest = timeline.locator('[aria-current="true"]');
+  await expect(latest).toContainText(`Townsfolk Added to ${targetPlayerName}`);
+  await expect(latest.locator(".reminder-token-face")).toHaveCSS(
+    "outline-style",
+    "solid",
+  );
 
   const game = storyteller.page.getByRole("button", {
     name: "Game",
@@ -293,11 +297,13 @@ test("@ipad missing setup reminders place directly from the compact tray", async
   await game.click();
   await storyteller.page.getByRole("button", { name: "Begin Night 1" }).click();
   await game.click();
-  const nightPhase = timeline.locator(".game-timeline-phase").filter({
-    has: observer.getByRole("heading", { name: "Night 1", exact: true }),
-  });
-  await expect(nightPhase).toContainText("Latest", { timeout: 20_000 });
-  await expect(latest).toHaveCount(1);
+  await expect(
+    latest.getByRole("heading", { name: "Night 1", exact: true }),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(latest.locator(".game-timeline-marker")).toHaveCSS(
+    "outline-style",
+    "solid",
+  );
 
   await storyteller.page
     .getByRole("button", { name: `Townsfolk reminder on ${targetPlayerName}` })
@@ -313,8 +319,9 @@ test("@ipad missing setup reminders place directly from the compact tray", async
     `Townsfolk Removed from ${targetPlayerName}`,
     { timeout: 20_000 },
   );
-  await expect(night.getByRole("listitem")).toContainText("Latest");
-  await expect(latest).toHaveCount(1);
+  await expect(latest).toContainText(
+    `Townsfolk Removed from ${targetPlayerName}`,
+  );
   const historyRows = timeline
     .getByRole("heading")
     .or(night.getByRole("listitem"))

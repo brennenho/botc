@@ -457,17 +457,17 @@
   background: #eee2c6;
 }
 
-.game-timeline-timestamp {
+.game-timeline [aria-current="true"] :is(.game-timeline-marker, .reminder-token-face) {
+  outline: 1.5px solid var(--brass-dark);
+  outline-offset: 2px;
+}
+
+.game-timeline time {
   color: var(--ink-muted);
   font: 500 11px/1.4 var(--font-utility);
   font-variant-numeric: tabular-nums;
   text-align: end;
   white-space: nowrap;
-}
-
-.game-timeline-timestamp > span {
-  display: block;
-  color: var(--oxblood);
 }
 
 .night-phase-footer {
