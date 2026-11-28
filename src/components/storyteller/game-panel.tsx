@@ -1,6 +1,7 @@
 import { Flag, Heart, Moon, Skull, Sun, Undo2 } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 
+import { AssignmentHistory } from "@/components/storyteller/assignment-history";
 import { NightOrderPanel } from "@/components/storyteller/night-order-sheet";
 import {
   NightPhaseControls,
@@ -59,6 +60,15 @@ function EventTime({ at }: { at: string }) {
 }
 
 function HistoryEntry({ event }: { event: PhaseDetail }) {
+  if (event.kind === "character_assignments_changed") {
+    return (
+      <li>
+        <AssignmentHistory assignments={event.assignments} />
+        <EventTime at={event.occurredAt} />
+      </li>
+    );
+  }
+
   if (event.kind === "player_status_changed") {
     const { playerName, alive } = event.playerStatus;
     const Icon = alive ? Heart : Skull;

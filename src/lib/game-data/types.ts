@@ -17,12 +17,25 @@ export type Phase = "setup" | "day" | "night";
 
 export type GamePhase = { phase: Phase; dayNumber: number };
 
+type AssignmentChange = {
+  seatId: string;
+  playerName: string;
+  fromRoleId: string | null;
+  toRoleId: string | null;
+};
+
+export type CharacterAssignments = [AssignmentChange, ...AssignmentChange[]];
+
 export type GameEvent = GamePhase & {
   gameVersion: number;
   ordinal: number;
   occurredAt: string;
 } & (
     | { kind: "phase_started" }
+    | {
+        kind: "character_assignments_changed";
+        assignments: CharacterAssignments;
+      }
     | {
         kind: "player_status_changed";
         playerStatus: { seatId: string; playerName: string; alive: boolean };

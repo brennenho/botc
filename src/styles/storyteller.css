@@ -419,11 +419,28 @@
 }
 
 .game-timeline > li:first-child > .game-timeline-details:first-child > li:first-child::before {
-  inset-block-start: 50%;
+  inset-block-start: var(--detail-center, 50%);
 }
 
 .game-timeline > li:last-child > .game-timeline-details:last-child > li:last-child::before {
-  inset-block-end: 50%;
+  inset-block-end: calc(100% - var(--detail-center, 50%));
+}
+
+.game-timeline-details > li:has(details) {
+  /* The connector meets the summary icon even when the roster expands below it. */
+  --detail-center: 18px;
+  align-items: start;
+}
+
+.game-timeline-details > li:has(details) time {
+  margin-block-start: 5px;
+}
+
+.game-timeline-character {
+  position: relative;
+  justify-self: center;
+  width: 26px;
+  height: 26px;
 }
 
 .game-timeline-details .reminder-token {
@@ -475,6 +492,11 @@
 
 .game-timeline-marker[data-marker="dead"] {
   background: #e1ded7;
+}
+
+.game-timeline-marker[data-marker="assignments"] {
+  color: #715c3b;
+  background: #e8dfce;
 }
 
 .game-timeline time {

@@ -153,10 +153,11 @@ test("storyteller changes reach a connected player in realtime", async ({
   const entries = observer
     .getByRole("list", { name: "Setup events" })
     .getByRole("listitem");
-  await expect(entries).toHaveText([/Alice marked dead/]);
+  const chefAssignment = /Alice was assigned the Chef/;
+  await expect(entries).toHaveText([/Alice marked dead/, chefAssignment]);
   await lifeStatus.getByRole("button", { name: "Alive" }).click();
   await expect(entries).toHaveText(
-    [/Alice marked alive/, /Alice marked dead/],
+    [/Alice marked alive/, /Alice marked dead/, chefAssignment],
     { timeout: 20_000 },
   );
 });
