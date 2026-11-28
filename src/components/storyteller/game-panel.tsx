@@ -39,11 +39,22 @@ function groupHistory(events: GameEvent[]) {
   return groups;
 }
 
-function EventTime({ at }: { at: string }) {
-  return <time dateTime={at}>{eventTime.format(new Date(at))}</time>;
+function EventTime({ at, latest }: { at: string; latest: boolean }) {
+  return (
+    <div className="game-timeline-timestamp">
+      {latest && <span>Latest</span>}
+      <time dateTime={at}>{eventTime.format(new Date(at))}</time>
+    </div>
+  );
 }
 
-function ReminderEntry({ event }: { event: ReminderEvent }) {
+function ReminderEntry({
+  event,
+  latest,
+}: {
+  event: ReminderEvent;
+  latest: boolean;
+}) {
   const { label, playerName, roleId } = event.reminder;
   const action = event.kind === "reminder_placed" ? "Added to" : "Removed from";
   return (
@@ -55,7 +66,7 @@ function ReminderEntry({ event }: { event: ReminderEvent }) {
           {action} {playerName ?? "the board"}
         </small>
       </div>
-      <EventTime at={event.occurredAt} />
+      <EventTime at={event.occurredAt} latest={latest} />
     </li>
   );
 }
@@ -88,6 +99,7 @@ function GameHistory({ events }: { events: GameEvent[] }) {
                   <ReminderEntry
                     key={`${event.gameVersion}-${event.ordinal}`}
                     event={event}
+                    latest={event === events[0]}
                   />
                 ))}
               </ol>
@@ -99,7 +111,12 @@ function GameHistory({ events }: { events: GameEvent[] }) {
                 aria-hidden="true"
               />
               <h3>{returned ? `Returned to ${phase}` : phase}</h3>
-              {started && <EventTime at={anchor.occurredAt} />}
+              {started && (
+                <EventTime
+                  at={anchor.occurredAt}
+                  latest={anchor === events[0]}
+                />
+              )}
             </div>
           </li>
         );
