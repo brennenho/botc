@@ -432,8 +432,54 @@
   align-items: start;
 }
 
-.game-timeline-details > li:has(details) time {
-  margin-block-start: 5px;
+.assignment-history {
+  grid-column: 2 / -1;
+}
+
+.assignment-history summary time {
+  margin-inline-start: auto;
+}
+
+.assignment-roster {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-block: 6px 5px;
+  font-size: 12px;
+  text-align: start;
+}
+
+.assignment-roster th {
+  text-align: start;
+  font-weight: 400;
+}
+
+.assignment-roster th:first-child {
+  width: 39%;
+  padding-inline-end: 10px;
+}
+
+.assignment-roster thead th {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--control-border);
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.assignment-roster tbody :is(th, td) {
+  padding-block: 3px;
+}
+
+.assignment-roster tbody tr + tr > * {
+  border-top: 1px solid var(--control-hover);
+}
+
+.assignment-roster-token {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
 }
 
 .game-timeline-character {
@@ -490,7 +536,8 @@
   background: #dfe8dc;
 }
 
-.game-timeline-marker[data-marker="dead"] {
+.game-timeline-marker[data-marker="dead"],
+.game-timeline-marker[data-marker="cleared"] {
   background: #e1ded7;
 }
 

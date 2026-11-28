@@ -63,8 +63,10 @@ function HistoryEntry({ event }: { event: PhaseDetail }) {
   if (event.kind === "character_assignments_changed") {
     return (
       <li>
-        <AssignmentHistory assignments={event.assignments} />
-        <EventTime at={event.occurredAt} />
+        <AssignmentHistory
+          assignments={event.assignments}
+          time={<EventTime at={event.occurredAt} />}
+        />
       </li>
     );
   }

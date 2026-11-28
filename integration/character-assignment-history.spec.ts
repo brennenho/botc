@@ -57,8 +57,12 @@ test("@ipad a partial deal appears as one expandable entry in storyteller histor
   const details = entries.first().locator("details");
   await expect(details).toHaveJSProperty("open", false);
   await details.locator("summary").press("Enter");
-  await expect(details.getByRole("term")).toHaveText(dealtPlayers);
-  await expect(details.getByRole("definition")).toHaveText(dealtRoles);
+  await expect(details.getByRole("columnheader")).toHaveText([
+    "Player",
+    "Character",
+  ]);
+  await expect(details.getByRole("rowheader")).toHaveText(dealtPlayers);
+  await expect(details.getByRole("cell")).toHaveText(dealtRoles);
   await details.locator("summary").press("Enter");
   await expect(details).toHaveJSProperty("open", false);
   expect(
@@ -74,4 +78,11 @@ test("@ipad a partial deal appears as one expandable entry in storyteller histor
     /4 characters assigned/,
     /Mira was assigned the Chef/,
   ]);
+  const cleared = entries.first();
+  await cleared.locator("summary").click();
+  await expect(cleared.getByRole("columnheader")).toHaveText([
+    "Player",
+    "Previous character",
+  ]);
+  await expect(cleared.getByRole("row", { name: "Mira Chef" })).toBeVisible();
 });
