@@ -56,15 +56,13 @@ test("@ipad starting mid-game and stepping back update open history and player v
   await observer.getByRole("tab", { name: "History" }).click();
   await expect(observer.getByText("No game events yet.")).toBeVisible();
   await page.getByText("Start mid-game").click();
-  await page.getByRole("combobox", { name: "Phase" }).selectOption("day");
+  await page.getByRole("combobox", { name: "Phase" }).click();
+  await page.getByRole("option", { name: "Day", exact: true }).click();
   await page.getByLabel("Number", { exact: true }).fill("3");
   await page.getByRole("button", { name: "Start tracking" }).click();
   await expect(
-    observer
-      .getByRole("list", { name: "Game history" })
-      .getByRole("listitem")
-      .locator("span"),
-  ).toHaveText(["Day 3 began"], { timeout: 20_000 });
+    observer.getByRole("list", { name: "Game history" }).getByRole("heading"),
+  ).toHaveText(["Day 3"], { timeout: 20_000 });
   await expect(playerEdition.getByText("Day 3", { exact: true })).toBeVisible({
     timeout: 20_000,
   });
@@ -135,12 +133,12 @@ test("@ipad Storyteller tracks phases and each night starts a fresh checklist", 
   ).toHaveText("Game");
   await history.click();
   const timeline = page.getByRole("list", { name: "Game history" });
-  await expect(timeline.getByRole("listitem").locator("span")).toHaveText([
-    "Night 2 began",
-    "Day 1 began",
-    "Night 1 began",
+  await expect(timeline.getByRole("heading")).toHaveText([
+    "Night 2",
+    "Day 1",
+    "Night 1",
     "Returned to Setup",
-    "Night 1 began",
+    "Night 1",
   ]);
   await expect(timeline.locator(".lucide-moon")).toHaveCount(3);
   await expect(timeline.locator(".lucide-sun")).toHaveCount(1);
@@ -167,9 +165,8 @@ test("@ipad Storyteller tracks phases and each night starts a fresh checklist", 
   await expect(
     page
       .getByRole("list", { name: "Game history" })
-      .getByRole("listitem")
-      .first()
-      .locator("span"),
+      .getByRole("heading")
+      .first(),
   ).toHaveText("Returned to Night 2");
   await button("Players").click();
   await button("Game").click();
