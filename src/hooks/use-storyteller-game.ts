@@ -24,6 +24,7 @@ function applyPatch(
   snapshot: StorytellerSnapshot,
   patch: StorytellerPatch,
 ): StorytellerSnapshot {
+  const { setAlignment } = patch;
   return {
     ...snapshot,
     game: {
@@ -32,7 +33,13 @@ function applyPatch(
       dayNumber: patch.dayNumber ?? snapshot.game.dayNumber,
       version: snapshot.game.version + 1,
     },
-    seats: patch.seats ?? snapshot.seats,
+    seats: setAlignment
+      ? snapshot.seats.map((seat) =>
+          seat.id === setAlignment.seatId
+            ? { ...seat, alignment: setAlignment.alignment }
+            : seat,
+        )
+      : (patch.seats ?? snapshot.seats),
     gameTokens: patch.gameTokens ?? snapshot.gameTokens,
   };
 }

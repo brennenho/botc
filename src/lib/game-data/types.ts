@@ -33,6 +33,15 @@ export type GameEvent = GamePhase & {
 } & (
     | { kind: "phase_started" }
     | {
+        kind: "alignment_changed";
+        alignmentChange: {
+          seatId: string;
+          playerName: string;
+          from: Alignment;
+          to: Alignment;
+        };
+      }
+    | {
         kind: "character_assignments_changed";
         assignments: CharacterAssignments;
       }
@@ -145,6 +154,7 @@ export type StorytellerSnapshot = {
 };
 
 export type StorytellerPatch = {
+  setAlignment?: { seatId: string; alignment: Alignment };
   phase?: Phase;
   dayNumber?: number;
   seats?: Seat[];

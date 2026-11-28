@@ -62,6 +62,18 @@ describe("backend request validation", () => {
     expect(result.expectedVersion).toBe(4);
     expect(result.seats?.[0]?.claimedByPlayer).toBe(true);
   });
+
+  it("accepts the alignment toggle only as a standalone action", () => {
+    const toggle = {
+      code: "AB2CD3",
+      expectedVersion: 4,
+      setAlignment: { seatId: seat.id, alignment: "evil" },
+    };
+    expect(storytellerPatchSchema.parse(toggle)).toEqual(toggle);
+    expect(
+      storytellerPatchSchema.safeParse({ ...toggle, seats: [seat] }).success,
+    ).toBe(false);
+  });
 });
 
 describe("server credentials", () => {

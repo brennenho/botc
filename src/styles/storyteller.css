@@ -536,6 +536,16 @@
   background: #dfe8dc;
 }
 
+.game-timeline-marker[data-marker="good"] {
+  color: var(--team-townsfolk-accent);
+  background: #dfe9ef;
+}
+
+.game-timeline-marker[data-marker="evil"] {
+  color: var(--team-minion-accent);
+  background: #ead8d1;
+}
+
 .game-timeline-marker[data-marker="dead"],
 .game-timeline-marker[data-marker="cleared"] {
   background: #e1ded7;

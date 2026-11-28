@@ -57,15 +57,28 @@ export const joinGameSchema = z
   .strict();
 
 export const storytellerPatchSchema = z
-  .object({
+  .strictObject({
     code: gameCode,
     expectedVersion: z.number().int().positive(),
     phase: z.enum(["setup", "day", "night"]).optional(),
     dayNumber: z.number().int().positive().optional(),
     seats: z.array(mutableSeat).max(20).optional(),
     gameTokens: z.array(mutableToken).max(250).optional(),
+    setAlignment: z
+      .strictObject({
+        seatId: z.string().uuid(),
+        alignment: z.enum(["good", "evil"]),
+      })
+      .optional(),
   })
-  .strict();
+  .refine(
+    ({ setAlignment, phase, dayNumber, seats, gameTokens }) =>
+      !setAlignment ||
+      [phase, dayNumber, seats, gameTokens].every(
+        (value) => value === undefined,
+      ),
+    "Save manual alignment changes separately from other game updates.",
+  );
 
 export const gameCodeSchema = gameCode;
 export const seatIdSchema = z.string().uuid();
