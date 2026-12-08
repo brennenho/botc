@@ -1,4 +1,4 @@
-import { Flag, Heart, Moon, Skull, Sun, Undo2 } from "lucide-react";
+import { Flag, Heart, Moon, Scale, Skull, Sun, Undo2 } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 
 import { AssignmentHistory } from "@/components/storyteller/assignment-history";
@@ -16,6 +16,7 @@ import { isPhaseReturn, phaseLabel } from "@/lib/game-phase";
 
 const eventTime = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
 const historyIcons = { day: Sun, night: Moon, setup: Flag, return: Undo2 };
+const alignmentNames = { good: "Good", evil: "Evil" };
 
 type PhaseDetail = Exclude<GameEvent, { kind: "phase_started" }>;
 type HistoryOrder = "newest" | "oldest";
@@ -60,6 +61,24 @@ function EventTime({ at }: { at: string }) {
 }
 
 function HistoryEntry({ event }: { event: PhaseDetail }) {
+  if (event.kind === "alignment_changed") {
+    const { playerName, from, to } = event.alignmentChange;
+    return (
+      <li>
+        <Scale
+          className="game-timeline-marker"
+          data-marker={to}
+          aria-hidden="true"
+        />
+        <span>
+          <strong>{playerName}</strong> changed from {alignmentNames[from]} to{" "}
+          {alignmentNames[to]}
+        </span>
+        <EventTime at={event.occurredAt} />
+      </li>
+    );
+  }
+
   if (event.kind === "character_assignments_changed") {
     return (
       <li>

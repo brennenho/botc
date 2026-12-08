@@ -374,7 +374,7 @@ export function StorytellerApp({
             });
           }}
           onSetAlignment={(seatId, alignment) =>
-            updateSeat(seatId, { alignment })
+            commit({ setAlignment: { seatId, alignment } })
           }
           onSetGhostVote={(seatId, ghostVoteAvailable) =>
             updateSeat(seatId, { ghostVoteAvailable })

@@ -131,6 +131,36 @@ describe("game synchronization hooks", () => {
     });
   });
 
+  it("applies a manual alignment change to the selected seat while saving", async () => {
+    const initial = storytellerSnapshot();
+    const alice = initial.seats[0]!;
+    const bob = { ...alice, id: "seat-b", seatIndex: 1, playerName: "Bob" };
+    initial.seats.push(bob);
+    const setAlignment = { seatId: bob.id, alignment: "evil" as const };
+    const expectedSeats = [
+      alice,
+      { ...bob, alignment: setAlignment.alignment },
+    ];
+    apiMocks.updateStorytellerGame.mockResolvedValueOnce({
+      snapshot: {
+        ...initial,
+        game: { ...initial.game, version: 2 },
+        seats: expectedSeats,
+      },
+    });
+
+    const { result } = renderHook(() => useStorytellerGame("ABC234", initial));
+    act(() => result.current.commit({ setAlignment }));
+
+    expect(result.current.saveState).toBe("saving");
+    expect(result.current.snapshot.seats).toEqual(expectedSeats);
+    await waitFor(() => expect(result.current.saveState).toBe("idle"));
+    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledWith("ABC234", {
+      setAlignment,
+      expectedVersion: 1,
+    });
+  });
+
   it("reconciles the optimistic snapshot after a failed save", async () => {
     const recovered = storytellerSnapshot(2);
     recovered.game.phase = "day";

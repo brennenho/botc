@@ -381,7 +381,7 @@ export async function getStorytellerSnapshotByCode(
     getSupabaseAdmin()
       .from("game_events")
       .select(
-        "kind, reminder, playerStatus:player_status, assignments, phase, dayNumber:day_number, gameVersion:game_version, ordinal, occurredAt:occurred_at",
+        "kind, reminder, playerStatus:player_status, assignments, alignmentChange:alignment_change, phase, dayNumber:day_number, gameVersion:game_version, ordinal, occurredAt:occurred_at",
       )
       .eq("game_id", game.id)
       .lte("game_version", game.version)
@@ -455,15 +455,27 @@ export async function updateStorytellerGameByCode(
     metadata: token.metadata,
   }));
   const normalizedCode = normalizeGameCode(gameCode);
-  const { data, error } = (await getSupabaseAdmin().rpc("botc_update_game", {
-    p_day_number: patch.dayNumber ?? null,
+  const gameParams = {
     p_expected_version: expectedVersion,
-    p_game_tokens: tokenPayload ?? null,
     p_join_code: normalizedCode,
-    p_phase: patch.phase ?? null,
-    p_seats: seatPayload ?? null,
     p_storyteller_token_hash: hashToken(credential),
-  })) as RpcResult;
+  };
+  const db = getSupabaseAdmin();
+  const { data, error } = (
+    patch.setAlignment
+      ? await db.rpc("botc_set_alignment", {
+          ...gameParams,
+          p_seat_id: patch.setAlignment.seatId,
+          p_alignment: patch.setAlignment.alignment,
+        })
+      : await db.rpc("botc_update_game", {
+          ...gameParams,
+          p_day_number: patch.dayNumber ?? null,
+          p_game_tokens: tokenPayload ?? null,
+          p_phase: patch.phase ?? null,
+          p_seats: seatPayload ?? null,
+        })
+  ) as RpcResult;
 
   if (error) throw databaseError(error, "Unable to update game.");
   const result = (

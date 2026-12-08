@@ -89,7 +89,7 @@ test("@smoke an uploaded script survives a reload and reaches the joining player
   ).toBeVisible();
 });
 
-test("storyteller changes reach a connected player in realtime", async ({
+test("@ipad storyteller changes reach a connected player in realtime", async ({
   createActor,
 }) => {
   const storyteller = await createActor();
@@ -158,6 +158,25 @@ test("storyteller changes reach a connected player in realtime", async ({
   await lifeStatus.getByRole("button", { name: "Alive" }).click();
   await expect(entries).toHaveText(
     [/Alice marked alive/, /Alice marked dead/, chefAssignment],
+    { timeout: 20_000 },
+  );
+
+  const alignment = storyteller.page.getByRole("group", { name: "Alignment" });
+  const evil = alignment.getByRole("button", { name: "Evil" });
+  await evil.click();
+  await expect(roleCard.getByText("Townsfolk · Evil")).toBeVisible({
+    timeout: 10_000,
+  });
+  await evil.click();
+  await alignment.getByRole("button", { name: "Good" }).click();
+  await expect(entries).toHaveText(
+    [
+      /Alice changed from Evil to Good/,
+      /Alice changed from Good to Evil/,
+      /Alice marked alive/,
+      /Alice marked dead/,
+      chefAssignment,
+    ],
     { timeout: 20_000 },
   );
 });
