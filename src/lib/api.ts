@@ -52,6 +52,33 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     body = await response.json();
   } catch (cause) {
+    // An intermediary can return an HTML denial instead of the game API's
+    // structured error. A blocked request does not invalidate the game cookie.
+    if (response.status === 403) {
+      const requestId =
+        response.headers.get("x-vercel-id") ??
+        response.headers.get("x-request-id");
+      const error = new AppError(
+        "access_blocked",
+        "Access to the game server was blocked.",
+        {
+          status: response.status,
+          retryable: true,
+          retryAfterSeconds: retryAfterSeconds(response),
+        },
+      );
+      captureException(error, {
+        failure: "access_blocked",
+        method: init?.method ?? "GET",
+        source: "api_client",
+        status: response.status,
+        url: url.split("?")[0]!,
+        content_type: response.headers.get("content-type") ?? "unknown",
+        ...(requestId && { request_id: requestId }),
+      });
+      throw error;
+    }
+
     const error = new AppError(
       "invalid_response",
       response.ok

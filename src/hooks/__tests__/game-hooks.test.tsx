@@ -22,8 +22,10 @@ vi.mock("@/hooks/use-game-invalidation", () => ({
   useGameInvalidation: vi.fn(),
 }));
 
+import { useGameInvalidation } from "@/hooks/use-game-invalidation";
 import { usePlayerGame } from "@/hooks/use-player-game";
 import { useStorytellerGame } from "@/hooks/use-storyteller-game";
+import { AppError } from "@/lib/app-error";
 
 function storytellerSnapshot(version = 1): StorytellerSnapshot {
   return {
@@ -182,6 +184,116 @@ describe("game synchronization hooks", () => {
     expect(result.current.snapshot.game).toMatchObject({
       phase: "day",
       version: 2,
+    });
+  });
+
+  it("backs off automatic refreshes after a blocked read and lets the user retry immediately", async () => {
+    const blocked = new AppError("access_blocked", "Blocked", {
+      status: 403,
+      retryAfterSeconds: 90,
+    });
+    apiMocks.fetchStorytellerGame
+      .mockRejectedValueOnce(blocked)
+      .mockResolvedValueOnce({ snapshot: storytellerSnapshot(2) })
+      .mockResolvedValueOnce({ snapshot: storytellerSnapshot(3) });
+    const { result } = renderHook(() =>
+      useStorytellerGame("ABC234", storytellerSnapshot()),
+    );
+    const invalidate =
+      vi.mocked(useGameInvalidation).mock.lastCall![0].onInvalidate;
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(result.current.refreshError).toBe(blocked);
+    act(() => {
+      void invalidate();
+    });
+    expect(apiMocks.fetchStorytellerGame).toHaveBeenCalledOnce();
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(result.current.refreshError).toBeNull();
+    await act(async () => {
+      await invalidate();
+    });
+    expect(result.current.snapshot.game.version).toBe(3);
+  });
+
+  it("resumes automatic refreshes only after the blocked read's retry window", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1000);
+    try {
+      apiMocks.fetchStorytellerGame
+        .mockRejectedValueOnce(
+          new AppError("access_blocked", "Blocked", { retryAfterSeconds: 90 }),
+        )
+        .mockResolvedValueOnce({ snapshot: storytellerSnapshot(2) });
+      const { result } = renderHook(() =>
+        useStorytellerGame("ABC234", storytellerSnapshot()),
+      );
+      const invalidate =
+        vi.mocked(useGameInvalidation).mock.lastCall![0].onInvalidate;
+      await act(async () => {
+        await result.current.refresh();
+      });
+      now.mockReturnValue(90_999);
+      act(() => {
+        void invalidate();
+      });
+      expect(apiMocks.fetchStorytellerGame).toHaveBeenCalledOnce();
+      now.mockReturnValue(91_000);
+      await act(async () => {
+        await invalidate();
+      });
+      expect(result.current.snapshot.game.version).toBe(2);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("preserves unsaved edits after a blocked patch until an explicit reload succeeds", async () => {
+    const blocked = new AppError("access_blocked", "Blocked", { status: 403 });
+    apiMocks.updateStorytellerGame
+      .mockRejectedValueOnce(blocked)
+      .mockResolvedValueOnce({ snapshot: storytellerSnapshot(4) });
+    apiMocks.fetchStorytellerGame
+      .mockRejectedValueOnce(blocked)
+      .mockResolvedValueOnce({ snapshot: storytellerSnapshot(3) });
+    const { result } = renderHook(() =>
+      useStorytellerGame("ABC234", storytellerSnapshot()),
+    );
+    const invalidate =
+      vi.mocked(useGameInvalidation).mock.lastCall![0].onInvalidate;
+    act(() => {
+      result.current.commit({ phase: "night" });
+      result.current.commit({ dayNumber: 2 });
+      void invalidate();
+    });
+    await waitFor(() => expect(result.current.saveState).toBe("error"));
+    expect(result.current.saveError).toEqual({
+      error: blocked,
+      reconciled: false,
+    });
+    act(() => {
+      void invalidate();
+      result.current.commit({ phase: "day" });
+    });
+    expect(apiMocks.fetchStorytellerGame).not.toHaveBeenCalled();
+    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledOnce();
+    await act(() => result.current.recoverSave());
+    expect(result.current.snapshot.game).toMatchObject({
+      phase: "night",
+      dayNumber: 2,
+    });
+    expect(result.current.saveError?.reconciled).toBe(false);
+    await act(() => result.current.recoverSave());
+    expect(result.current.snapshot.game.version).toBe(3);
+    expect(result.current.saveError).toBeNull();
+    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledOnce();
+    act(() => result.current.commit({ phase: "day" }));
+    await waitFor(() => expect(result.current.saveState).toBe("idle"));
+    expect(apiMocks.updateStorytellerGame).toHaveBeenLastCalledWith("ABC234", {
+      phase: "day",
+      expectedVersion: 3,
     });
   });
 

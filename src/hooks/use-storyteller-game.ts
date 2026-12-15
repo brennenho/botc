@@ -69,6 +69,10 @@ export function useStorytellerGame(
   const queueFailedRef = useRef(false);
   const queueFailureRef = useRef<AppError | null>(null);
   const requestIdRef = useRef(0);
+  // A blocked read can recover automatically. After a blocked write, keep
+  // the unsaved snapshot visible until the storyteller chooses to reload.
+  const nextRefreshAtRef = useRef(0);
+  const needsReloadRef = useRef(false);
 
   const refresh = useCallback(async () => {
     const requestId = ++requestIdRef.current;
@@ -78,6 +82,8 @@ export function useStorytellerGame(
       const result = await fetchStorytellerGame(gameCode);
       if (requestId !== requestIdRef.current) return false;
       if (pendingRef.current === 0) {
+        nextRefreshAtRef.current = 0;
+        needsReloadRef.current = false;
         serverVersionRef.current = result.snapshot.game.version;
         snapshotRef.current = result.snapshot;
         setSnapshot(result.snapshot);
@@ -87,13 +93,19 @@ export function useStorytellerGame(
       return true;
     } catch (cause) {
       if (requestId !== requestIdRef.current) return false;
-      setRefreshError(toAppError(cause, "Unable to refresh the game."));
+      const error = toAppError(cause, "Unable to refresh the game.");
+      if (error.code === "access_blocked") {
+        nextRefreshAtRef.current =
+          Date.now() + Math.max(60, error.retryAfterSeconds ?? 0) * 1000;
+      }
+      setRefreshError(error);
       setRefreshStatus("error");
       return false;
     }
   }, [gameCode]);
 
   const requestRefresh = useCallback(() => {
+    if (needsReloadRef.current || Date.now() < nextRefreshAtRef.current) return;
     if (pendingRef.current > 0) {
       refreshQueuedRef.current = true;
       return;
@@ -108,6 +120,7 @@ export function useStorytellerGame(
 
   const commit = useCallback(
     (update: StorytellerUpdate) => {
+      if (needsReloadRef.current) return;
       const current = snapshotRef.current;
       const patch = typeof update === "function" ? update(current) : update;
       if (!hasChanges(patch)) return;
@@ -115,6 +128,9 @@ export function useStorytellerGame(
       snapshotRef.current = optimisticSnapshot;
       setSnapshot(optimisticSnapshot);
 
+      // A refresh started before this edit must not overwrite its result.
+      requestIdRef.current += 1;
+      setRefreshStatus("idle");
       pendingRef.current += 1;
       setSaveState("saving");
       setSaveError(null);
@@ -150,9 +166,14 @@ export function useStorytellerGame(
         refreshQueuedRef.current = false;
 
         let reconciled = true;
-        if (shouldReconcile) {
+        if (failure?.code === "access_blocked") {
+          needsReloadRef.current = true;
+          reconciled = false;
+        } else if (shouldReconcile) {
           reconciled = await refresh();
         } else if (savedSnapshot) {
+          nextRefreshAtRef.current = 0;
+          setRefreshError(null);
           snapshotRef.current = savedSnapshot;
           setSnapshot(savedSnapshot);
         }

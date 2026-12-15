@@ -541,9 +541,11 @@ export function StorytellerApp({
               tone="danger"
               title="Changes weren’t saved"
               message={
-                saveError.reconciled
-                  ? "The latest saved game is shown."
-                  : "The latest saved game couldn’t be restored."
+                saveError.error.code === "access_blocked"
+                  ? "Access blocked. Editing is paused. Reloading replaces unsaved changes with the last saved game."
+                  : saveError.reconciled
+                    ? "The latest saved game is shown."
+                    : "The latest saved game couldn’t be restored."
               }
               actionLabel={saveError.reconciled ? undefined : "Reload latest"}
               actionPending={isRefreshing}
@@ -555,8 +557,16 @@ export function StorytellerApp({
           ) : refreshError ? (
             <StatusNotice
               tone="connection"
-              title="Connection interrupted"
-              message="Showing the latest available game."
+              title={
+                refreshError.code === "access_blocked"
+                  ? "Game access blocked"
+                  : "Connection interrupted"
+              }
+              message={
+                refreshError.code === "access_blocked"
+                  ? "Showing the last saved game. Retry to check access."
+                  : "Showing the latest available game."
+              }
               actionLabel="Retry"
               actionPending={isRefreshing}
               onAction={() => void refresh()}

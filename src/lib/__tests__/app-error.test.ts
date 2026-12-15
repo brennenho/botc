@@ -10,7 +10,11 @@ vi.mock("@/lib/observability/logger", () => ({
   },
 }));
 
-import { fetchPlayerGame } from "@/lib/api";
+import {
+  fetchPlayerGame,
+  fetchStorytellerGame,
+  updateStorytellerGame,
+} from "@/lib/api";
 import { AppError, isApiErrorPayload, toAppError } from "@/lib/app-error";
 import { gameRouteError, rateLimitResponse } from "@/lib/server/route-errors";
 import { GameStoreError } from "@/lib/server/errors";
@@ -127,6 +131,64 @@ describe("API request errors", () => {
       code: "network",
       retryable: true,
     });
+  });
+
+  it.each(["GET", "PATCH"])(
+    "reports an unstructured %s 403 without exposing the game code or response body",
+    async (method) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response("<html>blocked</html>", {
+            status: 403,
+            headers: {
+              "Content-Type": "text/html",
+              "x-vercel-id": "request-id",
+              "Retry-After": "90",
+            },
+          }),
+        ),
+      );
+      const request =
+        method === "GET"
+          ? fetchStorytellerGame("ABC234")
+          : updateStorytellerGame("ABC234", {
+              expectedVersion: 1,
+              phase: "night",
+            });
+      await expect(request).rejects.toMatchObject({
+        code: "access_blocked",
+        status: 403,
+        retryable: true,
+        retryAfterSeconds: 90,
+      });
+      expect(captureException).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ code: "access_blocked" }),
+        {
+          failure: "access_blocked",
+          method,
+          source: "api_client",
+          status: 403,
+          url: "/api/storyteller",
+          content_type: "text/html",
+          request_id: "request-id",
+        },
+      );
+    },
+  );
+
+  it("keeps a structured denial on the existing credential error path", async () => {
+    const error = {
+      code: "unauthorized",
+      message: "Invalid credential.",
+      retryable: false,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json({ error }, { status: 403 })),
+    );
+    await expect(fetchStorytellerGame("ABC234")).rejects.toMatchObject(error);
+    expect(captureException).not.toHaveBeenCalled();
   });
 
   it("normalizes malformed responses", async () => {
