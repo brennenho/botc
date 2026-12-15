@@ -231,62 +231,55 @@
   color: var(--text-on-dark-muted);
 }
 
-/* Reserve a strip above the play surface, including the portalled side sheet. */
-body:has(.storyteller-shell > .status-notice) {
-  --grimoire-notice-height: 46px;
+/* Reserve space above both the board and the side sheet rendered in a portal. */
+body:has(.grimoire-sync) {
+  --grimoire-notice-height: 40px;
 }
 
-.storyteller-shell > .status-notice {
+.grimoire-sync {
   display: flex;
   min-height: var(--grimoire-notice-height);
+  align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 5px max(12px, env(safe-area-inset-right)) 5px
-    max(12px, env(safe-area-inset-left));
-  border: 0;
-  border-bottom: 1px solid var(--brass);
-  border-radius: 0;
-  background: var(--felt-dark);
-  box-shadow: none;
-}
-
-.storyteller-shell > .status-notice .status-notice-icon {
-  color: var(--brass);
-}
-
-.storyteller-shell > .status-notice .status-notice-copy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 1px 10px;
-}
-
-.storyteller-shell > .status-notice .status-notice-copy strong {
-  font-size: var(--text-body);
-}
-
-.storyteller-shell > .status-notice .status-notice-copy span {
-  margin-top: 0;
-  color: color-mix(in srgb, var(--chalk) 82%, transparent);
+  gap: 8px;
+  padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  border-bottom: 1px solid var(--control-border);
+  background: #faf9f6;
+  color: #605e59;
   font-size: 12px;
+  line-height: 1.3;
 }
 
-.storyteller-shell > .status-notice .status-notice-action {
-  margin-left: 6px;
-  border-color: var(--border-brass-strong);
-  color: var(--chalk);
-  white-space: nowrap;
+.grimoire-sync > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 
-.storyteller-shell > .status-notice .status-notice-action:hover {
-  background: var(--row-active);
+.grimoire-sync strong {
+  color: var(--ink);
+  font-weight: 600;
 }
 
-.status-notice ~ .grimoire-toolbar {
+.grimoire-sync > span {
+  border-left: 1px solid var(--control-border);
+  padding-left: 9px;
+}
+
+.grimoire-sync .ui-button {
+  padding-inline: 8px;
+  color: var(--ink);
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: currentColor;
+}
+
+.grimoire-sync ~ .grimoire-toolbar {
   position: relative;
 }
 
-.status-notice ~ .grimoire-workspace {
+.grimoire-sync ~ .grimoire-workspace {
   height: calc(100svh - var(--grimoire-notice-height));
 }
 

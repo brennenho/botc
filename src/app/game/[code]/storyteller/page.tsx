@@ -24,7 +24,13 @@ export default async function StorytellerPage({
 
   try {
     const snapshot = await getStorytellerSnapshotByCode(gameCode, credential);
-    return <StorytellerApp gameCode={gameCode} initialSnapshot={snapshot} />;
+    return (
+      <StorytellerApp
+        key={gameCode}
+        gameCode={gameCode}
+        initialSnapshot={snapshot}
+      />
+    );
   } catch (error) {
     if (
       error instanceof GameStoreError &&

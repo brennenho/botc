@@ -1,11 +1,14 @@
 import {
   createGameViaApi,
   expect,
+  getStorytellerSnapshot,
+  joinGameViaApi,
+  patchStorytellerViaApi,
   rotateStorytellerIfPrompted,
   test,
 } from "./fixtures/multiplayer";
 
-test("@smoke a blocked storyteller can reload without replaying a rejected save", async ({
+test("@smoke storytellers can continue through a temporary access block and sync in order", async ({
   createActor,
 }) => {
   const actor = await createActor({
@@ -29,38 +32,114 @@ test("@smoke a blocked storyteller can reload without replaying a rejected save"
     });
   });
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(page.getByText("Updates paused")).toBeVisible();
+  await expect(page.getByText("Sync paused")).toBeVisible();
   blocked = false;
   await page.getByRole("button", { name: "Retry" }).click();
-  await expect(page.getByText("Updates paused")).toBeHidden();
+  await expect(page.getByText("Sync paused")).toBeHidden();
 
   blocked = true;
   const begin = page.getByRole("button", { name: "Begin Night 1" });
   await begin.click();
-  const notice = page.getByRole("alert").filter({ hasText: "Editing paused" });
-  await expect(notice).toContainText("Your last save was blocked.");
+  const notice = page.locator(".grimoire-sync");
+  await expect(notice).toContainText("1 change pending");
   const noticeBox = await notice.boundingBox();
   for (const surface of [".grimoire-board", ".side-sheet", ".global-dock"]) {
     const box = await page.locator(surface).boundingBox();
     expect(box!.y).toBeGreaterThanOrEqual(noticeBox!.y + noticeBox!.height);
   }
-  await expect(page.locator(".toolbar-phase")).toHaveText("Night 1");
-  const reload = page.getByRole("button", { name: "Discard changes & reload" });
-  await reload.click();
-  await expect(reload).toBeEnabled();
-  await expect(notice).toContainText(
-    "Reload failed. Your changes are still here.",
-  );
+  await page.getByRole("button", { name: "Begin Day 1" }).click();
+  await expect(notice).toContainText("2 changes pending");
+  const sync = notice.getByRole("button", { name: "Sync now" });
+  await sync.click();
+  await expect(sync).toBeEnabled();
+  await expect(page.locator(".toolbar-phase")).toHaveText("Day 1");
+  expect(writes).toBe(1);
 
   blocked = false;
-  await reload.click();
-  await expect(notice).toBeHidden();
-  await expect(page.locator(".toolbar-phase")).toHaveText("Setup");
-  expect(writes).toBe(1);
-  const saved = page.waitForResponse(
-    (response) => response.request().method() === "PATCH" && response.ok(),
+  await sync.click();
+  await expect(notice).toHaveText("All changes saved");
+  expect(writes).toBe(3);
+  const saved = await getStorytellerSnapshot(actor, snapshot.game.joinCode);
+  expect(saved.game.phase).toBe("day");
+  expect(
+    saved.events
+      .filter((event) => event.kind === "phase_started")
+      .map((event) => event.phase),
+  ).toEqual(["day", "night"]);
+});
+
+test("@smoke offline edits survive a reload and reconnect without overwriting a new player", async ({
+  createActor,
+}) => {
+  const actor = await createActor({
+    ignoredClientErrors: [
+      /Failed to load resource.*(INTERNET_DISCONNECTED|offline|Internet connection|network connection)/i,
+    ],
+  });
+  const player = await createActor();
+  const { page } = actor;
+  const { snapshot } = await createGameViaApi(actor);
+  const code = snapshot.game.joinCode;
+  const seat = snapshot.seats.find((s) => s.seatIndex === 0)!;
+  const seed = await patchStorytellerViaApi(
+    actor,
+    code,
+    snapshot.game.version,
+    {
+      seats: snapshot.seats.map((s) =>
+        s.id === seat.id ? { ...s, roleId: "chef" } : s,
+      ),
+    },
   );
-  await begin.click();
-  await saved;
-  expect(writes).toBe(2);
+  expect(seed.ok()).toBe(true);
+  await page.goto(`/game/${code}/storyteller`);
+  await rotateStorytellerIfPrompted(page);
+  await page
+    .getByRole("button", {
+      name: `${seat.playerName}, Chef. Open player controls`,
+    })
+    .click();
+  let offline = true;
+  await page.route("**/api/storyteller**", (route) =>
+    offline ? route.abort("internetdisconnected") : route.continue(),
+  );
+  await page
+    .getByRole("group", { name: "Life Status" })
+    .getByRole("button", { name: "Dead" })
+    .click();
+  await page.keyboard.press("Escape");
+  const notice = page.locator(".grimoire-sync");
+  await expect(notice).toContainText("Offline");
+  await page.getByRole("button", { name: "Game", exact: true }).click();
+  await page.getByRole("button", { name: "Begin Night 1" }).click();
+  await expect(notice).toContainText("2 changes pending");
+
+  const joined = await joinGameViaApi(player, code, "Maya");
+  expect(joined.seatId).toBe(seat.id);
+  await page.reload();
+  await expect(notice).toContainText("Offline");
+  await expect(notice).toContainText("2 changes pending");
+  await expect(page.locator(".toolbar-phase")).toHaveText("Night 1");
+  await expect(
+    page.getByRole("button", { name: "Maya, Chef. Open player controls" }),
+  ).toBeVisible();
+  offline = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(notice).toHaveText("All changes saved");
+  const saved = await getStorytellerSnapshot(actor, code);
+  expect(saved.seats.find((s) => s.id === seat.id)).toMatchObject({
+    claimedByPlayer: true,
+    playerName: "Maya",
+    alive: false,
+    roleId: "chef",
+  });
+  expect(saved.game.phase).toBe("night");
+  expect(saved.game.version).toBe(joined.snapshot.game.version + 2);
+  expect(
+    await page.evaluate(() =>
+      Object.keys(localStorage).filter((key) =>
+        key.startsWith("botc:pending:"),
+      ),
+    ),
+  ).toEqual([]);
 });

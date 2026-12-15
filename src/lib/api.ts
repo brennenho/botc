@@ -150,6 +150,7 @@ export function joinGame(joinCode: string, playerName: string) {
 export function fetchStorytellerGame(gameCode: string) {
   return requestJson<{ snapshot: StorytellerSnapshot }>(
     `/api/storyteller?code=${encodeURIComponent(gameCode)}`,
+    { signal: AbortSignal.timeout(15000) },
   );
 }
 
@@ -159,6 +160,7 @@ export function updateStorytellerGame(
 ) {
   return requestJson<{ snapshot: StorytellerSnapshot }>("/api/storyteller", {
     method: "PATCH",
+    signal: AbortSignal.timeout(15000),
     body: JSON.stringify({ code: gameCode, ...patch }),
   });
 }

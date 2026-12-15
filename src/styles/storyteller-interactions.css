@@ -1027,12 +1027,12 @@
     bottom: 16px;
   }
 
-  .storyteller-shell .status-notice ~ .grimoire-panel-tabs.global-dock {
+  .storyteller-shell .grimoire-sync ~ .grimoire-panel-tabs.global-dock {
     --panel-tab-padding-block: 5px;
   }
 
   /* Keep the bluff rack beside the invite control on short screens. */
-  .storyteller-shell:not(.is-sheet-pinned):has(> .status-notice) {
+  .storyteller-shell:not(.is-sheet-pinned):has(> .grimoire-sync) {
     .toolbar-brand {
       top: 16px;
       left: 16px;

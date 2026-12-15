@@ -1,6 +1,12 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import {
+  CircleAlert,
+  CloudCheck,
+  CloudOff,
+  CloudUpload,
+  RotateCcw,
+} from "lucide-react";
 import { useLayoutEffect, useMemo, useState } from "react";
 
 import type { CharacterReferenceView } from "@/components/character-sheet/character-reference";
@@ -16,7 +22,7 @@ import { CharacterSelectionDialog } from "@/components/storyteller/character-sel
 import { SetupReminderWarningTray } from "@/components/storyteller/setup-reminder-warning-tray";
 import { StorytellerDock } from "@/components/storyteller/storyteller-dock";
 import { PageError } from "@/components/ui/page-error";
-import { StatusNotice } from "@/components/ui/status-notice";
+import { Button } from "@/components/ui/button";
 import { useGamePresence } from "@/hooks/use-game-presence";
 import { useGrimoireActions } from "@/hooks/use-grimoire-actions";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
@@ -54,67 +60,65 @@ function StorytellerStatus({
   game: ReturnType<typeof useStorytellerGame>;
 }) {
   const {
-    saveError,
     refreshError,
+    pendingCount,
+    memoryOnly,
     isRefreshing,
-    recoverSave,
-    dismissSaveError,
-    refresh,
+    recovering,
+    justSynced,
   } = game;
-  if (saveError?.reconciled) {
-    return (
-      <StatusNotice
-        tone="danger"
-        title="Game reloaded"
-        message="Check your last change. It may not have saved."
-        onDismiss={dismissSaveError}
-      />
-    );
+  if (!refreshError && !recovering && !justSynced) return null;
+  const rejected = refreshError?.code === "invalid_input" && pendingCount > 0;
+  const offline = refreshError?.code === "network";
+  const Icon = rejected
+    ? CircleAlert
+    : justSynced
+      ? CloudCheck
+      : isRefreshing
+        ? CloudUpload
+        : CloudOff;
+  const count =
+    pendingCount === 1 ? "1 change pending" : `${pendingCount} changes pending`;
+
+  let title = offline ? "Offline" : "Sync paused";
+  let detail = pendingCount ? count : "You can keep editing.";
+  if (justSynced) {
+    title = "All changes saved";
+    detail = "";
+  } else if (rejected) {
+    title = "Can’t sync this edit";
+    detail = "The server rejected it.";
+  } else if (memoryOnly) {
+    title = "Keep this tab open";
+  } else if (isRefreshing) {
+    title = "Syncing";
+  } else if (pendingCount && !offline) {
+    title = "Saved on this device";
   }
 
-  if (saveError?.error.code === "access_blocked") {
-    return (
-      <StatusNotice
-        tone="blocked"
-        title="Editing paused"
-        message={
-          refreshError
-            ? "Reload failed. Your changes are still here."
-            : "Your last save was blocked."
-        }
-        actionLabel="Discard changes & reload"
-        actionPending={isRefreshing}
-        onAction={() => void recoverSave()}
-      />
-    );
-  }
-
-  if (saveError) {
-    return (
-      <StatusNotice
-        tone="danger"
-        title="Couldn’t confirm the save"
-        message="Reloading may discard your changes."
-        actionLabel="Reload game"
-        actionPending={isRefreshing}
-        onAction={() => void recoverSave()}
-      />
-    );
-  }
-
-  if (!refreshError) return null;
-  const blocked = refreshError.code === "access_blocked";
   return (
-    <StatusNotice
-      tone={blocked ? "blocked" : "connection"}
-      title="Updates paused"
-      message={
-        blocked ? "Access to this game was blocked." : "Check your connection."
-      }
-      actionLabel="Retry"
-      actionPending={isRefreshing}
-      onAction={() => void refresh()}
-    />
+    <aside
+      className="grimoire-sync"
+      role={rejected || memoryOnly ? "alert" : "status"}
+      aria-atomic="true"
+    >
+      <Icon aria-hidden="true" />
+      <strong>{title}</strong>
+      {detail && <span>{detail}</span>}
+      {!justSynced && (
+        <Button
+          type="button"
+          size="sm"
+          variant="quiet"
+          disabled={isRefreshing}
+          onClick={
+            rejected ? game.discardRejectedEdit : () => void game.refresh()
+          }
+        >
+          {rejected ? "Discard edit" : pendingCount ? "Sync now" : "Retry"}
+        </Button>
+      )}
+    </aside>
   );
 }
 
@@ -488,7 +492,6 @@ export function StorytellerApp({
           events={snapshot.events}
           phaseControls={{
             game: snapshot.game,
-            disabled: saveState !== "idle",
             onChangePhase: commit,
           }}
           panel={openPanel}
