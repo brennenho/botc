@@ -47,8 +47,7 @@ export function PlayerRoleCard({
         </strong>
         {!redacted && role ? (
           <span className="player-private-role-meta">
-            {teamLabel(role.team)} ·{" "}
-            {seat.alignment === "good" ? "Good" : "Evil"}
+            {`${teamLabel(role.team)} · ${seat.alignment === "good" ? "Good" : "Evil"}`}
           </span>
         ) : null}
       </div>
@@ -75,12 +74,14 @@ function PlayerStatus({ seat }: { seat: Seat }) {
         ) : (
           <Skull aria-hidden="true" />
         )}
-        {seat.alive ? "Alive" : "Dead"}
+        <span>{seat.alive ? "Alive" : "Dead"}</span>
       </span>
       {!seat.alive ? (
         <span>
           <Vote aria-hidden="true" />
-          {seat.ghostVoteAvailable ? "Vote Available" : "Vote Used"}
+          <span>
+            {seat.ghostVoteAvailable ? "Vote Available" : "Vote Used"}
+          </span>
         </span>
       ) : null}
     </div>
