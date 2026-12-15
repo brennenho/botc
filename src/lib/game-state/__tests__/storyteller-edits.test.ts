@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+
+import type { StorytellerSnapshot } from "@/lib/game-data/types";
+import {
+  createSeat,
+  deletePlayer,
+  setDemonBluff,
+  setPlayerPosition,
+} from "../mutations";
+import {
+  applyEdit,
+  createEdit,
+  editSchema,
+  patchForEdit,
+} from "../storyteller-edits";
+
+function game(): StorytellerSnapshot {
+  const seats = Array.from({ length: 6 }, (_, i) => createSeat(i));
+  const createdAt = seats[0]!.joinedAt;
+  return {
+    game: {
+      joinCode: "ABC234",
+      edition: "tb",
+      phase: "setup",
+      dayNumber: 1,
+      version: 1,
+      createdAt,
+      updatedAt: createdAt,
+    },
+    seats,
+    gameTokens: [],
+    events: [],
+  };
+}
+
+describe("offline storyteller edits", () => {
+  it("stores just the changes and protects a newly claimed seat from a stale rename or removal", () => {
+    const before = game();
+    const seat = before.seats[0]!;
+    const remove = createEdit(before, deletePlayer(before, seat.id));
+    const update = createEdit(before, {
+      seats: before.seats.map((s) =>
+        s === seat ? { ...s, playerName: "A", alive: false } : s,
+      ),
+    });
+    expect(update.seats?.changed).toEqual([
+      {
+        id: seat.id,
+        claimedByPlayer: false,
+        fields: { playerName: "A", alive: false },
+      },
+    ]);
+    const joined = game();
+    joined.seats = before.seats.map((s) =>
+      s === seat
+        ? { ...s, claimedByPlayer: true, playerName: "Maya", roleId: "chef" }
+        : s,
+    );
+    expect(patchForEdit(joined, remove)).toEqual({});
+    expect(applyEdit(joined, editSchema.parse(update)).seats[0]).toEqual({
+      ...joined.seats[0],
+      alive: false,
+    });
+    expect(applyEdit(before, remove).seats.map((s) => s.seatIndex)).toEqual([
+      0, 1, 2, 3, 4,
+    ]);
+  });
+
+  it("keeps other token changes and recognizes the same saved token after JSON key reordering", () => {
+    const before = game();
+    const move = createEdit(
+      before,
+      setPlayerPosition(before, before.seats[0]!.id, { x: 40, y: 60 }),
+    );
+    const bluff = createEdit(before, setDemonBluff(before, 0, "chef"));
+    const current = applyEdit(before, bluff);
+    const projected = applyEdit(current, editSchema.parse(move));
+    expect(projected.gameTokens.map((t) => t.tokenType)).toEqual([
+      "bluff",
+      "custom",
+    ]);
+    projected.gameTokens[1] = {
+      ...projected.gameTokens[1]!,
+      metadata: { canvasPosition: { y: 60, x: 40 }, kind: "player-position" },
+    };
+    expect(patchForEdit(projected, move)).toEqual({});
+    const clear = createEdit(current, setDemonBluff(current, 0, null));
+    expect(applyEdit(projected, clear).gameTokens).toEqual([
+      projected.gameTokens[1],
+    ]);
+  });
+
+  it("keeps manual alignment as its own history-producing action", () => {
+    const before = game();
+    const setAlignment = {
+      seatId: before.seats[0]!.id,
+      alignment: "evil" as const,
+    };
+    const edit = editSchema.parse(createEdit(before, { setAlignment }));
+    expect(patchForEdit(before, edit)).toEqual({ setAlignment });
+    expect(patchForEdit(applyEdit(before, edit), edit)).toEqual({});
+  });
+});
