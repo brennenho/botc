@@ -231,6 +231,69 @@
   color: var(--text-on-dark-muted);
 }
 
+/* Reserve a strip above the play surface, including the portalled side sheet. */
+body:has(.storyteller-shell > .status-notice) {
+  --grimoire-notice-height: 46px;
+}
+
+.storyteller-shell > .status-notice {
+  display: flex;
+  min-height: var(--grimoire-notice-height);
+  justify-content: center;
+  gap: 10px;
+  padding: 5px max(12px, env(safe-area-inset-right)) 5px
+    max(12px, env(safe-area-inset-left));
+  border: 0;
+  border-bottom: 1px solid var(--brass);
+  border-radius: 0;
+  background: var(--felt-dark);
+  box-shadow: none;
+}
+
+.storyteller-shell > .status-notice .status-notice-icon {
+  color: var(--brass);
+}
+
+.storyteller-shell > .status-notice .status-notice-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 10px;
+}
+
+.storyteller-shell > .status-notice .status-notice-copy strong {
+  font-size: var(--text-body);
+}
+
+.storyteller-shell > .status-notice .status-notice-copy span {
+  margin-top: 0;
+  color: color-mix(in srgb, var(--chalk) 82%, transparent);
+  font-size: 12px;
+}
+
+.storyteller-shell > .status-notice .status-notice-action {
+  margin-left: 6px;
+  border-color: var(--border-brass-strong);
+  color: var(--chalk);
+  white-space: nowrap;
+}
+
+.storyteller-shell > .status-notice .status-notice-action:hover {
+  background: var(--row-active);
+}
+
+.status-notice ~ .grimoire-toolbar {
+  position: relative;
+}
+
+.status-notice ~ .grimoire-workspace {
+  height: calc(100svh - var(--grimoire-notice-height));
+}
+
+.sheet-viewport {
+  top: var(--grimoire-notice-height, 0px);
+}
+
 .page-error-state {
   display: grid;
   min-height: 100svh;

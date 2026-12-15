@@ -48,6 +48,76 @@ type PickerTarget =
 const residentTeams = ["townsfolk", "outsider", "minion", "demon"] as const;
 const assignableTeams = [...residentTeams, "traveller"] as const;
 
+function StorytellerStatus({
+  game,
+}: {
+  game: ReturnType<typeof useStorytellerGame>;
+}) {
+  const {
+    saveError,
+    refreshError,
+    isRefreshing,
+    recoverSave,
+    dismissSaveError,
+    refresh,
+  } = game;
+  if (saveError?.reconciled) {
+    return (
+      <StatusNotice
+        tone="danger"
+        title="Game reloaded"
+        message="Check your last change. It may not have saved."
+        onDismiss={dismissSaveError}
+      />
+    );
+  }
+
+  if (saveError?.error.code === "access_blocked") {
+    return (
+      <StatusNotice
+        tone="blocked"
+        title="Editing paused"
+        message={
+          refreshError
+            ? "Reload failed. Your changes are still here."
+            : "Your last save was blocked."
+        }
+        actionLabel="Discard changes & reload"
+        actionPending={isRefreshing}
+        onAction={() => void recoverSave()}
+      />
+    );
+  }
+
+  if (saveError) {
+    return (
+      <StatusNotice
+        tone="danger"
+        title="Couldn’t confirm the save"
+        message="Reloading may discard your changes."
+        actionLabel="Reload game"
+        actionPending={isRefreshing}
+        onAction={() => void recoverSave()}
+      />
+    );
+  }
+
+  if (!refreshError) return null;
+  const blocked = refreshError.code === "access_blocked";
+  return (
+    <StatusNotice
+      tone={blocked ? "blocked" : "connection"}
+      title="Updates paused"
+      message={
+        blocked ? "Access to this game was blocked." : "Check your connection."
+      }
+      actionLabel="Retry"
+      actionPending={isRefreshing}
+      onAction={() => void refresh()}
+    />
+  );
+}
+
 export function StorytellerApp({
   gameCode,
   initialSnapshot,
@@ -55,17 +125,8 @@ export function StorytellerApp({
   gameCode: string;
   initialSnapshot: StorytellerSnapshot;
 }) {
-  const {
-    snapshot,
-    refresh,
-    refreshError,
-    isRefreshing,
-    saveState,
-    saveError,
-    commit,
-    recoverSave,
-    dismissSaveError,
-  } = useStorytellerGame(gameCode, initialSnapshot);
+  const game = useStorytellerGame(gameCode, initialSnapshot);
+  const { snapshot, refreshError, saveState, commit } = game;
   const gameUnavailable = isTerminalGameError(refreshError);
   useLayoutEffect(() => {
     if (!gameUnavailable) return startStorytellerSessionReplay();
@@ -309,6 +370,7 @@ export function StorytellerApp({
         redacted && "is-redacted",
       )}
     >
+      <StorytellerStatus game={game} />
       <GrimoireToolbar
         game={snapshot.game}
         actorRole="storyteller"
@@ -534,46 +596,6 @@ export function StorytellerApp({
         />
       )}
 
-      {(saveError ?? refreshError) && (
-        <div className="status-notice-stack">
-          {saveError ? (
-            <StatusNotice
-              tone="danger"
-              title="Changes weren’t saved"
-              message={
-                saveError.error.code === "access_blocked"
-                  ? "Access blocked. Editing is paused. Reloading replaces unsaved changes with the last saved game."
-                  : saveError.reconciled
-                    ? "The latest saved game is shown."
-                    : "The latest saved game couldn’t be restored."
-              }
-              actionLabel={saveError.reconciled ? undefined : "Reload latest"}
-              actionPending={isRefreshing}
-              onAction={
-                saveError.reconciled ? undefined : () => void recoverSave()
-              }
-              onDismiss={saveError.reconciled ? dismissSaveError : undefined}
-            />
-          ) : refreshError ? (
-            <StatusNotice
-              tone="connection"
-              title={
-                refreshError.code === "access_blocked"
-                  ? "Game access blocked"
-                  : "Connection interrupted"
-              }
-              message={
-                refreshError.code === "access_blocked"
-                  ? "Showing the last saved game. Retry to check access."
-                  : "Showing the latest available game."
-              }
-              actionLabel="Retry"
-              actionPending={isRefreshing}
-              onAction={() => void refresh()}
-            />
-          ) : null}
-        </div>
-      )}
       <div className="portrait-notice">
         <RotateCcw className="size-5" />
         <p>Rotate to landscape for the grimoire.</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, RefreshCw, Unplug, X } from "lucide-react";
+import { CircleAlert, LockKeyhole, RefreshCw, Unplug, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -13,7 +13,7 @@ export function StatusNotice({
   onAction,
   onDismiss,
 }: {
-  tone: "danger" | "connection";
+  tone: "danger" | "connection" | "blocked";
   title: string;
   message?: string;
   actionLabel?: string;
@@ -21,7 +21,11 @@ export function StatusNotice({
   onAction?: () => void;
   onDismiss?: () => void;
 }) {
-  const Icon = tone === "connection" ? Unplug : CircleAlert;
+  const Icon = {
+    blocked: LockKeyhole,
+    connection: Unplug,
+    danger: CircleAlert,
+  }[tone];
 
   return (
     <aside
@@ -48,7 +52,7 @@ export function StatusNotice({
               onClick={onAction}
             >
               <RefreshCw aria-hidden="true" />
-              {actionLabel}
+              <span>{actionLabel}</span>
             </Button>
           ) : null}
           {onDismiss ? (

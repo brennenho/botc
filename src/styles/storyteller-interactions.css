@@ -1026,6 +1026,38 @@
     right: 44px;
     bottom: 16px;
   }
+
+  .storyteller-shell .status-notice ~ .grimoire-panel-tabs.global-dock {
+    --panel-tab-padding-block: 5px;
+  }
+
+  /* Keep the bluff rack beside the invite control on short screens. */
+  .storyteller-shell:not(.is-sheet-pinned):has(> .status-notice) {
+    .toolbar-brand {
+      top: 16px;
+      left: 16px;
+      gap: 6px;
+      /* Leave room for both controls and the dock. */
+      max-width: calc(100% - 336px);
+    }
+
+    .toolbar-edition {
+      min-width: 0;
+    }
+
+    .join-code-control {
+      top: 16px;
+      right: 48px;
+    }
+
+    .board-bluff-rack {
+      top: 10px;
+      right: 170px;
+      bottom: auto;
+      gap: 3px;
+      padding-block: 5px;
+    }
+  }
 }
 
 @media (pointer: coarse) {

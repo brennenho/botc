@@ -29,25 +29,32 @@ test("@smoke a blocked storyteller can reload without replaying a rejected save"
     });
   });
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(page.getByText("Game access blocked")).toBeVisible();
+  await expect(page.getByText("Updates paused")).toBeVisible();
   blocked = false;
   await page.getByRole("button", { name: "Retry" }).click();
-  await expect(page.getByText("Game access blocked")).toBeHidden();
+  await expect(page.getByText("Updates paused")).toBeHidden();
 
   blocked = true;
   const begin = page.getByRole("button", { name: "Begin Night 1" });
   await begin.click();
-  const warning = page.getByText(/Editing is paused/);
-  await expect(warning).toBeVisible();
+  const notice = page.getByRole("alert").filter({ hasText: "Editing paused" });
+  await expect(notice).toContainText("Your last save was blocked.");
+  const noticeBox = await notice.boundingBox();
+  for (const surface of [".grimoire-board", ".side-sheet", ".global-dock"]) {
+    const box = await page.locator(surface).boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(noticeBox!.y + noticeBox!.height);
+  }
   await expect(page.locator(".toolbar-phase")).toHaveText("Night 1");
-  const reload = page.getByRole("button", { name: "Reload latest" });
+  const reload = page.getByRole("button", { name: "Discard changes & reload" });
   await reload.click();
   await expect(reload).toBeEnabled();
-  await expect(warning).toBeVisible();
+  await expect(notice).toContainText(
+    "Reload failed. Your changes are still here.",
+  );
 
   blocked = false;
   await reload.click();
-  await expect(warning).toBeHidden();
+  await expect(notice).toBeHidden();
   await expect(page.locator(".toolbar-phase")).toHaveText("Setup");
   expect(writes).toBe(1);
   const saved = page.waitForResponse(
