@@ -87,6 +87,12 @@ export function useStorytellerGame(
         serverVersionRef.current = result.snapshot.game.version;
         snapshotRef.current = result.snapshot;
         setSnapshot(result.snapshot);
+        // Polling can restore the saved game after the first recovery read failed.
+        setSaveError((current) =>
+          current && !current.reconciled
+            ? { ...current, reconciled: true }
+            : current,
+        );
       }
       setRefreshError(null);
       setRefreshStatus("idle");
@@ -168,6 +174,7 @@ export function useStorytellerGame(
         let reconciled = true;
         if (failure?.code === "access_blocked") {
           needsReloadRef.current = true;
+          setRefreshError(null);
           reconciled = false;
         } else if (shouldReconcile) {
           reconciled = await refresh();

@@ -187,6 +187,32 @@ describe("game synchronization hooks", () => {
     });
   });
 
+  it("reports recovery when polling restores the server state after a lost connection", async () => {
+    const offline = new AppError("network", "Connection lost");
+    apiMocks.updateStorytellerGame.mockRejectedValueOnce(offline);
+    apiMocks.fetchStorytellerGame
+      .mockRejectedValueOnce(offline)
+      .mockResolvedValueOnce({ snapshot: storytellerSnapshot() });
+    const { result } = renderHook(() =>
+      useStorytellerGame("ABC234", storytellerSnapshot()),
+    );
+    const invalidate =
+      vi.mocked(useGameInvalidation).mock.lastCall![0].onInvalidate;
+    act(() => result.current.commit({ phase: "night" }));
+    await waitFor(() =>
+      expect(result.current.saveError?.reconciled).toBe(false),
+    );
+    expect(result.current.snapshot.game.phase).toBe("night");
+
+    await act(async () => {
+      await invalidate();
+    });
+    expect(result.current.snapshot.game.phase).toBe("setup");
+    expect(result.current.refreshError).toBeNull();
+    expect(result.current.saveError?.reconciled).toBe(true);
+    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledOnce();
+  });
+
   it("backs off automatic refreshes after a blocked read and lets the user retry immediately", async () => {
     const blocked = new AppError("access_blocked", "Blocked", {
       status: 403,
