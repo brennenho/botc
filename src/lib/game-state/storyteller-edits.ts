@@ -185,3 +185,35 @@ export function applyEdit(
     gameTokens: patch.gameTokens ?? current.gameTokens,
   };
 }
+
+function changesPhase(edit: StorytellerEdit) {
+  return edit.phase !== undefined || edit.dayNumber !== undefined;
+}
+
+export function replayOrder(
+  server: StorytellerSnapshot,
+  waiting: StorytellerEdit[],
+  next: StorytellerEdit,
+) {
+  if (!waiting.length) return "independent";
+  if (changesPhase(next) && waiting.some(changesPhase)) return "wait";
+  if (
+    next.setAlignment &&
+    waiting.some(
+      (edit) => edit.setAlignment?.seatId === next.setAlignment?.seatId,
+    )
+  )
+    return "wait";
+
+  // Independent edits produce the same board in either order.
+  const intended = applyEdit(waiting.reduce(applyEdit, server), next);
+  const first = applyEdit(server, next);
+  if (sameValue(waiting.reduce(applyEdit, first), intended))
+    return "independent";
+  if (
+    sameValue(first, intended) &&
+    !waiting.some((edit) => changesPhase(edit) || edit.setAlignment)
+  )
+    return "replaces";
+  return "wait";
+}
