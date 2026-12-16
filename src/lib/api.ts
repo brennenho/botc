@@ -11,9 +11,11 @@ import {
 } from "@/lib/app-error";
 import { captureException } from "@/lib/observability/client";
 
+const STORYTELLER_TIMEOUT_MS = 15_000;
+
 function fallbackCodeForStatus(status: number): AppErrorCode {
   if (status === 400) return "invalid_input";
-  if (status === 401 || status === 403) return "unauthorized";
+  if (status === 401) return "unauthorized";
   if (status === 404) return "not_found";
   if (status === 409) return "conflict";
   if (status === 429) return "rate_limited";
@@ -48,57 +50,68 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await response.json();
-  } catch (cause) {
-    const error = new AppError(
-      "invalid_response",
-      response.ok
-        ? "The game server returned an invalid response."
-        : "The game server could not complete the request.",
-      { cause, status: response.status, retryable: true },
-    );
-    captureException(error, {
-      failure: "invalid_json_response",
-      method: init?.method ?? "GET",
-      source: "api_client",
-      status: response.status,
-      url,
+  const body: unknown = await response.json().catch(() => undefined);
+  if (response.ok && body !== undefined) return body as T;
+
+  const { status, headers } = response;
+  const retryAfter = retryAfterSeconds(response);
+  if (isApiErrorPayload(body)) {
+    const { code, message, id, retryable } = body.error;
+    throw new AppError(code, message, {
+      id,
+      status,
+      retryable,
+      retryAfterSeconds: retryAfter,
     });
-    throw error;
   }
 
-  if (!response.ok) {
-    if (isApiErrorPayload(body)) {
-      throw new AppError(body.error.code, body.error.message, {
-        id: body.error.id,
-        status: response.status,
-        retryable: body.error.retryable,
-        retryAfterSeconds: retryAfterSeconds(response),
-      });
-    }
+  const diagnostics = {
+    method: init?.method ?? "GET",
+    source: "api_client",
+    status,
+    url: url.replace(/[?#].*$/, ""),
+  };
 
+  // A proxy can return a 403 even when the game cookie is valid.
+  if (status === 403) {
+    const requestId = headers.get("x-vercel-id") ?? headers.get("x-request-id");
     const error = new AppError(
-      fallbackCodeForStatus(response.status),
-      "The request could not be completed.",
+      "access_blocked",
+      "Access to the game server was blocked.",
       {
-        status: response.status,
-        retryable: response.status === 429 || response.status >= 500,
-        retryAfterSeconds: retryAfterSeconds(response),
+        status,
+        retryable: true,
+        retryAfterSeconds: retryAfter,
       },
     );
     captureException(error, {
-      failure: "unrecognized_error_response",
-      method: init?.method ?? "GET",
-      source: "api_client",
-      status: response.status,
-      url,
+      ...diagnostics,
+      failure: error.code,
+      content_type: headers.get("content-type") ?? "unknown",
+      ...(requestId && { request_id: requestId }),
     });
     throw error;
   }
 
-  return body as T;
+  const invalidJson = body === undefined;
+  const error = new AppError(
+    invalidJson ? "invalid_response" : fallbackCodeForStatus(status),
+    response.ok
+      ? "The game server returned an invalid response."
+      : "The game server could not complete the request.",
+    {
+      status,
+      retryable: invalidJson || status === 429 || status >= 500,
+      retryAfterSeconds: retryAfter,
+    },
+  );
+  captureException(error, {
+    ...diagnostics,
+    failure: invalidJson
+      ? "invalid_json_response"
+      : "unrecognized_error_response",
+  });
+  throw error;
 }
 
 export function createGame(edition: GameScript, playerCount: number) {
@@ -123,6 +136,7 @@ export function joinGame(joinCode: string, playerName: string) {
 export function fetchStorytellerGame(gameCode: string) {
   return requestJson<{ snapshot: StorytellerSnapshot }>(
     `/api/storyteller?code=${encodeURIComponent(gameCode)}`,
+    { signal: AbortSignal.timeout(STORYTELLER_TIMEOUT_MS) },
   );
 }
 
@@ -132,6 +146,7 @@ export function updateStorytellerGame(
 ) {
   return requestJson<{ snapshot: StorytellerSnapshot }>("/api/storyteller", {
     method: "PATCH",
+    signal: AbortSignal.timeout(STORYTELLER_TIMEOUT_MS),
     body: JSON.stringify({ code: gameCode, ...patch }),
   });
 }

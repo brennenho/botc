@@ -10,7 +10,11 @@ vi.mock("@/lib/observability/logger", () => ({
   },
 }));
 
-import { fetchPlayerGame } from "@/lib/api";
+import {
+  fetchPlayerGame,
+  fetchStorytellerGame,
+  updateStorytellerGame,
+} from "@/lib/api";
 import { AppError, isApiErrorPayload, toAppError } from "@/lib/app-error";
 import { gameRouteError, rateLimitResponse } from "@/lib/server/route-errors";
 import { GameStoreError } from "@/lib/server/errors";
@@ -129,6 +133,81 @@ describe("API request errors", () => {
     });
   });
 
+  it.each([
+    ["GET", "text/html", "<html>blocked</html>"],
+    ["PATCH", "text/html", "<html>blocked</html>"],
+    ["GET", "application/json", '{"message":"blocked"}'],
+  ])(
+    "treats an unexpected %s 403 (%s) as retryable",
+    async (method, contentType, body) => {
+      vi.stubGlobal(
+        "fetch",
+        async () =>
+          new Response(body, {
+            status: 403,
+            headers: {
+              "Content-Type": contentType,
+              "x-vercel-id": "request-id",
+              "Retry-After": "90",
+            },
+          }),
+      );
+      const request =
+        method === "GET"
+          ? fetchStorytellerGame("ABC234")
+          : updateStorytellerGame("ABC234", {
+              expectedVersion: 1,
+              phase: "night",
+            });
+      await expect(request).rejects.toMatchObject({
+        code: "access_blocked",
+        status: 403,
+        retryable: true,
+        retryAfterSeconds: 90,
+      });
+      expect(captureException.mock.calls[0]?.[0]).not.toHaveProperty("cause");
+      expect(captureException).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ code: "access_blocked" }),
+        {
+          failure: "access_blocked",
+          method,
+          source: "api_client",
+          status: 403,
+          url: "/api/storyteller",
+          content_type: contentType,
+          request_id: "request-id",
+        },
+      );
+    },
+  );
+
+  it("keeps a structured denial on the existing credential error path", async () => {
+    const error = {
+      code: "unauthorized",
+      message: "Invalid credential.",
+      retryable: false,
+    };
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ error }, { status: 403 }),
+    );
+    await expect(fetchStorytellerGame("ABC234")).rejects.toMatchObject(error);
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("keeps identifiers out of unexpected JSON error reports", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({}, { status: 502 }));
+    await expect(fetchPlayerGame("ABC234", "seat-id")).rejects.toMatchObject({
+      code: "unavailable",
+    });
+    expect(captureException).toHaveBeenCalledWith(
+      expect.any(AppError),
+      expect.objectContaining({
+        failure: "unrecognized_error_response",
+        url: "/api/player",
+      }),
+    );
+  });
+
   it("normalizes malformed responses", async () => {
     vi.stubGlobal(
       "fetch",
@@ -152,6 +231,7 @@ describe("API request errors", () => {
       expect.objectContaining({ code: "invalid_response" }),
       expect.objectContaining({
         failure: "invalid_json_response",
+        url: "/api/player",
         source: "api_client",
         status: 502,
       }),
