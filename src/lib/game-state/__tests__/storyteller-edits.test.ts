@@ -37,6 +37,10 @@ describe("offline storyteller edits", () => {
   it("stores just the changes and protects a newly claimed seat from a stale rename or removal", () => {
     const before = game();
     const seat = before.seats[0]!;
+    before.gameTokens = setPlayerPosition(before, seat.id, {
+      x: 40,
+      y: 60,
+    }).gameTokens!;
     const remove = createEdit(before, deletePlayer(before, seat.id));
     const update = createEdit(before, {
       seats: before.seats.map((s) =>
@@ -50,7 +54,7 @@ describe("offline storyteller edits", () => {
         fields: { playerName: "A", alive: false },
       },
     ]);
-    const joined = game();
+    const joined = { ...before };
     joined.seats = before.seats.map((s) =>
       s === seat
         ? { ...s, claimedByPlayer: true, playerName: "Maya", roleId: "chef" }
@@ -61,9 +65,9 @@ describe("offline storyteller edits", () => {
       ...joined.seats[0],
       alive: false,
     });
-    expect(applyEdit(before, remove).seats.map((s) => s.seatIndex)).toEqual([
-      0, 1, 2, 3, 4,
-    ]);
+    const removed = applyEdit(before, remove);
+    expect(removed.gameTokens).toEqual([]);
+    expect(removed.seats.map((s) => s.seatIndex)).toEqual([0, 1, 2, 3, 4]);
   });
 
   it("keeps other token changes and recognizes the same saved token after JSON key reordering", () => {
