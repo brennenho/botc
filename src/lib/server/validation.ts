@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { mutableSeat, mutableToken } from "@/lib/game-data/edit-schema";
+import {
+  gameEditFields,
+  mutableSeat,
+  mutableToken,
+} from "@/lib/game-data/edit-schema";
 import { customScriptSchema } from "@/lib/game-data/custom-script";
 import { GAME_CODE_PATTERN } from "@/lib/game-code";
 
@@ -28,16 +32,9 @@ export const storytellerPatchSchema = z
   .strictObject({
     code: gameCode,
     expectedVersion: z.number().int().positive(),
-    phase: z.enum(["setup", "day", "night"]).optional(),
-    dayNumber: z.number().int().positive().optional(),
+    ...gameEditFields,
     seats: z.array(mutableSeat).max(20).optional(),
     gameTokens: z.array(mutableToken).max(250).optional(),
-    setAlignment: z
-      .strictObject({
-        seatId: z.string().uuid(),
-        alignment: z.enum(["good", "evil"]),
-      })
-      .optional(),
   })
   .refine(
     ({ setAlignment, phase, dayNumber, seats, gameTokens }) =>
