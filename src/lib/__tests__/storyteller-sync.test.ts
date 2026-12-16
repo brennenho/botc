@@ -159,34 +159,163 @@ describe("storyteller sync", () => {
     sync.commit({ phase: "night" });
     read.mockRejectedValueOnce(new AppError("invalid_input", "Read failed"));
     await sync.refresh();
-    sync.discardRejectedEdit();
-    expect(sync.getState()).toMatchObject({
-      canDiscard: false,
-      pendingCount: 1,
-    });
+    expect(sync.getState().pendingCount).toBe(1);
     expect(write).not.toHaveBeenCalled();
     expect(localStorage.length).toBe(1);
   });
 
-  it("only discards the rejected write on request, then syncs later edits", async ({
+  it("recovers a rejected write after one fresh read", async ({
     onTestFinished,
   }) => {
     const sync = start();
     onTestFinished(sync.stop);
-    write.mockRejectedValueOnce(new AppError("invalid_input", "Rejected"));
+    const latest = game();
+    latest.game.version = 2;
+    const saved = game();
+    saved.game.phase = "night";
+    saved.game.version = 3;
+    read.mockResolvedValueOnce({ snapshot: latest });
+    write
+      .mockRejectedValueOnce(new AppError("invalid_input", "Rejected"))
+      .mockResolvedValueOnce({ snapshot: saved });
     sync.commit({ phase: "night" });
-    await vi.waitFor(() => expect(sync.getState().canDiscard).toBe(true));
-    sync.commit({ phase: "day" });
-    await sync.requestRefresh();
-    expect(read).not.toHaveBeenCalled();
-    expect(sync.getState().pendingCount).toBe(2);
-    const day = game();
-    day.game.phase = "day";
-    read.mockResolvedValueOnce({ snapshot: sync.initial });
-    write.mockResolvedValueOnce({ snapshot: day });
-    sync.discardRejectedEdit();
     await vi.waitFor(() => expect(sync.getState().pendingCount).toBe(0));
-    expect(sync.getState()).toMatchObject({ snapshot: day, canDiscard: false });
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenLastCalledWith("ABC234", {
+      phase: "night",
+      expectedVersion: 2,
+    });
+    expect(sync.getState().snapshot).toEqual(saved);
+  });
+
+  it("syncs independent changes while keeping an unsaved edit through reload and backoff", async ({
+    onTestFinished,
+  }) => {
+    const sync = start();
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    const name = { ...sync.initial.seats[0]!, playerName: "Maya" };
+    const night = {
+      ...sync.initial,
+      game: { ...sync.initial.game, version: 2, phase: "night" as const },
+    };
+    const rejected = new AppError("invalid_input", "Rejected");
+    read
+      .mockResolvedValueOnce({ snapshot: sync.initial })
+      .mockResolvedValue({ snapshot: night });
+    write
+      .mockRejectedValueOnce(rejected)
+      .mockRejectedValueOnce(rejected)
+      .mockResolvedValueOnce({ snapshot: night });
+    sync.commit({ seats: [name] });
+    sync.commit({ phase: "night" });
+    await vi.waitFor(() => expect(sync.getState().pendingCount).toBe(1));
+    expect(sync.getState()).toMatchObject({
+      recovering: true,
+      justSynced: false,
+      snapshot: { seats: [name] },
+    });
+    expect(write).toHaveBeenLastCalledWith("ABC234", {
+      phase: "night",
+      expectedVersion: 1,
+    });
+    expect(localStorage.length).toBe(1);
+    clock.mockReturnValue(now + 59_999);
+    await sync.requestRefresh();
+    expect(write).toHaveBeenCalledTimes(3);
+    sync.stop();
+    write.mockRejectedValueOnce(rejected).mockRejectedValueOnce(rejected);
+    const reopened = start(night);
+    onTestFinished(reopened.stop);
+    await vi.waitFor(() => expect(reopened.getState().saveState).toBe("error"));
+    expect(reopened.getState().snapshot.seats).toEqual([name]);
+    clock.mockReturnValue(now + 120_000);
+    write.mockResolvedValueOnce({ snapshot: { ...night, seats: [name] } });
+    await reopened.requestRefresh();
+    expect(reopened.getState()).toMatchObject({
+      pendingCount: 0,
+      justSynced: true,
+    });
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("respects a retry window without repeating the rejected write on every poll", async ({
+    onTestFinished,
+  }) => {
+    const sync = start();
+    onTestFinished(sync.stop);
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    read.mockResolvedValue({ snapshot: sync.initial });
+    write.mockRejectedValue(
+      new AppError("invalid_input", "Rejected", { retryAfterSeconds: 90 }),
+    );
+    sync.commit({ phase: "night" });
+    await vi.waitFor(() => expect(sync.getState().recovering).toBe(true));
+    clock.mockReturnValue(now + 89_999);
+    await sync.requestRefresh();
+    expect(write).toHaveBeenCalledOnce();
+    clock.mockReturnValue(now + 90_000);
+    await sync.requestRefresh();
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(sync.getState().pendingCount).toBe(1);
+  });
+
+  it("a corrected value supersedes the unsaved one without replaying it later", async ({
+    onTestFinished,
+  }) => {
+    const sync = start();
+    onTestFinished(sync.stop);
+    const original = sync.initial.seats[0]!;
+    const corrected = { ...original, playerName: "Maya" };
+    const saved = { ...sync.initial, seats: [corrected] };
+    const invalid = new AppError("invalid_input", "Invalid");
+    read
+      .mockResolvedValueOnce({ snapshot: sync.initial })
+      .mockResolvedValue({ snapshot: saved });
+    write
+      .mockRejectedValueOnce(invalid)
+      .mockRejectedValueOnce(invalid)
+      .mockResolvedValueOnce({ snapshot: saved });
+    sync.commit({ seats: [{ ...original, playerName: "Old" }] });
+    await vi.waitFor(() => expect(sync.getState().recovering).toBe(true));
+    sync.commit({ seats: [corrected] });
+    await vi.waitFor(() => expect(sync.getState().pendingCount).toBe(0));
+    await sync.requestRefresh();
+    expect(sync.getState().snapshot.seats).toEqual([corrected]);
+    expect(write).toHaveBeenCalledTimes(3);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("keeps dependent phase changes in order until the first can be saved", async ({
+    onTestFinished,
+  }) => {
+    const sync = start();
+    onTestFinished(sync.stop);
+    const invalid = new AppError("invalid_input", "Rejected");
+    read.mockResolvedValue({ snapshot: sync.initial });
+    write.mockRejectedValueOnce(invalid).mockRejectedValueOnce(invalid);
+    sync.commit({ phase: "night" });
+    sync.commit({ phase: "day", dayNumber: 2 });
+    await vi.waitFor(() => expect(sync.getState().saveState).toBe("error"));
+    expect(sync.getState().pendingCount).toBe(2);
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(sync.getState().snapshot.game).toMatchObject({
+      phase: "day",
+      dayNumber: 2,
+    });
+    const night = { ...sync.initial.game, version: 2, phase: "night" as const };
+    const day = { ...night, version: 3, phase: "day" as const, dayNumber: 2 };
+    write
+      .mockResolvedValueOnce({ snapshot: { ...sync.initial, game: night } })
+      .mockResolvedValueOnce({ snapshot: { ...sync.initial, game: day } });
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_001);
+    await sync.requestRefresh();
+    expect(write.mock.calls.slice(2)).toEqual([
+      ["ABC234", { phase: "night", expectedVersion: 1 }],
+      ["ABC234", { phase: "day", dayNumber: 2, expectedVersion: 2 }],
+    ]);
+    expect(sync.getState().pendingCount).toBe(0);
   });
 
   it("stops after an authorization failure", async ({ onTestFinished }) => {

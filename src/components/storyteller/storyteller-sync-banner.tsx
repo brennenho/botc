@@ -22,24 +22,22 @@ function syncMessage(game: StorytellerGame): Message | null {
     isRefreshing,
     recovering,
     justSynced,
-    canDiscard,
   } = game;
   if (justSynced)
     return { title: "All changes synced", icon: <Check aria-hidden="true" /> };
   if (!refreshError && !recovering) return null;
-  if (canDiscard)
-    return {
-      title: "Can’t sync this edit",
-      detail: "The server rejected it.",
-      icon: <CircleAlert aria-hidden="true" />,
-    };
-
   const count = pendingCount === 1 ? "1 change" : `${pendingCount} changes`;
   if (memoryOnly)
     return {
       title: "Keep this tab open",
       detail: `${count} pending`,
       icon: <CircleAlert aria-hidden="true" />,
+    };
+  if (recovering && !refreshError && pendingCount)
+    return {
+      title: "Saved on this device",
+      detail: "We’ll keep trying to sync.",
+      icon: <CloudOff aria-hidden="true" />,
     };
   if (isRefreshing)
     return {
@@ -69,12 +67,12 @@ export function StorytellerSyncBanner({ game }: { game: StorytellerGame }) {
   const message = syncMessage(game);
   if (!message) return null;
   const { icon, title, detail, shortDetail } = message;
-  const { canDiscard, memoryOnly, justSynced, isRefreshing } = game;
+  const { refreshError, memoryOnly, isRefreshing } = game;
 
   return (
     <aside
       className="grimoire-sync"
-      role={canDiscard || memoryOnly ? "alert" : "status"}
+      role={memoryOnly ? "alert" : "status"}
       aria-atomic="true"
     >
       {icon}
@@ -89,17 +87,15 @@ export function StorytellerSyncBanner({ game }: { game: StorytellerGame }) {
           <span className="grimoire-sync-short">{shortDetail}</span>
         )}
       </div>
-      {!justSynced && !isRefreshing && (
+      {refreshError && !isRefreshing && (
         <Button
           type="button"
           size="sm"
           variant="quiet"
-          onClick={
-            canDiscard ? game.discardRejectedEdit : () => void game.refresh()
-          }
+          onClick={() => void game.refresh()}
         >
-          {!canDiscard && <RotateCw aria-hidden="true" />}
-          {canDiscard ? "Discard edit" : "Retry"}
+          <RotateCw aria-hidden="true" />
+          Retry
         </Button>
       )}
     </aside>

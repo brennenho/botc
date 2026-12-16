@@ -30,6 +30,5 @@ export function useStorytellerGame(
     ...state,
     commit: sync.commit,
     refresh: sync.refresh,
-    discardRejectedEdit: sync.discardRejectedEdit,
   };
 }

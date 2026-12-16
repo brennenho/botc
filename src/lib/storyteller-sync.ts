@@ -8,6 +8,7 @@ import {
   applyEdit,
   createEdit,
   patchForEdit,
+  replayOrder,
 } from "@/lib/game-state/storyteller-edits";
 import { pendingEdits, type PendingEdit } from "@/lib/storyteller-pending";
 
@@ -25,7 +26,6 @@ type SyncState = {
   saveState: "idle" | "saving" | "error";
   pendingCount: number;
   memoryOnly: boolean;
-  canDiscard: boolean;
   isRefreshing: boolean;
   recovering: boolean;
   justSynced: boolean;
@@ -38,7 +38,7 @@ export function createStorytellerSync(
   const journal = pendingEdits(initial.game);
   let server = initial;
   let pending: PendingEdit[] = [];
-  let rejected: PendingEdit | undefined;
+  const deferredUntil = new WeakMap<PendingEdit, number>();
   let running = false;
   let refreshQueued = false;
   let retryAt = 0;
@@ -52,7 +52,6 @@ export function createStorytellerSync(
     saveState: "idle",
     pendingCount: 0,
     memoryOnly: false,
-    canDiscard: false,
     isRefreshing: false,
     recovering: false,
     justSynced: false,
@@ -63,7 +62,6 @@ export function createStorytellerSync(
       ...state,
       ...changes,
       pendingCount: pending.length,
-      canDiscard: rejected !== undefined,
       memoryOnly: pending.some((item) => !item.persisted),
     };
     listeners.forEach((listener) => listener());
@@ -88,53 +86,65 @@ export function createStorytellerSync(
     publish({ snapshot: projected() });
   }
 
-  function acknowledge(entry: PendingEdit) {
-    journal.remove(entry);
-    pending.shift();
-    publish({ snapshot: projected() });
-  }
+  async function saveAt(
+    index: number,
+    retry = true,
+  ): Promise<"saved" | "replaces" | "wait"> {
+    const entry = pending[index]!;
+    if (journal.acknowledged(entry)) {
+      await read();
+      return "saved";
+    }
 
-  async function write(entry: PendingEdit) {
+    const order =
+      index === 0
+        ? "independent"
+        : replayOrder(
+            server,
+            pending.slice(0, index).map((item) => item.edit),
+            entry.edit,
+          );
+    if (order === "wait") return "wait";
+
+    const result = order === "replaces" ? "replaces" : "saved";
     const patch = patchForEdit(server, entry.edit);
-    if (!Object.keys(patch).length) return;
+    if (!Object.keys(patch).length) return result;
+    if (Date.now() < (deferredUntil.get(entry) ?? 0)) return "wait";
+
     try {
-      const result = await updateStorytellerGame(gameCode, {
+      const { snapshot } = await updateStorytellerGame(gameCode, {
         ...patch,
         expectedVersion: server.game.version,
       });
-      server = result.snapshot;
+      server = snapshot;
+      return result;
     } catch (cause) {
-      // Only a rejected write can authorize discarding this specific edit.
-      if (cause instanceof AppError && cause.code === "invalid_input")
-        rejected = entry;
-      throw cause;
+      if (!(cause instanceof AppError)) throw cause;
+      const firstRejection =
+        cause.code === "invalid_input" &&
+        !deferredUntil.has(entry) &&
+        !cause.retryAfterSeconds;
+      if (retry && (cause.code === "conflict" || firstRejection)) {
+        await read();
+        if (!active) return "wait";
+        return saveAt(index, false);
+      }
+      // A repeated rejection stays on this device. Let the normal
+      // reconciliation poll retry it without delaying unrelated edits.
+      if (cause.code !== "invalid_input") throw cause;
+      const delay = Math.max(
+        BLOCKED_RETRY_SECONDS,
+        cause.retryAfterSeconds ?? 0,
+      );
+      deferredUntil.set(entry, Date.now() + delay * 1000);
+      return "wait";
     }
   }
 
-  async function saveNext(entry: PendingEdit) {
-    // A different tab may already have flushed this entry.
-    if (journal.acknowledged(entry)) {
-      await read();
-      acknowledge(entry);
-      return;
-    }
-    try {
-      await write(entry);
-    } catch (cause) {
-      if (!(cause instanceof AppError) || cause.code !== "conflict")
-        throw cause;
-      // Rebase once against the latest version. Further conflicts back off.
-      await read();
-      if (!active) return;
-      if (!journal.acknowledged(entry)) await write(entry);
-    }
-    acknowledge(entry);
-  }
-
-  // Serialize reads and writes. Every retry starts with a fresh authorized
-  // read, including after a lost PATCH response or intermediary HTML 403.
+  // Serialize reads and writes. Resume after a connection failure with an
+  // authorized read, including after a lost PATCH response or an HTML 403.
   async function sync(readFirst: boolean) {
-    if (!active || rejected || isTerminalGameError(state.refreshError)) return;
+    if (!active || isTerminalGameError(state.refreshError)) return;
     if (running) {
       if (readFirst) refreshQueued = true;
       return;
@@ -145,14 +155,28 @@ export function createStorytellerSync(
     publish({ isRefreshing: readFirst, recovering });
     try {
       if (readFirst) await read();
-      while (active && pending.length) await saveNext(pending[0]!);
+      let index = 0;
+      while (active && index < pending.length) {
+        const result = await saveAt(index);
+        if (result === "wait") {
+          index++;
+          continue;
+        }
+        const saved =
+          result === "replaces"
+            ? pending.splice(0, index + 1)
+            : pending.splice(index, 1);
+        saved.forEach(journal.remove);
+        if (result === "replaces") index = 0;
+        publish({ snapshot: projected() });
+      }
       retryAt = 0;
       const justSynced = state.recovering && !pending.length;
       publish({
-        saveState: "idle",
+        saveState: pending.length ? "error" : "idle",
         refreshError: null,
         isRefreshing: false,
-        recovering: false,
+        recovering: pending.length > 0,
         justSynced: justSynced || state.justSynced,
       });
       if (justSynced && active) {
@@ -241,20 +265,10 @@ export function createStorytellerSync(
     };
   }
 
-  function discardRejectedEdit() {
-    if (!rejected || running || rejected !== pending[0]) return;
-    const entry = rejected;
-    rejected = undefined;
-    acknowledge(entry);
-    publish({ refreshError: null, recovering: pending.length > 0 });
-    void sync(true);
-  }
-
   return {
     start,
     commit,
     requestRefresh,
-    discardRejectedEdit,
     refresh: () => sync(true),
     subscribe(this: void, listener: () => void) {
       listeners.add(listener);

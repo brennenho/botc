@@ -1,4 +1,5 @@
 import {
+  type Actor,
   createGameViaApi,
   expect,
   getStorytellerSnapshot,
@@ -68,15 +69,7 @@ test("@smoke storytellers can continue through a temporary access block and sync
   ).toEqual(["day", "night"]);
 });
 
-test("@smoke offline edits survive a reload and reconnect without overwriting a new player", async ({
-  createActor,
-}) => {
-  const actor = await createActor({
-    ignoredClientErrors: [
-      /Failed to load resource.*(INTERNET_DISCONNECTED|offline|Internet connection|network connection)/i,
-    ],
-  });
-  const player = await createActor();
+async function openChefControls(actor: Actor) {
   const { page } = actor;
   const { snapshot } = await createGameViaApi(actor);
   const code = snapshot.game.joinCode;
@@ -99,6 +92,20 @@ test("@smoke offline edits survive a reload and reconnect without overwriting a 
       name: `${seat.playerName}, Chef. Open player controls`,
     })
     .click();
+  return { code, seat };
+}
+
+test("@smoke offline edits survive a reload and reconnect without overwriting a new player", async ({
+  createActor,
+}) => {
+  const actor = await createActor({
+    ignoredClientErrors: [
+      /Failed to load resource.*(INTERNET_DISCONNECTED|offline|Internet connection|network connection)/i,
+    ],
+  });
+  const player = await createActor();
+  const { page } = actor;
+  const { code, seat } = await openChefControls(actor);
   let offline = true;
   await page.route("**/api/storyteller**", (route) =>
     offline ? route.abort("internetdisconnected") : route.continue(),
@@ -162,4 +169,56 @@ test("@smoke offline edits survive a reload and reconnect without overwriting a 
       ),
     ),
   ).toEqual([]);
+});
+
+test("@smoke one unsynced edit needs no decision and other changes still save", async ({
+  createActor,
+}) => {
+  const actor = await createActor({
+    ignoredClientErrors: [/Failed to load resource.*400/],
+  });
+  const { page } = actor;
+  const { code } = await openChefControls(actor);
+  let rejected = 0;
+  await page.route("**/api/storyteller**", (route) => {
+    const request = route.request();
+    if (request.method() !== "PATCH") return route.continue();
+    const patch = request.postDataJSON() as { seats?: unknown[] };
+    if (!patch.seats) return route.continue();
+    rejected++;
+    return route.fulfill({
+      status: 400,
+      json: {
+        error: {
+          code: "invalid_input",
+          message: "Invalid edit",
+          retryable: false,
+        },
+      },
+    });
+  });
+  await page
+    .getByRole("group", { name: "Life Status" })
+    .getByRole("button", { name: "Dead" })
+    .click();
+  await page.keyboard.press("Escape");
+  const notice = page.locator(".grimoire-sync");
+  await expect(notice).toContainText("We’ll keep trying to sync.");
+  await expect(notice.getByRole("button")).toHaveCount(0);
+  expect(rejected).toBe(2);
+  await page.getByRole("button", { name: "Game", exact: true }).click();
+  await page.getByRole("button", { name: "Begin Night 1" }).click();
+  await expect
+    .poll(async () => (await getStorytellerSnapshot(actor, code)).game.phase)
+    .toBe("night");
+  await expect(notice).toContainText("Saved on this device");
+  expect(rejected).toBe(2);
+  expect(
+    await page.evaluate(
+      () =>
+        Object.keys(localStorage).filter((key) =>
+          key.startsWith("botc:pending:"),
+        ).length,
+    ),
+  ).toBe(1);
 });
