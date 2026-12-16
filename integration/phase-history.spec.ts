@@ -175,7 +175,6 @@ test("@ipad Storyteller tracks phases and each night starts a fresh checklist", 
   await button("Begin Night 3").click();
   await expect(dawn.locator("..")).toHaveClass(/is-complete/);
   await expect(button("Begin Day 3")).toBeEnabled();
-  // The storyteller can advance again before the player receives the save.
   await expect(async () => {
     const { snapshot } = await getPlayerSnapshot(player, code, seatId);
     expect(snapshot.game).toMatchObject({ phase: "night", dayNumber: 3 });

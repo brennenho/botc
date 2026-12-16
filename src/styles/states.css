@@ -231,7 +231,6 @@
   color: var(--text-on-dark-muted);
 }
 
-/* Reserve space above both the board and the side sheet rendered in a portal. */
 body:has(.grimoire-sync) {
   --grimoire-notice-height: 44px;
 }
@@ -301,7 +300,6 @@ body:has(.grimoire-sync) {
   color: var(--sync-accent);
 }
 
-/* Extend the touch target to the full height of the strip. */
 .grimoire-sync .ui-button::after {
   position: absolute;
   inset-inline: 0;
@@ -356,10 +354,6 @@ body:has(.grimoire-sync) {
 
 .grimoire-sync ~ .grimoire-workspace {
   height: calc(100svh - var(--grimoire-notice-height));
-}
-
-.sheet-viewport {
-  top: var(--grimoire-notice-height, 0px);
 }
 
 .page-error-state {

@@ -39,8 +39,7 @@ test("@smoke storytellers can continue through a temporary access block and sync
   await expect(page.getByText("Sync paused")).toBeHidden();
 
   blocked = true;
-  const begin = page.getByRole("button", { name: "Begin Night 1" });
-  await begin.click();
+  await page.getByRole("button", { name: "Begin Night 1" }).click();
   const notice = page.locator(".grimoire-sync");
   await expect(notice).toContainText("1 change pending");
   const noticeBox = await notice.boundingBox();
@@ -73,7 +72,7 @@ async function openChefControls(actor: Actor) {
   const { page } = actor;
   const { snapshot } = await createGameViaApi(actor);
   const code = snapshot.game.joinCode;
-  const seat = snapshot.seats.find((s) => s.seatIndex === 0)!;
+  const seat = snapshot.seats[0]!;
   const seed = await patchStorytellerViaApi(
     actor,
     code,
@@ -87,12 +86,34 @@ async function openChefControls(actor: Actor) {
   expect(seed.ok()).toBe(true);
   await page.goto(`/game/${code}/storyteller`);
   await rotateStorytellerIfPrompted(page);
+  if (test.info().project.use.isMobile) {
+    await expect(page.locator(".grimoire-board")).toHaveClass(
+      /is-compact-layout/,
+    );
+  }
   await page
     .getByRole("button", {
       name: `${seat.playerName}, Chef. Open player controls`,
     })
     .click();
   return { code, seat };
+}
+
+async function markChefDead(page: Actor["page"]) {
+  await page
+    .getByRole("group", { name: "Life Status" })
+    .getByRole("button", { name: "Dead" })
+    .click();
+  await page.keyboard.press("Escape");
+  return page.locator(".grimoire-sync");
+}
+
+function pendingEditCount(page: Actor["page"]) {
+  return page.evaluate(
+    () =>
+      Object.keys(localStorage).filter((key) => key.startsWith("botc:pending:"))
+        .length,
+  );
 }
 
 test("@smoke offline edits survive a reload and reconnect without overwriting a new player", async ({
@@ -110,12 +131,7 @@ test("@smoke offline edits survive a reload and reconnect without overwriting a 
   await page.route("**/api/storyteller**", (route) =>
     offline ? route.abort("internetdisconnected") : route.continue(),
   );
-  await page
-    .getByRole("group", { name: "Life Status" })
-    .getByRole("button", { name: "Dead" })
-    .click();
-  await page.keyboard.press("Escape");
-  const notice = page.locator(".grimoire-sync");
+  const notice = await markChefDead(page);
   await expect(notice).toContainText("Offline");
   await expect(
     notice.getByText("1 change will sync when you reconnect"),
@@ -162,13 +178,7 @@ test("@smoke offline edits survive a reload and reconnect without overwriting a 
   });
   expect(saved.game.phase).toBe("night");
   expect(saved.game.version).toBe(joined.snapshot.game.version + 2);
-  expect(
-    await page.evaluate(() =>
-      Object.keys(localStorage).filter((key) =>
-        key.startsWith("botc:pending:"),
-      ),
-    ),
-  ).toEqual([]);
+  expect(await pendingEditCount(page)).toBe(0);
 });
 
 test("@smoke one unsynced edit needs no decision and other changes still save", async ({
@@ -197,12 +207,7 @@ test("@smoke one unsynced edit needs no decision and other changes still save", 
       },
     });
   });
-  await page
-    .getByRole("group", { name: "Life Status" })
-    .getByRole("button", { name: "Dead" })
-    .click();
-  await page.keyboard.press("Escape");
-  const notice = page.locator(".grimoire-sync");
+  const notice = await markChefDead(page);
   await expect(notice).toContainText("Attempting to sync");
   await expect(notice.getByRole("button")).toHaveCount(0);
   expect(rejected).toBe(2);
@@ -213,12 +218,5 @@ test("@smoke one unsynced edit needs no decision and other changes still save", 
     .toBe("night");
   await expect(notice).toContainText("Saved locally");
   expect(rejected).toBe(2);
-  expect(
-    await page.evaluate(
-      () =>
-        Object.keys(localStorage).filter((key) =>
-          key.startsWith("botc:pending:"),
-        ).length,
-    ),
-  ).toBe(1);
+  expect(await pendingEditCount(page)).toBe(1);
 });

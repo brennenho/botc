@@ -21,13 +21,13 @@ const phaseIcons = { setup: null, day: Sun, night: Moon };
 export function GrimoireToolbar({
   game,
   actorRole,
-  saveState,
+  saving,
   redacted,
   onRedactedChange,
 }: {
   game: Pick<Game, "edition" | "joinCode" | "phase" | "dayNumber">;
   actorRole: "storyteller" | "player";
-  saveState?: "idle" | "saving" | "error";
+  saving?: boolean;
   redacted: boolean;
   onRedactedChange: (redacted: boolean) => void;
 }) {
@@ -125,7 +125,7 @@ export function GrimoireToolbar({
         onOpenChange={setShortcutsOpen}
       />
 
-      {saveState === "saving" ? (
+      {saving ? (
         <div className="toolbar-status is-saving" role="status">
           <Spinner />
           <span className="sr-only">Saving game changes</span>

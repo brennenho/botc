@@ -26,8 +26,7 @@ export default async function StorytellerPage({
     const snapshot = await getStorytellerSnapshotByCode(gameCode, credential);
     return (
       <StorytellerApp
-        key={gameCode}
-        gameCode={gameCode}
+        key={`${gameCode}:${snapshot.game.createdAt}`}
         initialSnapshot={snapshot}
       />
     );

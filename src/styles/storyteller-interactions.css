@@ -883,7 +883,6 @@
   transition: right 200ms cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 
-/* Leave the whole sync strip tappable on short landscape screens. */
 .grimoire-sync ~ .grimoire-panel-tabs.global-dock {
   max-height: calc(100svh - var(--grimoire-notice-height) - var(--dock-bottom) - 4px);
 }
@@ -1036,13 +1035,11 @@
     --panel-tab-padding-block: 5px;
   }
 
-  /* Keep the bluff rack beside the invite control on short screens. */
   .storyteller-shell:not(.is-sheet-pinned):has(> .grimoire-sync) {
     .toolbar-brand {
       top: 16px;
       left: 16px;
       gap: 6px;
-      /* Leave room for both controls and the dock. */
       max-width: calc(100% - 336px);
     }
 

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   PlayerSnapshot,
   StorytellerSnapshot,
-  VersionedStorytellerPatch,
+  Phase,
 } from "@/lib/game-data/types";
 
 const apiMocks = vi.hoisted(() => ({
@@ -26,15 +26,20 @@ import { useGameInvalidation } from "@/hooks/use-game-invalidation";
 import { usePlayerGame } from "@/hooks/use-player-game";
 import { useStorytellerGame } from "@/hooks/use-storyteller-game";
 import { AppError } from "@/lib/app-error";
+import { pendingEdits } from "@/lib/storyteller-pending";
 
-function storytellerSnapshot(version = 1): StorytellerSnapshot {
+function storytellerSnapshot(
+  version = 1,
+  phase: Phase = "setup",
+  dayNumber = 1,
+): StorytellerSnapshot {
   return {
     events: [],
     game: {
       joinCode: "ABC234",
       edition: "tb",
-      phase: "setup",
-      dayNumber: 1,
+      phase,
+      dayNumber,
       version,
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
@@ -89,29 +94,17 @@ describe("game synchronization hooks", () => {
     vi.resetAllMocks();
     localStorage.clear();
   });
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   it("serializes rapid Storyteller commits with increasing server versions", async () => {
-    let server = storytellerSnapshot();
-    apiMocks.updateStorytellerGame.mockImplementation(
-      async (_gameCode: string, update: VersionedStorytellerPatch) => {
-        server = {
-          ...server,
-          game: {
-            ...server.game,
-            phase: update.phase ?? server.game.phase,
-            dayNumber: update.dayNumber ?? server.game.dayNumber,
-            version: server.game.version + 1,
-          },
-          seats: update.seats ?? server.seats,
-          gameTokens: update.gameTokens ?? server.gameTokens,
-        };
-        return { snapshot: server };
-      },
-    );
-
+    apiMocks.updateStorytellerGame
+      .mockResolvedValueOnce({ snapshot: storytellerSnapshot(2, "day") })
+      .mockResolvedValueOnce({ snapshot: storytellerSnapshot(3, "day", 2) });
     const { result } = renderHook(() =>
-      useStorytellerGame("ABC234", storytellerSnapshot()),
+      useStorytellerGame(storytellerSnapshot()),
     );
 
     act(() => {
@@ -120,15 +113,10 @@ describe("game synchronization hooks", () => {
     });
 
     await waitFor(() => expect(result.current.saveState).toBe("idle"));
-    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledTimes(2);
-    expect(apiMocks.updateStorytellerGame.mock.calls[0]?.[1]).toMatchObject({
-      expectedVersion: 1,
-      phase: "day",
-    });
-    expect(apiMocks.updateStorytellerGame.mock.calls[1]?.[1]).toMatchObject({
-      expectedVersion: 2,
-      dayNumber: 2,
-    });
+    expect(apiMocks.updateStorytellerGame.mock.calls).toEqual([
+      ["ABC234", { phase: "day", expectedVersion: 1 }],
+      ["ABC234", { dayNumber: 2, expectedVersion: 2 }],
+    ]);
     expect(result.current.snapshot.game).toMatchObject({
       phase: "day",
       dayNumber: 2,
@@ -154,7 +142,7 @@ describe("game synchronization hooks", () => {
       },
     });
 
-    const { result } = renderHook(() => useStorytellerGame("ABC234", initial));
+    const { result } = renderHook(() => useStorytellerGame(initial));
     act(() => result.current.commit({ setAlignment }));
 
     expect(result.current.saveState).toBe("saving");
@@ -166,82 +154,44 @@ describe("game synchronization hooks", () => {
     });
   });
 
-  it("keeps working through a network failure, restores pending edits on reopen and syncs them in order", async () => {
-    const offline = new AppError("network", "Offline");
-    const start = storytellerSnapshot();
-    apiMocks.updateStorytellerGame.mockRejectedValueOnce(offline);
-    apiMocks.fetchStorytellerGame
-      .mockRejectedValueOnce(offline)
-      .mockResolvedValueOnce({ snapshot: start });
-    const first = renderHook(() => useStorytellerGame("ABC234", start));
-    act(() => first.result.current.commit({ phase: "night" }));
-    await waitFor(() =>
-      expect(first.result.current.refreshError).toBe(offline),
-    );
-    act(() => first.result.current.commit({ phase: "day", dayNumber: 2 }));
-    expect(first.result.current.snapshot.game.phase).toBe("day");
-    expect(first.result.current.pendingCount).toBe(2);
-    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledOnce();
-    expect(localStorage.length).toBe(2);
-    first.unmount();
+  it("restores pending edits once when React restarts effects", async () => {
+    const initial = storytellerSnapshot();
+    pendingEdits(initial.game).append({ phase: "night" });
+    apiMocks.fetchStorytellerGame.mockResolvedValue({ snapshot: initial });
+    apiMocks.updateStorytellerGame.mockResolvedValue({
+      snapshot: storytellerSnapshot(2, "night"),
+    });
 
-    const { result } = renderHook(() => useStorytellerGame("ABC234", start));
-    await waitFor(() => expect(result.current.refreshError).toBe(offline));
-    expect(result.current.snapshot.game).toMatchObject({
-      phase: "day",
-      dayNumber: 2,
+    const { result } = renderHook(() => useStorytellerGame(initial), {
+      reactStrictMode: true,
     });
-    const night = storytellerSnapshot(2);
-    night.game.phase = "night";
-    const day = storytellerSnapshot(3);
-    day.game.phase = "day";
-    day.game.dayNumber = 2;
-    apiMocks.updateStorytellerGame
-      .mockResolvedValueOnce({ snapshot: night })
-      .mockResolvedValueOnce({ snapshot: day });
-    act(() => {
-      window.dispatchEvent(new Event("online"));
-    });
-    await waitFor(() => expect(result.current.pendingCount).toBe(0));
-    expect(apiMocks.updateStorytellerGame.mock.calls.slice(1)).toEqual([
-      ["ABC234", { phase: "night", expectedVersion: 1 }],
-      ["ABC234", { phase: "day", dayNumber: 2, expectedVersion: 2 }],
-    ]);
-    expect(result.current.snapshot).toEqual(day);
-    expect(result.current.justSynced).toBe(true);
+    await waitFor(() => expect(result.current.saveState).toBe("synced"));
+    expect(result.current.snapshot.game.phase).toBe("night");
+    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledOnce();
     expect(localStorage.length).toBe(0);
   });
 
-  it("retains edits in memory if local storage is unavailable", async () => {
-    const write = vi
-      .spyOn(Storage.prototype, "setItem")
-      .mockImplementation(() => {
-        throw new Error("quota");
-      });
-    try {
-      apiMocks.updateStorytellerGame.mockRejectedValueOnce(
-        new AppError("network", "Offline"),
-      );
-      const { result } = renderHook(() =>
-        useStorytellerGame("ABC234", storytellerSnapshot()),
-      );
-      act(() => result.current.commit({ phase: "night" }));
-      await waitFor(() => expect(result.current.saveState).toBe("error"));
-      expect(result.current.memoryOnly).toBe(true);
-      expect(result.current.snapshot.game.phase).toBe("night");
-    } finally {
-      write.mockRestore();
-    }
+  it("retains edits in memory if local storage is unavailable", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    const { result } = renderHook(() =>
+      useStorytellerGame(storytellerSnapshot()),
+    );
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+      result.current.commit({ phase: "night" });
+    });
+    expect(result.current.memoryOnly).toBe(true);
+    expect(result.current.snapshot.game.phase).toBe("night");
   });
 
   it("keeps new work visible while a reconnect read and a save are in flight", async () => {
     let resolveRead!: (value: { snapshot: StorytellerSnapshot }) => void;
     let resolveWrite!: (value: { snapshot: StorytellerSnapshot }) => void;
     const initial = storytellerSnapshot();
-    const night = storytellerSnapshot(2);
-    night.game.phase = "night";
-    const day = storytellerSnapshot(3);
-    day.game.phase = "day";
+    const night = storytellerSnapshot(2, "night");
+    const day = storytellerSnapshot(3, "day");
     apiMocks.fetchStorytellerGame.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveRead = resolve;
@@ -254,7 +204,7 @@ describe("game synchronization hooks", () => {
         }),
       )
       .mockResolvedValueOnce({ snapshot: day });
-    const { result } = renderHook(() => useStorytellerGame("ABC234", initial));
+    const { result } = renderHook(() => useStorytellerGame(initial));
     act(() => {
       window.dispatchEvent(new Event("offline"));
     });
@@ -287,7 +237,7 @@ describe("game synchronization hooks", () => {
       .mockResolvedValueOnce({ snapshot: storytellerSnapshot(2) })
       .mockResolvedValueOnce({ snapshot: storytellerSnapshot(3) });
     const { result } = renderHook(() =>
-      useStorytellerGame("ABC234", storytellerSnapshot()),
+      useStorytellerGame(storytellerSnapshot()),
     );
     const invalidate =
       vi.mocked(useGameInvalidation).mock.lastCall![0].onInvalidate;

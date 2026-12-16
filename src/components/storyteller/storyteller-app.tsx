@@ -49,14 +49,13 @@ const residentTeams = ["townsfolk", "outsider", "minion", "demon"] as const;
 const assignableTeams = [...residentTeams, "traveller"] as const;
 
 export function StorytellerApp({
-  gameCode,
   initialSnapshot,
 }: {
-  gameCode: string;
   initialSnapshot: StorytellerSnapshot;
 }) {
-  const game = useStorytellerGame(gameCode, initialSnapshot);
+  const game = useStorytellerGame(initialSnapshot);
   const { snapshot, refreshError, saveState, commit } = game;
+  const gameCode = snapshot.game.joinCode;
   const gameUnavailable = isTerminalGameError(refreshError);
   useLayoutEffect(() => {
     if (!gameUnavailable) return startStorytellerSessionReplay();
@@ -304,7 +303,7 @@ export function StorytellerApp({
       <GrimoireToolbar
         game={snapshot.game}
         actorRole="storyteller"
-        saveState={saveState}
+        saving={saveState === "saving"}
         redacted={redacted}
         onRedactedChange={handleRedactedChange}
       />

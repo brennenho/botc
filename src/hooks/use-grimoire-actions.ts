@@ -2,7 +2,6 @@
 
 import { useCallback } from "react";
 
-import type { StorytellerCommit } from "@/hooks/use-storyteller-game";
 import {
   appendPlayer,
   assignSeatRole,
@@ -21,6 +20,7 @@ import {
 import type { CanvasPosition, ReminderPlacement } from "@/lib/grimoire-canvas";
 import { trackEvent } from "@/lib/observability/client";
 import type { ReminderDefinition } from "@/lib/reminders";
+import type { StorytellerCommit } from "@/lib/storyteller-sync";
 
 type UseGrimoireActionsOptions = {
   commit: StorytellerCommit;

@@ -1,5 +1,4 @@
 import { Check, CircleAlert, CloudOff, RotateCw, WifiOff } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -7,25 +6,17 @@ import type { useStorytellerGame } from "@/hooks/use-storyteller-game";
 
 type StorytellerGame = ReturnType<typeof useStorytellerGame>;
 
-type Message = {
-  title: string;
-  icon: ReactNode;
-  detail?: string;
-  shortDetail?: string;
-};
-
-function syncMessage(game: StorytellerGame): Message | null {
-  const {
-    refreshError,
-    pendingCount,
-    memoryOnly,
-    isRefreshing,
-    recovering,
-    justSynced,
-  } = game;
-  if (justSynced)
+function syncMessage({
+  refreshError,
+  pendingCount,
+  memoryOnly,
+  retrying,
+  saveState,
+}: StorytellerGame) {
+  if (saveState === "synced")
     return { title: "All changes synced", icon: <Check aria-hidden="true" /> };
-  if (!refreshError && !recovering) return null;
+  if (!refreshError && saveState !== "pending") return null;
+
   const count = pendingCount === 1 ? "1 change" : `${pendingCount} changes`;
   if (memoryOnly)
     return {
@@ -33,20 +24,20 @@ function syncMessage(game: StorytellerGame): Message | null {
       detail: `${count} pending`,
       icon: <CircleAlert aria-hidden="true" />,
     };
-  if (recovering && !refreshError && pendingCount)
+  if (!refreshError)
     return {
       title: "Saved locally",
       detail: "Attempting to sync",
       icon: <CloudOff aria-hidden="true" />,
     };
-  if (isRefreshing)
+  if (retrying)
     return {
       title: "Syncing",
       detail: pendingCount ? count : undefined,
       icon: <Spinner />,
     };
 
-  if (refreshError?.code === "network")
+  if (refreshError.code === "network")
     return {
       title: "Offline",
       detail: pendingCount
@@ -67,7 +58,7 @@ export function StorytellerSyncBanner({ game }: { game: StorytellerGame }) {
   const message = syncMessage(game);
   if (!message) return null;
   const { icon, title, detail, shortDetail } = message;
-  const { refreshError, memoryOnly, isRefreshing } = game;
+  const { refreshError, memoryOnly, retrying } = game;
 
   return (
     <aside
@@ -87,7 +78,7 @@ export function StorytellerSyncBanner({ game }: { game: StorytellerGame }) {
           <span className="grimoire-sync-short">{shortDetail}</span>
         )}
       </div>
-      {refreshError && !isRefreshing && (
+      {refreshError && !retrying && (
         <Button
           type="button"
           size="sm"
