@@ -203,7 +203,7 @@ test("@smoke one unsynced edit needs no decision and other changes still save", 
     .click();
   await page.keyboard.press("Escape");
   const notice = page.locator(".grimoire-sync");
-  await expect(notice).toContainText("We’ll keep trying to sync.");
+  await expect(notice).toContainText("Attempting to sync");
   await expect(notice.getByRole("button")).toHaveCount(0);
   expect(rejected).toBe(2);
   await page.getByRole("button", { name: "Game", exact: true }).click();
@@ -211,7 +211,7 @@ test("@smoke one unsynced edit needs no decision and other changes still save", 
   await expect
     .poll(async () => (await getStorytellerSnapshot(actor, code)).game.phase)
     .toBe("night");
-  await expect(notice).toContainText("Saved on this device");
+  await expect(notice).toContainText("Saved locally");
   expect(rejected).toBe(2);
   expect(
     await page.evaluate(

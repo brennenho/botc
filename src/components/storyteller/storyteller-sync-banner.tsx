@@ -35,8 +35,8 @@ function syncMessage(game: StorytellerGame): Message | null {
     };
   if (recovering && !refreshError && pendingCount)
     return {
-      title: "Saved on this device",
-      detail: "We’ll keep trying to sync.",
+      title: "Saved locally",
+      detail: "Attempting to sync",
       icon: <CloudOff aria-hidden="true" />,
     };
   if (isRefreshing)
