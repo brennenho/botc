@@ -72,12 +72,6 @@ export function toAppError(
   fallbackMessage = "The request could not be completed.",
 ): AppError {
   if (error instanceof AppError) return error;
-  if (error instanceof Error) {
-    return new AppError("unknown", fallbackMessage, {
-      cause: error,
-    });
-  }
-
   return new AppError("unknown", fallbackMessage, { cause: error });
 }
 
