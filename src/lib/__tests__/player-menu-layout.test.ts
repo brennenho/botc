@@ -44,4 +44,22 @@ describe("player menu placement", () => {
     expect(top.top).toBe(12);
     expect(bottom.top + 560).toBe(boardSize.height - 12);
   });
+
+  it.each([568, 667, 740])(
+    "makes room for the guide and token at %ipx",
+    (width) => {
+      const options = {
+        playerPosition: { x: ((width - 36) / width) * 50, y: 40 },
+        boardSize: { width, height: 320 },
+        tokenSize: 44,
+      };
+      const menu = getPlayerMenuPlacement({ ...options, guideRightInset: 36 });
+      expect(menu.left).toBeGreaterThan(
+        (width - 36) / 2 + options.tokenSize / 2,
+      );
+      expect(menu.left + menu.width).toBeLessThan(width - 36);
+      expect(menu.left).toBeGreaterThanOrEqual(240);
+      expect(getPlayerMenuPlacement(options).width).toBe(360);
+    },
+  );
 });
