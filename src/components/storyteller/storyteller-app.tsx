@@ -6,10 +6,7 @@ import { useLayoutEffect, useMemo, useState } from "react";
 import type { CharacterReferenceView } from "@/components/character-sheet/character-reference";
 import { DemonBluffRack } from "@/components/storyteller/demon-bluff-rack";
 import { GrimoireBoard } from "@/components/storyteller/grimoire-board";
-import {
-  GrimoireSideSheet,
-  type GrimoirePanel,
-} from "@/components/storyteller/grimoire-side-sheet";
+import { GrimoireSideSheet } from "@/components/storyteller/grimoire-side-sheet";
 import { GrimoireToolbar } from "@/components/grimoire/grimoire-toolbar";
 import { PlayerRevealScreen } from "@/components/storyteller/player-reveal-screen";
 import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
@@ -19,6 +16,7 @@ import { StorytellerDock } from "@/components/storyteller/storyteller-dock";
 import { PageError } from "@/components/ui/page-error";
 import { useGamePresence } from "@/hooks/use-game-presence";
 import { useGrimoireActions } from "@/hooks/use-grimoire-actions";
+import { useGrimoireView } from "@/hooks/use-grimoire-view";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { usePersistedGrimoireSheetPin } from "@/hooks/use-persisted-grimoire-sheet-pin";
 import { usePersistedNightOrderState } from "@/hooks/use-persisted-night-order-state";
@@ -28,10 +26,7 @@ import { getSetupReminderWarnings } from "@/lib/game-data";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
 import { getAdjacentSeatId } from "@/lib/keyboard-shortcuts";
 import { startStorytellerSessionReplay } from "@/lib/observability/client";
-import {
-  getReminderDefinition,
-  type ReminderDefinition,
-} from "@/lib/reminders";
+import { getReminderDefinition } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 import {
   canShowPlayerReveal,
@@ -62,7 +57,6 @@ export function StorytellerApp({
   }, [gameUnavailable]);
 
   const presence = useGamePresence(gameCode);
-  const [openPanel, setOpenPanel] = useState<GrimoirePanel>(null);
   const [referenceView, setReferenceView] =
     useState<CharacterReferenceView>("script");
   const [sheetPinned, setSheetPinned] = usePersistedGrimoireSheetPin(gameCode);
@@ -70,12 +64,9 @@ export function StorytellerApp({
     gameCode,
     snapshot.game.phase === "setup" ? undefined : snapshot.game.dayNumber,
   );
-  const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
-  const [selectedReminderId, setSelectedReminderId] = useState<string | null>(
-    null,
-  );
-  const [pendingReminder, setPendingReminder] =
-    useState<ReminderDefinition | null>(null);
+  const view = useGrimoireView(sheetPinned);
+  const { openPanel, selectedSeatId, selectedReminderId, pendingReminder } =
+    view;
   const [playerReveal, setPlayerReveal] = useState<PlayerReveal | null>(null);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
   const pickerSeat =
@@ -122,25 +113,25 @@ export function StorytellerApp({
       id: "toggle-players-panel",
       key: "p",
       enabled: !redacted,
-      onTrigger: () => handleOpenPanel("players"),
+      onTrigger: () => view.togglePanel("players"),
     },
     {
       id: "toggle-game-panel",
       key: "g",
       enabled: !redacted,
-      onTrigger: () => handleOpenPanel("game"),
+      onTrigger: () => view.togglePanel("game"),
     },
     {
       id: "toggle-info-panel",
       key: "i",
       enabled: !redacted,
-      onTrigger: () => handleOpenPanel("info"),
+      onTrigger: () => view.togglePanel("info"),
     },
     {
       id: "toggle-script-panel",
       key: "r",
       enabled: !redacted,
-      onTrigger: () => handleOpenPanel("script"),
+      onTrigger: () => view.togglePanel("script"),
     },
     {
       id: "close-character-picker",
@@ -172,7 +163,7 @@ export function StorytellerApp({
         selectedSeatId !== null ||
         openPanel !== null,
       ),
-      onTrigger: handleCloseShortcutLayer,
+      onTrigger: view.dismissLayer,
     },
   ]);
 
@@ -190,74 +181,29 @@ export function StorytellerApp({
     snapshot.gameTokens,
   );
 
-  function handleOpenPanel(panel: Exclude<GrimoirePanel, null>) {
-    setSelectedSeatId(null);
-    setSelectedReminderId(null);
-    if (pendingReminder) {
-      setPendingReminder(null);
-      setOpenPanel(panel);
-      return;
-    }
-    setOpenPanel((current) => (current === panel ? null : panel));
-  }
-
-  function handleSelectSeat(seatId: string) {
-    if (!sheetPinned) setOpenPanel(null);
-    setSelectedReminderId(null);
-    setPendingReminder(null);
-    setSelectedSeatId(seatId);
-  }
-
   function handleSelectAdjacentSeat(direction: -1 | 1) {
     const seatId = getAdjacentSeatId(snapshot.seats, selectedSeatId, direction);
-    if (seatId) handleSelectSeat(seatId);
-  }
-
-  function handleCloseShortcutLayer() {
-    if (pendingReminder) {
-      setPendingReminder(null);
-      return;
-    }
-    if (selectedReminderId) {
-      setSelectedReminderId(null);
-      return;
-    }
-    if (selectedSeatId) {
-      setSelectedSeatId(null);
-      return;
-    }
-    if (openPanel) setOpenPanel(null);
+    if (seatId) view.selectSeat(seatId);
   }
 
   function handleRemovePlayer(seatId: string) {
     removePlayer(seatId);
-    setSelectedSeatId(null);
+    view.clearSeat();
   }
 
   function handleRemoveReminder(tokenId: string) {
     removeReminder(tokenId);
-    setSelectedReminderId((current) => (current === tokenId ? null : current));
+    if (tokenId === selectedReminderId) view.clearReminder();
   }
 
   function handleDistributeRoles(roleIds: string[]) {
     distributeRoles(roleIds);
-    setSelectedSeatId(null);
-    setOpenPanel(null);
-    setPendingReminder(null);
+    view.reset();
   }
 
   function handleClearAssignments() {
     clearAssignments();
-    setSelectedSeatId(null);
-  }
-
-  function handleStartSetupReminderPlacement(definition: ReminderDefinition) {
-    setOpenPanel(null);
-    setSelectedSeatId(null);
-    setSelectedReminderId(null);
-    setPendingReminder((current) =>
-      current?.key === definition.key ? null : definition,
-    );
+    view.clearSeat();
   }
 
   function handleNightReveal(action: NightRevealAction) {
@@ -283,10 +229,7 @@ export function StorytellerApp({
     setRedacted(nextRedacted);
     if (!nextRedacted) return;
 
-    setOpenPanel(null);
-    setSelectedSeatId(null);
-    setSelectedReminderId(null);
-    setPendingReminder(null);
+    view.reset();
     setPickerTarget(null);
     setPlayerReveal(null);
   }
@@ -323,31 +266,15 @@ export function StorytellerApp({
           shortcutsEnabled={!redacted}
           onlineSeatIds={presence.onlineSeatIds}
           presenceAvailable={presence.status === "connected"}
-          onSelectSeat={handleSelectSeat}
-          onSelectReminder={(tokenId) => {
-            if (pendingReminder || !sheetPinned) setOpenPanel(null);
-            setSelectedSeatId(null);
-            setPendingReminder(null);
-            setSelectedReminderId(tokenId);
-          }}
+          onSelectSeat={view.selectSeat}
+          onSelectReminder={view.selectReminder}
           onRemoveReminder={handleRemoveReminder}
           onPlaceReminder={(seatId) => {
             if (!pendingReminder) return;
             addReminder(seatId, pendingReminder);
-            setPendingReminder(null);
+            view.setPendingReminder(null);
           }}
-          onClearSelection={() => {
-            if (pendingReminder) {
-              setSelectedSeatId(null);
-              setSelectedReminderId(null);
-              setPendingReminder(null);
-              return;
-            }
-            if (!sheetPinned) setOpenPanel(null);
-            setSelectedSeatId(null);
-            setSelectedReminderId(null);
-            setPendingReminder(null);
-          }}
+          onClearSelection={view.clearSelection}
           onRenameSeat={(seatId, playerName) =>
             updateSeat(seatId, { playerName })
           }
@@ -399,16 +326,16 @@ export function StorytellerApp({
           infoOpen={openPanel === "info"}
           scriptOpen={openPanel === "script"}
           sheetVisible={sheetVisible}
-          onOpenPlayers={() => handleOpenPanel("players")}
-          onOpenGame={() => handleOpenPanel("game")}
-          onOpenInfo={() => handleOpenPanel("info")}
-          onOpenScript={() => handleOpenPanel("script")}
+          onOpenPlayers={() => view.togglePanel("players")}
+          onOpenGame={() => view.togglePanel("game")}
+          onOpenInfo={() => view.togglePanel("info")}
+          onOpenScript={() => view.togglePanel("script")}
           onRemoveSelectedReminder={() => {
             if (!selectedReminder) return;
             handleRemoveReminder(selectedReminder.id);
           }}
-          onCloseSelectedReminder={() => setSelectedReminderId(null)}
-          onCancelReminderPlacement={() => setPendingReminder(null)}
+          onCloseSelectedReminder={view.clearReminder}
+          onCancelReminderPlacement={() => view.setPendingReminder(null)}
         />
       )}
 
@@ -436,8 +363,8 @@ export function StorytellerApp({
           onNightOrderStateChange={setNightOrderState}
           onPinnedChange={setSheetPinned}
           onReferenceViewChange={setReferenceView}
-          onClose={() => setOpenPanel(null)}
-          onSelectSeat={handleSelectSeat}
+          onClose={view.closePanel}
+          onSelectSeat={view.selectSeat}
           onChooseRole={(seatId) => setPickerTarget({ type: "seat", seatId })}
           onClearRole={(seatId) => chooseRole(seatId, null)}
           onRemovePlayer={handleRemovePlayer}
@@ -447,9 +374,9 @@ export function StorytellerApp({
           onClearAssignments={handleClearAssignments}
           onArrangeCircle={arrangeInCircle}
           onPlaceNightReminder={(role, action) => {
-            setPendingReminder(getReminderDefinition(role, action.label));
+            view.setPendingReminder(getReminderDefinition(role, action.label));
           }}
-          onCancelReminderPlacement={() => setPendingReminder(null)}
+          onCancelReminderPlacement={() => view.setPendingReminder(null)}
           onNightReveal={handleNightReveal}
           onReveal={handlePlayerReveal}
           onChooseRevealRole={(heading) =>
@@ -520,7 +447,7 @@ export function StorytellerApp({
         <SetupReminderWarningTray
           warnings={setupReminderWarnings}
           pendingReminderKey={pendingReminder?.key ?? null}
-          onSelectReminder={handleStartSetupReminderPlacement}
+          onSelectReminder={view.toggleSetupReminder}
         />
       )}
 
