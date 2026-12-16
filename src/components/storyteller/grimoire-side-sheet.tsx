@@ -7,7 +7,10 @@ import {
   CharacterReference,
   type CharacterReferenceView,
 } from "@/components/character-sheet/character-reference";
-import { GamePanel } from "@/components/storyteller/game-panel";
+import {
+  GamePanel,
+  type GamePanelView,
+} from "@/components/storyteller/game-panel";
 import type { PhaseControlsProps } from "@/components/storyteller/night-phase-controls";
 import { PlayerRevealPanel } from "@/components/storyteller/player-reveal-panel";
 import { RosterPanel } from "@/components/storyteller/roster-sheet";
@@ -37,6 +40,9 @@ export type GrimoirePanel = keyof typeof panelTitles | null;
 export function GrimoireSideSheet({
   panel,
   phaseControls,
+  gameView,
+  keepGameMounted,
+  onGameViewChange,
   events,
   shortcutsEnabled,
   editionId,
@@ -68,6 +74,9 @@ export function GrimoireSideSheet({
 }: {
   panel: GrimoirePanel;
   phaseControls: PhaseControlsProps;
+  gameView: GamePanelView;
+  keepGameMounted: boolean;
+  onGameViewChange: (view: GamePanelView) => void;
   events: GameEvent[];
   shortcutsEnabled: boolean;
   editionId: GameScript;
@@ -144,22 +153,26 @@ export function GrimoireSideSheet({
           onArrangeCircle={onArrangeCircle}
         />
       </div>
-      {panel === "game" && (
-        <GamePanel
-          phaseControls={phaseControls}
-          events={events}
-          scrollTopRef={nightOrderScrollTop}
-          shortcutsEnabled={shortcutsEnabled}
-          editionId={editionId}
-          seats={seats}
-          gameTokens={gameTokens}
-          state={nightOrderState}
-          pendingReminder={pendingReminder}
-          onStateChange={onNightOrderStateChange}
-          onPlaceReminder={onPlaceNightReminder}
-          onCancelReminderPlacement={onCancelReminderPlacement}
-          onReveal={onNightReveal}
-        />
+      {(panel === "game" || keepGameMounted) && (
+        <div className="sheet-panel" hidden={panel !== "game"}>
+          <GamePanel
+            view={gameView}
+            onViewChange={onGameViewChange}
+            phaseControls={phaseControls}
+            events={events}
+            scrollTopRef={nightOrderScrollTop}
+            shortcutsEnabled={shortcutsEnabled && panel === "game"}
+            editionId={editionId}
+            seats={seats}
+            gameTokens={gameTokens}
+            state={nightOrderState}
+            pendingReminder={pendingReminder}
+            onStateChange={onNightOrderStateChange}
+            onPlaceReminder={onPlaceNightReminder}
+            onCancelReminderPlacement={onCancelReminderPlacement}
+            onReveal={onNightReveal}
+          />
+        </div>
       )}
       <div className="sheet-panel" hidden={panel !== "info"}>
         <PlayerRevealPanel

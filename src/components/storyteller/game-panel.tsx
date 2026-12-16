@@ -1,5 +1,5 @@
 import { Flag, Heart, Moon, Scale, Skull, Sun, Undo2 } from "lucide-react";
-import { useState, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
 import { AssignmentHistory } from "@/components/storyteller/assignment-history";
 import { NightOrderPanel } from "@/components/storyteller/night-order-sheet";
@@ -192,24 +192,31 @@ function GameHistory({ events }: { events: GameEvent[] }) {
   );
 }
 
+export type GamePanelView = {
+  tab: "night" | "history";
+  showStartForm: boolean;
+};
+
 export function GamePanel({
+  view,
+  onViewChange,
   phaseControls,
   events,
   shortcutsEnabled,
   ...nightOrder
 }: ComponentProps<typeof NightOrderPanel> & {
+  view: GamePanelView;
+  onViewChange: (view: GamePanelView) => void;
   phaseControls: PhaseControlsProps;
   events: GameEvent[];
 }) {
-  const [view, setView] = useState<"night" | "history">("night");
-
   return (
     <Tabs
       label="Game views"
-      value={view}
+      value={view.tab}
       onValueChange={(nextView) => {
         if (nightOrder.pendingReminder) nightOrder.onCancelReminderPlacement();
-        setView(nextView);
+        onViewChange({ ...view, tab: nextView });
       }}
       tabs={[
         {
@@ -220,9 +227,15 @@ export function GamePanel({
             <>
               <NightOrderPanel
                 {...nightOrder}
-                shortcutsEnabled={shortcutsEnabled && view === "night"}
+                shortcutsEnabled={shortcutsEnabled && view.tab === "night"}
               />
-              <NightPhaseControls {...phaseControls} />
+              <NightPhaseControls
+                {...phaseControls}
+                showStartForm={view.showStartForm}
+                onShowStartFormChange={(showStartForm) =>
+                  onViewChange({ ...view, showStartForm })
+                }
+              />
             </>
           ),
         },
