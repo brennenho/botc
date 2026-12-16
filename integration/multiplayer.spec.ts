@@ -38,6 +38,7 @@ test("@smoke an uploaded script survives a reload and reaches the joining player
   await page.getByRole("button", { name: "Open grimoire" }).click();
   await page.waitForURL(/\/game\/[^/]+\/storyteller$/);
   await rotateStorytellerIfPrompted(page);
+  await page.getByRole("button", { name: "Skip guide" }).click();
   const joinCode = new URL(page.url()).pathname.split("/")[2]!;
   const [realtime] = await Promise.all([
     player.page.waitForEvent(
@@ -95,6 +96,7 @@ test("@ipad storyteller changes reach a connected player in realtime", async ({
   const storyteller = await createActor();
   const player = await createActor();
   const joinCode = await createGameFromHome(storyteller);
+  await storyteller.page.getByRole("button", { name: "Skip guide" }).click();
   await joinGameFromHome(player, joinCode, "Alice");
 
   const aliceUnassigned = storyteller.page.getByRole("button", {
