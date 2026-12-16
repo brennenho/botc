@@ -233,46 +233,121 @@
 
 /* Reserve space above both the board and the side sheet rendered in a portal. */
 body:has(.grimoire-sync) {
-  --grimoire-notice-height: 40px;
+  --grimoire-notice-height: 44px;
 }
 
 .grimoire-sync {
+  --sync-accent: #e8c897;
+  --sync-inset: clamp(14px, 2.25vw, 24px);
+
   display: flex;
   min-height: var(--grimoire-notice-height);
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
-  border-bottom: 1px solid var(--control-border);
-  background: #faf9f6;
-  color: #605e59;
-  font-size: 12px;
-  line-height: 1.3;
+  gap: 10px;
+  padding-inline: max(var(--sync-inset), env(safe-area-inset-left))
+    max(var(--sync-inset), env(safe-area-inset-right));
+  background: #232b39;
+  color: #fbf7f0;
+  font-size: 13px;
+  line-height: 1.25;
 }
 
 .grimoire-sync > svg {
   width: 16px;
   height: 16px;
   flex: none;
+  color: var(--sync-accent);
 }
 
-.grimoire-sync strong {
-  color: var(--ink);
-  font-weight: 600;
+.grimoire-sync-copy {
+  display: flex;
+  align-items: center;
+  gap: 13px;
 }
 
-.grimoire-sync > span {
-  border-left: 1px solid var(--control-border);
-  padding-left: 9px;
+.grimoire-sync-copy strong {
+  font-size: 13.5px;
+  font-weight: 610;
+}
+
+.grimoire-sync-copy span {
+  padding-left: 13px;
+  border-left: 1px solid rgb(251 247 240 / 19%);
+  color: rgb(251 247 240 / 79%);
+  font-variant-numeric: tabular-nums;
+}
+
+.grimoire-sync-copy span + span {
+  display: none;
 }
 
 .grimoire-sync .ui-button {
-  padding-inline: 8px;
-  color: var(--ink);
-  font-weight: 550;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: currentColor;
+  --focus-ring: var(--sync-accent);
+
+  position: relative;
+  height: 30px;
+  margin-left: auto;
+  gap: 6px;
+  padding-inline: 13px;
+  border-color: rgb(232 200 151 / 30%);
+  border-radius: 999px;
+  background: rgb(232 200 151 / 7%);
+  color: inherit;
+  font-size: 12.5px;
+  font-weight: 560;
+}
+
+.grimoire-sync .ui-button > svg {
+  color: var(--sync-accent);
+}
+
+/* Extend the touch target to the full height of the strip. */
+.grimoire-sync .ui-button::after {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: var(--grimoire-notice-height);
+  transform: translateY(-50%);
+  content: "";
+}
+
+.grimoire-sync .ui-button:hover {
+  background: rgb(232 200 151 / 15%);
+}
+
+.grimoire-sync .ui-button:active {
+  background: rgb(232 200 151 / 22%);
+}
+
+@media (max-width: 500px) {
+  body:has(.grimoire-sync) {
+    --grimoire-notice-height: 54px;
+  }
+
+  .grimoire-sync {
+    --sync-inset: 10px;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .grimoire-sync-copy {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+
+  .grimoire-sync-copy span {
+    padding: 0;
+    border: 0;
+  }
+
+  .grimoire-sync-copy span:not(:last-child) {
+    display: none;
+  }
+
+  .grimoire-sync-copy span + span {
+    display: inline;
+  }
 }
 
 .grimoire-sync ~ .grimoire-toolbar {

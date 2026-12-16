@@ -49,7 +49,7 @@ test("@smoke storytellers can continue through a temporary access block and sync
   }
   await page.getByRole("button", { name: "Begin Day 1" }).click();
   await expect(notice).toContainText("2 changes pending");
-  const sync = notice.getByRole("button", { name: "Sync now" });
+  const sync = notice.getByRole("button", { name: "Retry" });
   await sync.click();
   await expect(sync).toBeEnabled();
   await expect(page.locator(".toolbar-phase")).toHaveText("Day 1");
@@ -57,7 +57,7 @@ test("@smoke storytellers can continue through a temporary access block and sync
 
   blocked = false;
   await sync.click();
-  await expect(notice).toHaveText("All changes saved");
+  await expect(notice).toHaveText("All changes synced");
   expect(writes).toBe(3);
   const saved = await getStorytellerSnapshot(actor, snapshot.game.joinCode);
   expect(saved.game.phase).toBe("day");
@@ -110,22 +110,40 @@ test("@smoke offline edits survive a reload and reconnect without overwriting a 
   await page.keyboard.press("Escape");
   const notice = page.locator(".grimoire-sync");
   await expect(notice).toContainText("Offline");
+  await expect(
+    notice.getByText("1 change will sync when you reconnect"),
+  ).toBeVisible();
+  const retry = notice.getByRole("button", { name: "Retry" });
+  await expect(retry).toBeVisible();
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 480, height: 300 });
+  await expect(notice.getByText("1 change saved on this device")).toBeVisible();
+  const banner = await notice.boundingBox();
+  const action = await retry.boundingBox();
+  const dock = await page.locator(".global-dock").boundingBox();
+  expect(action!.x + action!.width).toBeGreaterThan(banner!.width - 32);
+  expect(dock!.y).toBeGreaterThanOrEqual(banner!.y + banner!.height);
+  await page.setViewportSize(viewport);
   await page.getByRole("button", { name: "Game", exact: true }).click();
   await page.getByRole("button", { name: "Begin Night 1" }).click();
-  await expect(notice).toContainText("2 changes pending");
+  await expect(
+    notice.getByText("2 changes will sync when you reconnect"),
+  ).toBeVisible();
 
   const joined = await joinGameViaApi(player, code, "Maya");
   expect(joined.seatId).toBe(seat.id);
   await page.reload();
   await expect(notice).toContainText("Offline");
-  await expect(notice).toContainText("2 changes pending");
+  await expect(
+    notice.getByText("2 changes will sync when you reconnect"),
+  ).toBeVisible();
   await expect(page.locator(".toolbar-phase")).toHaveText("Night 1");
   await expect(
     page.getByRole("button", { name: "Maya, Chef. Open player controls" }),
   ).toBeVisible();
   offline = false;
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expect(notice).toHaveText("All changes saved");
+  await expect(notice).toHaveText("All changes synced");
   const saved = await getStorytellerSnapshot(actor, code);
   expect(saved.seats.find((s) => s.id === seat.id)).toMatchObject({
     claimedByPlayer: true,

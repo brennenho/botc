@@ -845,6 +845,7 @@
 }
 
 .grimoire-panel-tabs.global-dock {
+  --dock-bottom: 122px;
   --panel-tab-width: 36px;
   --panel-tab-content-gap: 8px;
   --panel-tab-padding-block: 12px;
@@ -852,7 +853,7 @@
   z-index: 71;
   top: auto;
   right: 0;
-  bottom: 122px;
+  bottom: var(--dock-bottom);
   left: auto;
   display: flex;
   min-width: 0;
@@ -882,6 +883,11 @@
   transition: right 200ms cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 
+/* Leave the whole sync strip tappable on short landscape screens. */
+.grimoire-sync ~ .grimoire-panel-tabs.global-dock {
+  max-height: calc(100svh - var(--grimoire-notice-height) - var(--dock-bottom) - 4px);
+}
+
 .grimoire-panel-tabs.global-dock.is-sheet-open {
   right: var(--active-grimoire-sheet-width);
 }
@@ -894,7 +900,7 @@
   height: auto;
   min-height: 0;
   box-sizing: border-box;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: center;
   flex-direction: column;
@@ -998,10 +1004,9 @@
 
   .storyteller-shell:not(.player-grimoire-shell)
     .grimoire-panel-tabs.global-dock {
+    --dock-bottom: 16px;
     --panel-tab-content-gap: 4px;
     --panel-tab-padding-block: 8px;
-
-    bottom: 16px;
   }
 
   .storyteller-shell:not(.player-grimoire-shell) .global-dock .panel-tab-icon {

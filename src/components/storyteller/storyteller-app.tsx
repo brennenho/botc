@@ -1,11 +1,12 @@
 "use client";
 
 import {
+  Check,
   CircleAlert,
-  CloudCheck,
   CloudOff,
-  CloudUpload,
   RotateCcw,
+  RotateCw,
+  WifiOff,
 } from "lucide-react";
 import { useLayoutEffect, useMemo, useState } from "react";
 
@@ -23,6 +24,7 @@ import { SetupReminderWarningTray } from "@/components/storyteller/setup-reminde
 import { StorytellerDock } from "@/components/storyteller/storyteller-dock";
 import { PageError } from "@/components/ui/page-error";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { useGamePresence } from "@/hooks/use-game-presence";
 import { useGrimoireActions } from "@/hooks/use-grimoire-actions";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
@@ -70,20 +72,20 @@ function StorytellerStatus({
   if (!refreshError && !recovering && !justSynced) return null;
   const rejected = refreshError?.code === "invalid_input" && pendingCount > 0;
   const offline = refreshError?.code === "network";
+  const count = pendingCount === 1 ? "1 change" : `${pendingCount} changes`;
   const Icon = rejected
     ? CircleAlert
     : justSynced
-      ? CloudCheck
-      : isRefreshing
-        ? CloudUpload
+      ? Check
+      : offline
+        ? WifiOff
         : CloudOff;
-  const count =
-    pendingCount === 1 ? "1 change pending" : `${pendingCount} changes pending`;
 
   let title = offline ? "Offline" : "Sync paused";
-  let detail = pendingCount ? count : "You can keep editing.";
+  let detail = pendingCount ? `${count} pending` : "You can keep editing.";
+  let shortDetail: string | undefined;
   if (justSynced) {
-    title = "All changes saved";
+    title = "All changes synced";
     detail = "";
   } else if (rejected) {
     title = "Can’t sync this edit";
@@ -92,7 +94,11 @@ function StorytellerStatus({
     title = "Keep this tab open";
   } else if (isRefreshing) {
     title = "Syncing";
-  } else if (pendingCount && !offline) {
+    detail = pendingCount ? count : "";
+  } else if (pendingCount && offline) {
+    detail = `${count} will sync when you reconnect`;
+    shortDetail = `${count} saved on this device`;
+  } else if (pendingCount) {
     title = "Saved on this device";
   }
 
@@ -102,20 +108,23 @@ function StorytellerStatus({
       role={rejected || memoryOnly ? "alert" : "status"}
       aria-atomic="true"
     >
-      <Icon aria-hidden="true" />
-      <strong>{title}</strong>
-      {detail && <span>{detail}</span>}
-      {!justSynced && (
+      {isRefreshing && !justSynced ? <Spinner /> : <Icon aria-hidden="true" />}
+      <div className="grimoire-sync-copy">
+        <strong>{title}</strong>
+        {detail && <span>{detail}</span>}
+        {shortDetail && <span>{shortDetail}</span>}
+      </div>
+      {!justSynced && !isRefreshing && (
         <Button
           type="button"
           size="sm"
           variant="quiet"
-          disabled={isRefreshing}
           onClick={
             rejected ? game.discardRejectedEdit : () => void game.refresh()
           }
         >
-          {rejected ? "Discard edit" : pendingCount ? "Sync now" : "Retry"}
+          {!rejected && <RotateCw aria-hidden="true" />}
+          {rejected ? "Discard edit" : "Retry"}
         </Button>
       )}
     </aside>
