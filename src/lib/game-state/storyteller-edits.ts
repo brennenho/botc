@@ -186,15 +186,16 @@ export function applyEdit(
   };
 }
 
-// A later edit may pass a temporarily unsavable one only if replaying it
-// first leaves the same board. Keep event-producing actions in order.
+function changesPhase(edit: StorytellerEdit) {
+  return edit.phase !== undefined || edit.dayNumber !== undefined;
+}
+
 export function replayOrder(
   server: StorytellerSnapshot,
   waiting: StorytellerEdit[],
   next: StorytellerEdit,
 ) {
-  const changesPhase = (edit: StorytellerEdit) =>
-    edit.phase !== undefined || edit.dayNumber !== undefined;
+  if (!waiting.length) return "independent";
   if (changesPhase(next) && waiting.some(changesPhase)) return "wait";
   if (
     next.setAlignment &&
@@ -204,11 +205,11 @@ export function replayOrder(
   )
     return "wait";
 
+  // Independent edits produce the same board in either order.
   const intended = applyEdit(waiting.reduce(applyEdit, server), next);
   const first = applyEdit(server, next);
   if (sameValue(waiting.reduce(applyEdit, first), intended))
     return "independent";
-  // A correction can replace a rejected value once its save succeeds.
   if (
     sameValue(first, intended) &&
     !waiting.some((edit) => changesPhase(edit) || edit.setAlignment)
