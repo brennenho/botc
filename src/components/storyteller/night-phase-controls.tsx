@@ -9,7 +9,6 @@ import { nextPhase, phaseLabel, previousPhase } from "@/lib/game-phase";
 
 export type PhaseControlsProps = {
   game: GamePhase;
-  disabled: boolean;
   onChangePhase: (target: GamePhase) => void;
 };
 
@@ -20,7 +19,6 @@ const phaseOptions = [
 
 export function NightPhaseControls({
   game,
-  disabled,
   onChangePhase,
 }: PhaseControlsProps) {
   const [showStartForm, setShowStartForm] = useState(false);
@@ -75,7 +73,6 @@ export function NightPhaseControls({
             onClick={(event) => {
               if (event.detail <= 1) onChangePhase(previous);
             }}
-            disabled={disabled}
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
             Back to {phaseLabel(previous)}
@@ -91,12 +88,11 @@ export function NightPhaseControls({
           </Button>
         )}
         {choosingStart ? (
-          <Button form={startId} type="submit" disabled={disabled}>
+          <Button form={startId} type="submit">
             Start tracking
           </Button>
         ) : (
           <Button
-            disabled={disabled}
             onClick={(event) => {
               if (event.detail <= 1) onChangePhase(next);
             }}

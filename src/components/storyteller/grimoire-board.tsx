@@ -42,7 +42,7 @@ import { getPlayerMenuPlacement } from "@/lib/player-menu-layout";
 import { useTownCircleLayout } from "@/hooks/use-town-circle-layout";
 import { cn } from "@/lib/utils";
 
-const STORYTELLER_BOARD_INSETS = { top: 94, right: 0, bottom: 20, left: 0 };
+const STORYTELLER_BOARD_INSETS = { top: 94, right: 36, bottom: 20, left: 0 };
 
 export function GrimoireBoard({
   editionId,

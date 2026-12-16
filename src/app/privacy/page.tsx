@@ -19,7 +19,7 @@ export default function PrivacyPage() {
     <DocumentPage
       title="Privacy policy"
       headerDetail={
-        <time dateTime="2026-11-27">Last updated November 27, 2026</time>
+        <time dateTime="2026-12-15">Last updated December 15, 2026</time>
       }
       footer={
         <DocumentFooter title="Questions">
@@ -77,7 +77,11 @@ export default function PrivacyPage() {
 
       <DocumentSection title="Data retention">
         <p>
-          Game data is automatically deleted after seven days of inactivity.
+          The server deletes game data after seven days of inactivity. Unsynced
+          game changes may be stored on the storyteller’s device until they’re
+          saved.
+        </p>
+        <p>
           Usage measurements, session replays, and error reports may be retained
           longer to identify trends and recurring problems.
         </p>
@@ -87,7 +91,7 @@ export default function PrivacyPage() {
         <p>
           Supported Do Not Track settings are respected. You can also clear this
           site&apos;s stored data through your browser. Doing so may remove
-          saved game access and preferences from that device.
+          pending edits, saved game access and preferences from that device.
         </p>
       </DocumentSection>
     </DocumentPage>

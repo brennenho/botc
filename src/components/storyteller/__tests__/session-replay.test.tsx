@@ -59,7 +59,6 @@ it("records only the storyteller view when switching roles in the same tab", () 
 
   view.rerender(
     <StorytellerApp
-      gameCode={game.joinCode}
       initialSnapshot={{ game, events: [], seats: [seat], gameTokens: [] }}
     />,
   );

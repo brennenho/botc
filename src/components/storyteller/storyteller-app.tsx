@@ -14,9 +14,9 @@ import { GrimoireToolbar } from "@/components/grimoire/grimoire-toolbar";
 import { PlayerRevealScreen } from "@/components/storyteller/player-reveal-screen";
 import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
 import { SetupReminderWarningTray } from "@/components/storyteller/setup-reminder-warning-tray";
+import { StorytellerSyncBanner } from "@/components/storyteller/storyteller-sync-banner";
 import { StorytellerDock } from "@/components/storyteller/storyteller-dock";
 import { PageError } from "@/components/ui/page-error";
-import { StatusNotice } from "@/components/ui/status-notice";
 import { useGamePresence } from "@/hooks/use-game-presence";
 import { useGrimoireActions } from "@/hooks/use-grimoire-actions";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
@@ -49,23 +49,13 @@ const residentTeams = ["townsfolk", "outsider", "minion", "demon"] as const;
 const assignableTeams = [...residentTeams, "traveller"] as const;
 
 export function StorytellerApp({
-  gameCode,
   initialSnapshot,
 }: {
-  gameCode: string;
   initialSnapshot: StorytellerSnapshot;
 }) {
-  const {
-    snapshot,
-    refresh,
-    refreshError,
-    isRefreshing,
-    saveState,
-    saveError,
-    commit,
-    recoverSave,
-    dismissSaveError,
-  } = useStorytellerGame(gameCode, initialSnapshot);
+  const game = useStorytellerGame(initialSnapshot);
+  const { snapshot, refreshError, saveState, commit } = game;
+  const gameCode = snapshot.game.joinCode;
   const gameUnavailable = isTerminalGameError(refreshError);
   useLayoutEffect(() => {
     if (!gameUnavailable) return startStorytellerSessionReplay();
@@ -309,10 +299,11 @@ export function StorytellerApp({
         redacted && "is-redacted",
       )}
     >
+      <StorytellerSyncBanner game={game} />
       <GrimoireToolbar
         game={snapshot.game}
         actorRole="storyteller"
-        saveState={saveState}
+        saving={saveState === "saving"}
         redacted={redacted}
         onRedactedChange={handleRedactedChange}
       />
@@ -426,7 +417,6 @@ export function StorytellerApp({
           events={snapshot.events}
           phaseControls={{
             game: snapshot.game,
-            disabled: saveState !== "idle",
             onChangePhase: commit,
           }}
           panel={openPanel}
@@ -534,36 +524,6 @@ export function StorytellerApp({
         />
       )}
 
-      {(saveError ?? refreshError) && (
-        <div className="status-notice-stack">
-          {saveError ? (
-            <StatusNotice
-              tone="danger"
-              title="Changes weren’t saved"
-              message={
-                saveError.reconciled
-                  ? "The latest saved game is shown."
-                  : "The latest saved game couldn’t be restored."
-              }
-              actionLabel={saveError.reconciled ? undefined : "Reload latest"}
-              actionPending={isRefreshing}
-              onAction={
-                saveError.reconciled ? undefined : () => void recoverSave()
-              }
-              onDismiss={saveError.reconciled ? dismissSaveError : undefined}
-            />
-          ) : refreshError ? (
-            <StatusNotice
-              tone="connection"
-              title="Connection interrupted"
-              message="Showing the latest available game."
-              actionLabel="Retry"
-              actionPending={isRefreshing}
-              onAction={() => void refresh()}
-            />
-          ) : null}
-        </div>
-      )}
       <div className="portrait-notice">
         <RotateCcw className="size-5" />
         <p>Rotate to landscape for the grimoire.</p>
