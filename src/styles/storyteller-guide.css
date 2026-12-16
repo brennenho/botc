@@ -65,6 +65,65 @@ body:has([data-keyboard-shortcuts-modal]) .storyteller-guide {
   visibility: hidden;
 }
 
+/* Sheets render in a portal. Only mark controls for the visible step. */
+body:not(:has([data-keyboard-shortcuts-modal])) {
+  &:has([data-guide-step="players"]) [data-guide-target="players"],
+  [data-guide-step="token"]
+    :is(
+      .player-token.is-selected,
+      .player-menu-reminders > .player-reminder-grid,
+      .player-reminder-empty ~ .player-menu-all-reminders,
+      [data-guide-target="token"]
+    ),
+  &:has([data-guide-step="info"]) [data-guide-target="info"],
+  &:has([data-guide-step="history"]) [data-tab="night"],
+  &:has([data-guide-step="start"]) [data-guide-target="start"],
+  &:has([data-guide-step="game"]) [data-guide-target="game"] {
+    position: relative;
+    scroll-margin: 8px;
+
+    &.player-menu-control-action {
+      border-radius: var(--radius-control);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+      box-shadow: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+      &:not(:focus-visible)::after {
+        content: "";
+        position: absolute;
+        inset: -5px;
+        pointer-events: none;
+        background: url("/assets/guide-orbit.svg") center / 100% 100% no-repeat;
+      }
+
+      &:is(.player-token, .night-order-index):not(:focus-visible)::after {
+        inset: -6px;
+        background-image: url("/assets/guide-orbit.svg#round");
+      }
+
+      &[role="tab"]:not(:focus-visible)::after {
+        inset: 3px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+      &:not(:focus-visible) {
+        outline: 1px solid #38323f;
+        outline-offset: 3px;
+      }
+
+      &[role="tab"]:not(:focus-visible) {
+        outline-offset: -4px;
+      }
+    }
+  }
+}
+
 .storyteller-guide {
   --guide-ink: var(--surface-dark);
   --guide-muted: var(--text-on-dark-muted);

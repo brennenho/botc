@@ -153,6 +153,8 @@ export function NightOrderPanel({
     });
   }, [order, scope, seats, smallGameInfo, state.smallGameEvilInfo]);
 
+  const nextEntry = entries.find((entry) => !completed.has(entry.key));
+
   function toggleComplete(key: string) {
     const next = new Set(completed);
     if (next.has(key)) next.delete(key);
@@ -229,7 +231,10 @@ export function NightOrderPanel({
                 className="night-order-row-main"
                 onClick={() => toggleComplete(entry.key)}
               >
-                <span className="night-order-index">
+                <span
+                  className="night-order-index"
+                  data-guide-target={entry === nextEntry ? "game" : undefined}
+                >
                   {done ? <Check className="size-3.5" /> : index + 1}
                 </span>
                 <TokenIcon

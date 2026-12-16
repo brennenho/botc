@@ -85,6 +85,7 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
         {tabs.map((tab) => (
           <BaseTabs.Tab
             key={tab.value}
+            data-tab={tab.value}
             value={tab.value}
             className={tabClassName(tab.value === value)}
           >

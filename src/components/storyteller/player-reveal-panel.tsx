@@ -37,6 +37,7 @@ export function PlayerRevealPanel({
         <RevealAction
           icon={<InformationTokenIcon type="you-are" />}
           title="You Are"
+          guideTarget
           layout="tile"
           onClick={() => onChooseRole("You Are")}
         />
@@ -160,6 +161,7 @@ function RevealSection({
 function RevealAction({
   icon,
   title,
+  guideTarget,
   description,
   disabled,
   layout = "row",
@@ -169,6 +171,7 @@ function RevealAction({
 }: {
   icon: React.ReactNode;
   title: string;
+  guideTarget?: boolean;
   description?: string;
   disabled?: boolean;
   layout?: "row" | "tile";
@@ -182,6 +185,7 @@ function RevealAction({
       variant="quiet"
       focusStyle="surface"
       className="player-reveal-action"
+      data-guide-target={guideTarget ? "info" : undefined}
       data-layout={layout}
       data-tone={tone}
       data-wide={wide ? true : undefined}
