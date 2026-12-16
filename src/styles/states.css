@@ -277,7 +277,7 @@ body:has(.grimoire-sync) {
   font-variant-numeric: tabular-nums;
 }
 
-.grimoire-sync-copy span + span {
+.grimoire-sync-short {
   display: none;
 }
 
@@ -341,11 +341,11 @@ body:has(.grimoire-sync) {
     border: 0;
   }
 
-  .grimoire-sync-copy span:not(:last-child) {
+  .grimoire-sync-full {
     display: none;
   }
 
-  .grimoire-sync-copy span + span {
+  .grimoire-sync-short {
     display: inline;
   }
 }

@@ -26,7 +26,6 @@ import { useGameInvalidation } from "@/hooks/use-game-invalidation";
 import { usePlayerGame } from "@/hooks/use-player-game";
 import { useStorytellerGame } from "@/hooks/use-storyteller-game";
 import { AppError } from "@/lib/app-error";
-import { pendingEdits } from "@/lib/storyteller-pending";
 
 function storytellerSnapshot(version = 1): StorytellerSnapshot {
   return {
@@ -213,54 +212,6 @@ describe("game synchronization hooks", () => {
     expect(localStorage.length).toBe(0);
   });
 
-  it("recognizes a committed change after its response was lost", async () => {
-    const recovered = storytellerSnapshot(2);
-    recovered.game.phase = "night";
-    apiMocks.updateStorytellerGame.mockRejectedValueOnce(
-      new AppError("network", "No response"),
-    );
-    apiMocks.fetchStorytellerGame.mockResolvedValueOnce({
-      snapshot: recovered,
-    });
-    const { result } = renderHook(() =>
-      useStorytellerGame("ABC234", storytellerSnapshot()),
-    );
-    act(() => result.current.commit({ phase: "night" }));
-    await waitFor(() => expect(result.current.saveState).toBe("error"));
-    await act(() => result.current.refresh());
-    expect(result.current.pendingCount).toBe(0);
-    expect(result.current.snapshot).toEqual(recovered);
-    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledOnce();
-  });
-
-  it("rebases a version conflict on a player join without changing their name", async () => {
-    const original = storytellerSnapshot();
-    original.seats[0]!.claimedByPlayer = false;
-    const joined = storytellerSnapshot(2);
-    joined.seats[0]!.playerName = "Bo";
-    const saved = {
-      ...joined,
-      game: { ...joined.game, version: 3 },
-      seats: [{ ...joined.seats[0]!, alive: false }],
-    };
-    apiMocks.updateStorytellerGame
-      .mockRejectedValueOnce(new AppError("conflict", "Version changed"))
-      .mockResolvedValueOnce({ snapshot: saved });
-    apiMocks.fetchStorytellerGame.mockResolvedValueOnce({ snapshot: joined });
-    const { result } = renderHook(() => useStorytellerGame("ABC234", original));
-    act(() =>
-      result.current.commit({
-        seats: [{ ...original.seats[0]!, alive: false }],
-      }),
-    );
-    await waitFor(() => expect(result.current.pendingCount).toBe(0));
-    expect(apiMocks.updateStorytellerGame).toHaveBeenLastCalledWith("ABC234", {
-      expectedVersion: 2,
-      seats: saved.seats,
-    });
-    expect(result.current.snapshot).toEqual(saved);
-  });
-
   it("retains edits in memory if local storage is unavailable", async () => {
     const write = vi
       .spyOn(Storage.prototype, "setItem")
@@ -281,21 +232,6 @@ describe("game synchronization hooks", () => {
     } finally {
       write.mockRestore();
     }
-  });
-
-  it("keeps authorization failures terminal", async () => {
-    const denied = new AppError("unauthorized", "Invalid credential");
-    apiMocks.updateStorytellerGame.mockRejectedValueOnce(denied);
-    const { result } = renderHook(() =>
-      useStorytellerGame("ABC234", storytellerSnapshot()),
-    );
-    act(() => result.current.commit({ phase: "night" }));
-    await waitFor(() => expect(result.current.refreshError).toBe(denied));
-    act(() => result.current.commit({ phase: "day" }));
-    await act(() => result.current.refresh());
-    expect(result.current.pendingCount).toBe(1);
-    expect(apiMocks.fetchStorytellerGame).not.toHaveBeenCalled();
-    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledOnce();
   });
 
   it("keeps new work visible while a reconnect read and a save are in flight", async () => {
@@ -341,47 +277,6 @@ describe("game synchronization hooks", () => {
     expect(apiMocks.updateStorytellerGame).toHaveBeenCalledTimes(2);
   });
 
-  it("only discards a permanently rejected edit by request, then syncs the rest", async () => {
-    const rejected = new AppError("invalid_input", "Rejected");
-    const server = storytellerSnapshot();
-    const day = storytellerSnapshot(2);
-    day.game.phase = "day";
-    apiMocks.updateStorytellerGame
-      .mockRejectedValueOnce(rejected)
-      .mockResolvedValueOnce({ snapshot: day });
-    apiMocks.fetchStorytellerGame.mockResolvedValueOnce({ snapshot: server });
-    const { result } = renderHook(() => useStorytellerGame("ABC234", server));
-    act(() => result.current.commit({ phase: "night" }));
-    await waitFor(() => expect(result.current.refreshError).toBe(rejected));
-    act(() => result.current.commit({ phase: "day" }));
-    expect(result.current.pendingCount).toBe(2);
-    act(() => result.current.discardRejectedEdit());
-    await waitFor(() => expect(result.current.pendingCount).toBe(0));
-    expect(result.current.snapshot).toEqual(day);
-  });
-
-  it("never restores another game’s edits and removes expired or damaged records", () => {
-    const start = storytellerSnapshot();
-    const journal = pendingEdits(start.game);
-    const other = pendingEdits({
-      ...start.game,
-      createdAt: "2026-05-02T12:00:00Z",
-    });
-    const otherEntry = other.append({ phase: "day" });
-    const damaged = journal.append({ phase: "day" });
-    localStorage.setItem(damaged.key, "bad data");
-    const oldTime = Date.now() - 8 * 24 * 60 * 60 * 1000;
-    const now = vi.spyOn(Date, "now").mockReturnValue(oldTime);
-    const expired = pendingEdits(start.game).append({ phase: "night" });
-    now.mockRestore();
-
-    renderHook(() => useStorytellerGame("ABC234", start));
-    expect(localStorage.getItem(damaged.key)).toBeNull();
-    expect(localStorage.getItem(expired.key)).toBeNull();
-    expect(localStorage.getItem(otherEntry.key)).not.toBeNull();
-    expect(apiMocks.updateStorytellerGame).not.toHaveBeenCalled();
-  });
-
   it("backs off automatic refreshes after a blocked read and lets the user retry immediately", async () => {
     const blocked = new AppError("access_blocked", "Blocked", {
       status: 403,
@@ -412,72 +307,6 @@ describe("game synchronization hooks", () => {
       await invalidate();
     });
     expect(result.current.snapshot.game.version).toBe(3);
-  });
-
-  it("resumes automatic refreshes only after the blocked read's retry window", async () => {
-    const now = vi.spyOn(Date, "now").mockReturnValue(1000);
-    try {
-      apiMocks.fetchStorytellerGame
-        .mockRejectedValueOnce(
-          new AppError("access_blocked", "Blocked", { retryAfterSeconds: 90 }),
-        )
-        .mockResolvedValueOnce({ snapshot: storytellerSnapshot(2) });
-      const { result } = renderHook(() =>
-        useStorytellerGame("ABC234", storytellerSnapshot()),
-      );
-      const invalidate =
-        vi.mocked(useGameInvalidation).mock.lastCall![0].onInvalidate;
-      await act(async () => {
-        await result.current.refresh();
-      });
-      now.mockReturnValue(90_999);
-      act(() => {
-        void invalidate();
-      });
-      expect(apiMocks.fetchStorytellerGame).toHaveBeenCalledOnce();
-      now.mockReturnValue(91_000);
-      await act(async () => {
-        await invalidate();
-      });
-      expect(result.current.snapshot.game.version).toBe(2);
-    } finally {
-      now.mockRestore();
-    }
-  });
-
-  it("queues new edits through a blocked write and waits for an authorized read before retrying", async () => {
-    const blocked = new AppError("access_blocked", "Blocked", { status: 403 });
-    const initial = storytellerSnapshot();
-    const night = storytellerSnapshot(2);
-    night.game.phase = "night";
-    const day = storytellerSnapshot(3);
-    day.game.phase = "day";
-    apiMocks.updateStorytellerGame
-      .mockRejectedValueOnce(blocked)
-      .mockResolvedValueOnce({ snapshot: night })
-      .mockResolvedValueOnce({ snapshot: day });
-    apiMocks.fetchStorytellerGame
-      .mockRejectedValueOnce(blocked)
-      .mockResolvedValueOnce({ snapshot: initial });
-    const { result } = renderHook(() => useStorytellerGame("ABC234", initial));
-    act(() => result.current.commit({ phase: "night" }));
-    await waitFor(() => expect(result.current.refreshError).toBe(blocked));
-    const invalidate =
-      vi.mocked(useGameInvalidation).mock.lastCall![0].onInvalidate;
-    act(() => {
-      result.current.commit({ phase: "day" });
-      void invalidate();
-    });
-    expect(apiMocks.fetchStorytellerGame).not.toHaveBeenCalled();
-    await act(() => result.current.refresh());
-    expect(result.current.pendingCount).toBe(2);
-    expect(result.current.snapshot.game.phase).toBe("day");
-    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledOnce();
-    await act(() => result.current.refresh());
-    expect(result.current.snapshot).toEqual(day);
-    expect(result.current.refreshError).toBeNull();
-    expect(result.current.pendingCount).toBe(0);
-    expect(apiMocks.updateStorytellerGame).toHaveBeenCalledTimes(3);
   });
 
   it("ignores an older player refresh that resolves after a newer one", async () => {

@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Check,
-  CircleAlert,
-  CloudOff,
-  RotateCcw,
-  RotateCw,
-  WifiOff,
-} from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useLayoutEffect, useMemo, useState } from "react";
 
 import type { CharacterReferenceView } from "@/components/character-sheet/character-reference";
@@ -21,10 +14,9 @@ import { GrimoireToolbar } from "@/components/grimoire/grimoire-toolbar";
 import { PlayerRevealScreen } from "@/components/storyteller/player-reveal-screen";
 import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
 import { SetupReminderWarningTray } from "@/components/storyteller/setup-reminder-warning-tray";
+import { StorytellerSyncBanner } from "@/components/storyteller/storyteller-sync-banner";
 import { StorytellerDock } from "@/components/storyteller/storyteller-dock";
 import { PageError } from "@/components/ui/page-error";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { useGamePresence } from "@/hooks/use-game-presence";
 import { useGrimoireActions } from "@/hooks/use-grimoire-actions";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
@@ -55,81 +47,6 @@ type PickerTarget =
 
 const residentTeams = ["townsfolk", "outsider", "minion", "demon"] as const;
 const assignableTeams = [...residentTeams, "traveller"] as const;
-
-function StorytellerStatus({
-  game,
-}: {
-  game: ReturnType<typeof useStorytellerGame>;
-}) {
-  const {
-    refreshError,
-    pendingCount,
-    memoryOnly,
-    isRefreshing,
-    recovering,
-    justSynced,
-  } = game;
-  if (!refreshError && !recovering && !justSynced) return null;
-  const rejected = refreshError?.code === "invalid_input" && pendingCount > 0;
-  const offline = refreshError?.code === "network";
-  const count = pendingCount === 1 ? "1 change" : `${pendingCount} changes`;
-  const Icon = rejected
-    ? CircleAlert
-    : justSynced
-      ? Check
-      : offline
-        ? WifiOff
-        : CloudOff;
-
-  let title = offline ? "Offline" : "Sync paused";
-  let detail = pendingCount ? `${count} pending` : "You can keep editing.";
-  let shortDetail: string | undefined;
-  if (justSynced) {
-    title = "All changes synced";
-    detail = "";
-  } else if (rejected) {
-    title = "Can’t sync this edit";
-    detail = "The server rejected it.";
-  } else if (memoryOnly) {
-    title = "Keep this tab open";
-  } else if (isRefreshing) {
-    title = "Syncing";
-    detail = pendingCount ? count : "";
-  } else if (pendingCount && offline) {
-    detail = `${count} will sync when you reconnect`;
-    shortDetail = `${count} saved on this device`;
-  } else if (pendingCount) {
-    title = "Saved on this device";
-  }
-
-  return (
-    <aside
-      className="grimoire-sync"
-      role={rejected || memoryOnly ? "alert" : "status"}
-      aria-atomic="true"
-    >
-      {isRefreshing && !justSynced ? <Spinner /> : <Icon aria-hidden="true" />}
-      <div className="grimoire-sync-copy">
-        <strong>{title}</strong>
-        {detail && <span>{detail}</span>}
-        {shortDetail && <span>{shortDetail}</span>}
-      </div>
-      {!justSynced && !isRefreshing && (
-        <Button
-          type="button"
-          size="sm"
-          variant="quiet"
-          onClick={
-            rejected ? game.discardRejectedEdit : () => void game.refresh()
-          }
-        >
-          {!rejected && <RotateCw aria-hidden="true" />}
-          {rejected ? "Discard edit" : "Retry"}
-        </Button>
-      )}
-    </aside>
-  );
-}
 
 export function StorytellerApp({
   gameCode,
@@ -383,7 +300,7 @@ export function StorytellerApp({
         redacted && "is-redacted",
       )}
     >
-      <StorytellerStatus game={game} />
+      <StorytellerSyncBanner game={game} />
       <GrimoireToolbar
         game={snapshot.game}
         actorRole="storyteller"

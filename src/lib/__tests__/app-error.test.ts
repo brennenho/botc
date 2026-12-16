@@ -191,6 +191,23 @@ describe("API request errors", () => {
     expect(captureException).not.toHaveBeenCalled();
   });
 
+  it("keeps identifiers out of unexpected JSON error reports", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json({}, { status: 502 })),
+    );
+    await expect(fetchPlayerGame("ABC234", "seat-id")).rejects.toMatchObject({
+      code: "unavailable",
+    });
+    expect(captureException).toHaveBeenCalledWith(
+      expect.any(AppError),
+      expect.objectContaining({
+        failure: "unrecognized_error_response",
+        url: "/api/player",
+      }),
+    );
+  });
+
   it("normalizes malformed responses", async () => {
     vi.stubGlobal(
       "fetch",
@@ -214,6 +231,7 @@ describe("API request errors", () => {
       expect.objectContaining({ code: "invalid_response" }),
       expect.objectContaining({
         failure: "invalid_json_response",
+        url: "/api/player",
         source: "api_client",
         status: 502,
       }),

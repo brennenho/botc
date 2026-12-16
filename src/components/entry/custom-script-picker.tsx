@@ -80,7 +80,7 @@ export function CustomScriptPicker({
           onClick={() => input.current?.click()}
         >
           {!reading && <Upload aria-hidden="true" size={16} />}
-          {reading ? "Reading file…" : "Upload JSON"}
+          <span>{reading ? "Reading file…" : "Upload JSON"}</span>
         </Button>
         <input
           ref={input}

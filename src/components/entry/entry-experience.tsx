@@ -436,7 +436,7 @@ export function EntryExperience({
                       pending={createPending}
                       disabled={playerCount < 5 || playerCount > 20}
                     >
-                      Open grimoire
+                      <span>Open grimoire</span>
                       <ArrowRight aria-hidden="true" />
                     </Button>
                   </div>
@@ -593,7 +593,7 @@ export function EntryExperience({
                           pending={joinPending}
                           disabled={joinCode.length !== 6 || !playerName.trim()}
                         >
-                          Join game
+                          <span>Join game</span>
                           <ArrowRight aria-hidden="true" />
                         </Button>
                       </form>

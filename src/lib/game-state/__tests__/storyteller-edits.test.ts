@@ -90,6 +90,15 @@ describe("offline storyteller edits", () => {
     ]);
   });
 
+  it("distinguishes arrays from objects in token metadata", () => {
+    const start = game();
+    const token = setDemonBluff(start, 0, "chef").gameTokens![0]!;
+    start.gameTokens = [{ ...token, metadata: { notes: [] } }];
+    const updated = [{ ...token, metadata: { notes: {} } }];
+    const edit = createEdit(start, { gameTokens: updated });
+    expect(patchForEdit(start, edit).gameTokens).toEqual(updated);
+  });
+
   it("keeps manual alignment as its own history-producing action", () => {
     const before = game();
     const setAlignment = {

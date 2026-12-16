@@ -49,14 +49,14 @@ test("@smoke storytellers can continue through a temporary access block and sync
   }
   await page.getByRole("button", { name: "Begin Day 1" }).click();
   await expect(notice).toContainText("2 changes pending");
-  const sync = notice.getByRole("button", { name: "Retry" });
-  await sync.click();
-  await expect(sync).toBeEnabled();
+  const retry = notice.getByRole("button", { name: "Retry" });
+  await retry.click();
+  await expect(retry).toBeEnabled();
   await expect(page.locator(".toolbar-phase")).toHaveText("Day 1");
   expect(writes).toBe(1);
 
   blocked = false;
-  await sync.click();
+  await retry.click();
   await expect(notice).toHaveText("All changes synced");
   expect(writes).toBe(3);
   const saved = await getStorytellerSnapshot(actor, snapshot.game.joinCode);
@@ -121,7 +121,9 @@ test("@smoke offline edits survive a reload and reconnect without overwriting a 
   const banner = await notice.boundingBox();
   const action = await retry.boundingBox();
   const dock = await page.locator(".global-dock").boundingBox();
-  expect(action!.x + action!.width).toBeGreaterThan(banner!.width - 32);
+  const rightInset = banner!.x + banner!.width - (action!.x + action!.width);
+  expect(rightInset).toBeGreaterThanOrEqual(0);
+  expect(rightInset).toBeLessThan(32);
   expect(dock!.y).toBeGreaterThanOrEqual(banner!.y + banner!.height);
   await page.setViewportSize(viewport);
   await page.getByRole("button", { name: "Game", exact: true }).click();

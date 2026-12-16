@@ -5,16 +5,25 @@ import {
 } from "@/lib/game-state/storyteller-edits";
 
 const prefix = "botc:pending:v1:";
-const lifetime = 7 * 24 * 60 * 60 * 1000;
+const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export type PendingEdit = {
   key: string;
   edit: StorytellerEdit;
   persisted: boolean;
 };
 
+function parseEdit(value: string) {
+  try {
+    return editSchema.parse(JSON.parse(value));
+  } catch {
+    // A damaged entry must not prevent recovery of later edits.
+    return null;
+  }
+}
+
 // One key per edit keeps an acknowledgement in one tab from clearing a
 // different tab's work. The creation time disambiguates reused join codes.
-export function pendingEdits(game: Game) {
+export function pendingEdits(game: Pick<Game, "joinCode" | "createdAt">) {
   const gameKey = prefix + game.joinCode + ":" + game.createdAt + ":";
   // Keep clicks ordered even when the clock repeats a millisecond.
   let lastTime = 0;
@@ -24,21 +33,20 @@ export function pendingEdits(game: Game) {
       for (const key of Object.keys(localStorage)) {
         if (!key.startsWith(prefix)) continue;
         const time = Number(key.split(":").at(-2));
-        if (!Number.isFinite(time) || time < Date.now() - lifetime) {
+        if (!Number.isFinite(time) || time < Date.now() - RETENTION_MS) {
           localStorage.removeItem(key);
           continue;
         }
         if (!key.startsWith(gameKey)) continue;
         const value = localStorage.getItem(key);
         if (!value) continue;
-        try {
-          const edit = editSchema.parse(JSON.parse(value));
-          pending.push({ key, edit, persisted: true });
-          lastTime = Math.max(time, lastTime);
-        } catch {
-          // A damaged entry must not prevent recovery of later edits.
+        const edit = parseEdit(value);
+        if (!edit) {
           localStorage.removeItem(key);
+          continue;
         }
+        pending.push({ key, edit, persisted: true });
+        lastTime = Math.max(time, lastTime);
       }
     } catch {
       // Storage may be disabled. New edits still work in memory.

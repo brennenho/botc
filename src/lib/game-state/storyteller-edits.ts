@@ -54,6 +54,7 @@ function seatChanges(before: Seat, after: Seat) {
 function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
   return (
     Object.keys(a).length === Object.keys(b).length &&
     Object.entries(a).every(

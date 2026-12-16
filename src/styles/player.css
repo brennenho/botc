@@ -216,7 +216,7 @@
   font-weight: 650;
 }
 
-.player-private-status span {
+.player-private-status > span {
   display: inline-flex;
   min-height: 23px;
   align-items: center;
@@ -332,7 +332,7 @@
     font-size: 16px;
   }
 
-  .player-private-status span {
+  .player-private-status > span {
     min-height: 21px;
     padding-inline: 6px;
   }

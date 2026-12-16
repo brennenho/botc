@@ -77,7 +77,7 @@ export function GrimoireToolbar({
               {PhaseIcon && (
                 <PhaseIcon aria-hidden="true" className="size-3 shrink-0" />
               )}
-              {phaseLabel(game)}
+              <span>{phaseLabel(game)}</span>
             </small>
           )}
         </div>
