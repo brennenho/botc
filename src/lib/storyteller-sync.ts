@@ -12,7 +12,7 @@ import {
 } from "@/lib/game-state/storyteller-edits";
 import { pendingEdits, type PendingEdit } from "@/lib/storyteller-pending";
 
-export type StorytellerUpdate =
+type StorytellerUpdate =
   StorytellerPatch | ((snapshot: StorytellerSnapshot) => StorytellerPatch);
 export type StorytellerCommit = (update: StorytellerUpdate) => void;
 
@@ -20,25 +20,28 @@ const BLOCKED_RETRY_SECONDS = 60;
 const RETRY_SECONDS = 5;
 const CONFIRMATION_MS = 2_400;
 
+type QueuedEdit = PendingEdit & { retryAt?: number };
+
 type SyncState = {
   snapshot: StorytellerSnapshot;
   refreshError: AppError | null;
-  saveState: "idle" | "saving" | "error";
+  saveState: "idle" | "saving" | "pending" | "synced";
   pendingCount: number;
   memoryOnly: boolean;
-  isRefreshing: boolean;
-  recovering: boolean;
-  justSynced: boolean;
+  retrying: boolean;
 };
 
-export function createStorytellerSync(
-  gameCode: string,
-  initial: StorytellerSnapshot,
-) {
+function nextRetry(error: AppError, minimumSeconds: number) {
+  return (
+    Date.now() + Math.max(minimumSeconds, error.retryAfterSeconds ?? 0) * 1000
+  );
+}
+
+export function createStorytellerSync(initial: StorytellerSnapshot) {
+  const { joinCode, createdAt } = initial.game;
   const journal = pendingEdits(initial.game);
   let server = initial;
-  let pending: PendingEdit[] = [];
-  const deferredUntil = new WeakMap<PendingEdit, number>();
+  let pending: QueuedEdit[] = [];
   let running = false;
   let refreshQueued = false;
   let retryAt = 0;
@@ -52,9 +55,7 @@ export function createStorytellerSync(
     saveState: "idle",
     pendingCount: 0,
     memoryOnly: false,
-    isRefreshing: false,
-    recovering: false,
-    justSynced: false,
+    retrying: false,
   };
 
   function publish(changes: Partial<SyncState>) {
@@ -76,12 +77,12 @@ export function createStorytellerSync(
 
   async function read() {
     refreshQueued = false;
-    const { snapshot } = await fetchStorytellerGame(gameCode);
-    // A join code can be reused after the original game expires.
-    if (snapshot.game.createdAt !== initial.game.createdAt)
+    const { snapshot } = await fetchStorytellerGame(joinCode);
+    if (snapshot.game.createdAt !== createdAt)
       throw new AppError("not_found", "This game is no longer available.");
     if (snapshot.game.version < server.game.version)
       throw new AppError("conflict", "Waiting for the latest game version.");
+    if (snapshot.game.version === server.game.version) return;
     server = snapshot;
     publish({ snapshot: projected() });
   }
@@ -89,60 +90,71 @@ export function createStorytellerSync(
   async function saveAt(
     index: number,
     retry = true,
-  ): Promise<"saved" | "replaces" | "wait"> {
+  ): Promise<ReturnType<typeof replayOrder>> {
     const entry = pending[index]!;
     if (journal.acknowledged(entry)) {
       await read();
-      return "saved";
+      return "independent";
     }
 
-    const order =
-      index === 0
-        ? "independent"
-        : replayOrder(
-            server,
-            pending.slice(0, index).map((item) => item.edit),
-            entry.edit,
-          );
-    if (order === "wait") return "wait";
-
-    const result = order === "replaces" ? "replaces" : "saved";
+    const order = replayOrder(
+      server,
+      pending.slice(0, index).map(({ edit }) => edit),
+      entry.edit,
+    );
+    if (order === "wait") return order;
     const patch = patchForEdit(server, entry.edit);
-    if (!Object.keys(patch).length) return result;
-    if (Date.now() < (deferredUntil.get(entry) ?? 0)) return "wait";
+    if (!Object.keys(patch).length) return order;
+    if (entry.retryAt && Date.now() < entry.retryAt) return "wait";
 
     try {
-      const { snapshot } = await updateStorytellerGame(gameCode, {
+      const { snapshot } = await updateStorytellerGame(joinCode, {
         ...patch,
         expectedVersion: server.game.version,
       });
       server = snapshot;
-      return result;
+      return order;
     } catch (cause) {
       if (!(cause instanceof AppError)) throw cause;
       const firstRejection =
         cause.code === "invalid_input" &&
-        !deferredUntil.has(entry) &&
+        !entry.retryAt &&
         !cause.retryAfterSeconds;
       if (retry && (cause.code === "conflict" || firstRejection)) {
         await read();
         if (!active) return "wait";
         return saveAt(index, false);
       }
-      // A repeated rejection stays on this device. Let the normal
-      // reconciliation poll retry it without delaying unrelated edits.
       if (cause.code !== "invalid_input") throw cause;
-      const delay = Math.max(
-        BLOCKED_RETRY_SECONDS,
-        cause.retryAfterSeconds ?? 0,
-      );
-      deferredUntil.set(entry, Date.now() + delay * 1000);
+      entry.retryAt = nextRetry(cause, BLOCKED_RETRY_SECONDS);
       return "wait";
     }
   }
 
-  // Serialize reads and writes. Resume after a connection failure with an
-  // authorized read, including after a lost PATCH response or an HTML 403.
+  function finish() {
+    retryAt = 0;
+    if (
+      !state.refreshError &&
+      state.saveState !== "saving" &&
+      state.pendingCount === pending.length
+    )
+      return;
+
+    const synced = state.saveState === "pending" && !pending.length;
+    publish({
+      snapshot: projected(),
+      saveState: pending.length ? "pending" : synced ? "synced" : "idle",
+      refreshError: null,
+      retrying: false,
+    });
+    if (synced && active) {
+      successTimer = setTimeout(
+        () => publish({ saveState: "idle" }),
+        CONFIRMATION_MS,
+      );
+    }
+  }
+
   async function sync(readFirst: boolean) {
     if (!active || isTerminalGameError(state.refreshError)) return;
     if (running) {
@@ -150,9 +162,7 @@ export function createStorytellerSync(
       return;
     }
     running = true;
-    const recovering =
-      state.recovering || (state.refreshError !== null && pending.length > 0);
-    publish({ isRefreshing: readFirst, recovering });
+    if (state.refreshError) publish({ retrying: true });
     try {
       if (readFirst) await read();
       let index = 0;
@@ -168,37 +178,21 @@ export function createStorytellerSync(
             : pending.splice(index, 1);
         saved.forEach(journal.remove);
         if (result === "replaces") index = 0;
-        publish({ snapshot: projected() });
+        if (pending.length) publish({ snapshot: projected() });
       }
-      retryAt = 0;
-      const justSynced = state.recovering && !pending.length;
-      publish({
-        saveState: pending.length ? "error" : "idle",
-        refreshError: null,
-        isRefreshing: false,
-        recovering: pending.length > 0,
-        justSynced: justSynced || state.justSynced,
-      });
-      if (justSynced && active) {
-        clearTimeout(successTimer);
-        successTimer = setTimeout(
-          () => publish({ justSynced: false }),
-          CONFIRMATION_MS,
-        );
-      }
+      finish();
     } catch (cause) {
       const error = toAppError(cause, "Unable to sync the game.");
-      const delay =
-        error.code === "access_blocked" ? BLOCKED_RETRY_SECONDS : RETRY_SECONDS;
-      retryAt =
-        Date.now() + Math.max(delay, error.retryAfterSeconds ?? 0) * 1000;
+      retryAt = nextRetry(
+        error,
+        error.code === "access_blocked" ? BLOCKED_RETRY_SECONDS : RETRY_SECONDS,
+      );
       refreshQueued = false;
+      clearTimeout(successTimer);
       publish({
         refreshError: error,
-        saveState: pending.length ? "error" : "idle",
-        recovering: pending.length > 0,
-        isRefreshing: false,
-        justSynced: false,
+        saveState: pending.length ? "pending" : "idle",
+        retrying: false,
       });
     } finally {
       running = false;
@@ -214,12 +208,14 @@ export function createStorytellerSync(
       typeof update === "function" ? update(current) : update,
     );
     if (!Object.keys(edit).length) return;
+    clearTimeout(successTimer);
     pending.push(journal.append(edit));
     publish({
       snapshot: applyEdit(current, edit),
-      saveState: state.refreshError ? "error" : "saving",
-      recovering: state.refreshError !== null || state.recovering,
-      justSynced: false,
+      saveState:
+        state.refreshError || state.saveState === "pending"
+          ? "pending"
+          : "saving",
     });
     if (!state.refreshError) void sync(false);
   };
@@ -235,19 +231,16 @@ export function createStorytellerSync(
       started = true;
       pending = journal.restore();
       if (pending.length) {
-        publish({
-          snapshot: projected(),
-          recovering: true,
-          saveState: "saving",
-        });
+        publish({ snapshot: projected(), saveState: "pending" });
         void sync(true);
       }
     }
     function onOffline() {
       if (state.refreshError || running) return;
+      clearTimeout(successTimer);
       publish({
         refreshError: new AppError("network", "Offline"),
-        justSynced: false,
+        saveState: pending.length ? "pending" : "idle",
       });
     }
     if (!navigator.onLine) onOffline();
