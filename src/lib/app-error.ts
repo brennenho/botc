@@ -1,4 +1,5 @@
 export const appErrorCodes = [
+  "access_blocked",
   "conflict",
   "invalid_input",
   "no_open_seats",

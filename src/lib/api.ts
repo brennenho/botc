@@ -11,6 +11,8 @@ import {
 } from "@/lib/app-error";
 import { captureException } from "@/lib/observability/client";
 
+const STORYTELLER_TIMEOUT_MS = 15_000;
+
 function fallbackCodeForStatus(status: number): AppErrorCode {
   if (status === 400) return "invalid_input";
   if (status === 401 || status === 403) return "unauthorized";
@@ -48,23 +50,51 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     );
   }
 
+  // Game codes and seat IDs in query strings must stay out of diagnostics.
+  const diagnostics = {
+    method: init?.method ?? "GET",
+    source: "api_client",
+    status: response.status,
+    url: url.split("?")[0]!,
+  };
   let body: unknown;
   try {
     body = await response.json();
-  } catch (cause) {
+  } catch {
+    // An intermediary can return an HTML denial instead of the game API's
+    // structured error. A blocked request does not invalidate the game cookie.
+    if (response.status === 403) {
+      const requestId =
+        response.headers.get("x-vercel-id") ??
+        response.headers.get("x-request-id");
+      const error = new AppError(
+        "access_blocked",
+        "Access to the game server was blocked.",
+        {
+          status: response.status,
+          retryable: true,
+          retryAfterSeconds: retryAfterSeconds(response),
+        },
+      );
+      captureException(error, {
+        failure: "access_blocked",
+        ...diagnostics,
+        content_type: response.headers.get("content-type") ?? "unknown",
+        ...(requestId && { request_id: requestId }),
+      });
+      throw error;
+    }
+
     const error = new AppError(
       "invalid_response",
       response.ok
         ? "The game server returned an invalid response."
         : "The game server could not complete the request.",
-      { cause, status: response.status, retryable: true },
+      { status: response.status, retryable: true },
     );
     captureException(error, {
       failure: "invalid_json_response",
-      method: init?.method ?? "GET",
-      source: "api_client",
-      status: response.status,
-      url,
+      ...diagnostics,
     });
     throw error;
   }
@@ -90,10 +120,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     );
     captureException(error, {
       failure: "unrecognized_error_response",
-      method: init?.method ?? "GET",
-      source: "api_client",
-      status: response.status,
-      url,
+      ...diagnostics,
     });
     throw error;
   }
@@ -123,6 +150,7 @@ export function joinGame(joinCode: string, playerName: string) {
 export function fetchStorytellerGame(gameCode: string) {
   return requestJson<{ snapshot: StorytellerSnapshot }>(
     `/api/storyteller?code=${encodeURIComponent(gameCode)}`,
+    { signal: AbortSignal.timeout(STORYTELLER_TIMEOUT_MS) },
   );
 }
 
@@ -132,6 +160,7 @@ export function updateStorytellerGame(
 ) {
   return requestJson<{ snapshot: StorytellerSnapshot }>("/api/storyteller", {
     method: "PATCH",
+    signal: AbortSignal.timeout(STORYTELLER_TIMEOUT_MS),
     body: JSON.stringify({ code: gameCode, ...patch }),
   });
 }
