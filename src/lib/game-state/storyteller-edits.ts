@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { mutableSeat, mutableToken } from "@/lib/game-data/edit-schema";
+import {
+  gameEditFields,
+  mutableSeat,
+  mutableToken,
+} from "@/lib/game-data/edit-schema";
 import type {
   Seat,
   StorytellerPatch,
@@ -14,17 +18,8 @@ const seatFields = mutableSeat
 const editableFields = seatFields.keyof().options;
 const seatIdentity = mutableSeat.pick({ id: true, claimedByPlayer: true });
 
-// Persist only the fields that were actually edited. Replaying an old roster
-// wholesale would overwrite names or remove seats claimed while offline.
 export const editSchema = z.strictObject({
-  phase: z.enum(["setup", "day", "night"]).optional(),
-  dayNumber: z.number().int().positive().optional(),
-  setAlignment: z
-    .strictObject({
-      seatId: z.string().uuid(),
-      alignment: z.enum(["good", "evil"]),
-    })
-    .optional(),
+  ...gameEditFields,
   seats: z
     .object({
       added: z.array(mutableSeat),
@@ -41,16 +36,6 @@ export const editSchema = z.strictObject({
 });
 export type StorytellerEdit = z.infer<typeof editSchema>;
 
-function seatChanges(before: Seat, after: Seat) {
-  const fields: z.infer<typeof seatFields> = {};
-  for (const field of editableFields) {
-    if (after[field] !== before[field])
-      Object.assign(fields, { [field]: after[field] });
-  }
-  return fields;
-}
-
-// Postgres can return token metadata with different object key ordering.
 function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
@@ -69,8 +54,8 @@ export function createEdit(
   current: StorytellerSnapshot,
   patch: StorytellerPatch,
 ): StorytellerEdit {
-  const { seats, gameTokens, ...edit } = patch;
-  const result: StorytellerEdit = { ...edit };
+  const { seats, gameTokens, ...changes } = patch;
+  const result: StorytellerEdit = changes;
   if (seats) {
     const previous = new Map(current.seats.map((seat) => [seat.id, seat]));
     const added: Seat[] = [];
@@ -82,7 +67,12 @@ export function createEdit(
         continue;
       }
       previous.delete(seat.id);
-      const fields = seatChanges(original, seat);
+      if (seat === original) continue;
+      const fields = Object.fromEntries(
+        editableFields
+          .filter((field) => seat[field] !== original[field])
+          .map((field) => [field, seat[field]]),
+      );
       if (Object.keys(fields).length)
         changed.push({
           id: seat.id,
@@ -101,19 +91,23 @@ export function createEdit(
     const previous = new Map(
       current.gameTokens.map((token) => [token.id, token]),
     );
-    const changed = gameTokens.filter((token) => {
-      const original = previous.get(token.id);
+    const changed = [];
+    for (const token of gameTokens) {
+      if (!sameValue(previous.get(token.id), token)) changed.push(token);
       previous.delete(token.id);
-      return !sameValue(original, token);
-    });
-    if (changed.length || previous.size)
-      result.tokens = { changed, removed: [...previous.keys()] };
+    }
+    // Remove attached tokens only if the seat is still removable on replay.
+    const removed = [...previous.values()]
+      .filter(
+        (token) =>
+          !result.seats?.removed.some((seat) => seat.id === token.seatId),
+      )
+      .map((token) => token.id);
+    if (changed.length || removed.length) result.tokens = { changed, removed };
   }
   return result;
 }
 
-// A save may have landed even if its response was lost. An empty patch
-// acknowledges it without advancing the version or repeating a history event.
 export function patchForEdit(
   current: StorytellerSnapshot,
   edit: StorytellerEdit,
@@ -149,16 +143,18 @@ export function patchForEdit(
     const next = normalizeSeatIndexes([...roster.values()]);
     if (!sameValue(current.seats, next)) patch.seats = next;
   }
-  if (tokens || patch.seats) {
+  if (tokens || (patch.seats && seats?.removed.length)) {
     const inventory = new Map(
       current.gameTokens.map((token) => [token.id, token]),
     );
     for (const id of tokens?.removed ?? []) inventory.delete(id);
     for (const token of tokens?.changed ?? []) inventory.set(token.id, token);
-    const roster = patch.seats ?? current.seats;
+    const seatIds = new Set(
+      (patch.seats ?? current.seats).map((seat) => seat.id),
+    );
     const next = normalizeReminderOrders(
       [...inventory.values()].filter(
-        (token) => !token.seatId || roster.some((s) => s.id === token.seatId),
+        (token) => !token.seatId || seatIds.has(token.seatId),
       ),
     );
     if (!sameValue(current.gameTokens, next)) patch.gameTokens = next;
