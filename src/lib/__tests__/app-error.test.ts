@@ -133,21 +133,24 @@ describe("API request errors", () => {
     });
   });
 
-  it.each(["GET", "PATCH"])(
-    "reports an unstructured %s 403 without exposing the game code or response body",
-    async (method) => {
+  it.each([
+    ["GET", "text/html", "<html>blocked</html>"],
+    ["PATCH", "text/html", "<html>blocked</html>"],
+    ["GET", "application/json", '{"message":"blocked"}'],
+  ])(
+    "treats an unexpected %s 403 (%s) as retryable",
+    async (method, contentType, body) => {
       vi.stubGlobal(
         "fetch",
-        vi.fn().mockResolvedValue(
-          new Response("<html>blocked</html>", {
+        async () =>
+          new Response(body, {
             status: 403,
             headers: {
-              "Content-Type": "text/html",
+              "Content-Type": contentType,
               "x-vercel-id": "request-id",
               "Retry-After": "90",
             },
           }),
-        ),
       );
       const request =
         method === "GET"
@@ -162,6 +165,7 @@ describe("API request errors", () => {
         retryable: true,
         retryAfterSeconds: 90,
       });
+      expect(captureException.mock.calls[0]?.[0]).not.toHaveProperty("cause");
       expect(captureException).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ code: "access_blocked" }),
         {
@@ -170,7 +174,7 @@ describe("API request errors", () => {
           source: "api_client",
           status: 403,
           url: "/api/storyteller",
-          content_type: "text/html",
+          content_type: contentType,
           request_id: "request-id",
         },
       );
@@ -183,19 +187,15 @@ describe("API request errors", () => {
       message: "Invalid credential.",
       retryable: false,
     };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(Response.json({ error }, { status: 403 })),
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ error }, { status: 403 }),
     );
     await expect(fetchStorytellerGame("ABC234")).rejects.toMatchObject(error);
     expect(captureException).not.toHaveBeenCalled();
   });
 
   it("keeps identifiers out of unexpected JSON error reports", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(Response.json({}, { status: 502 })),
-    );
+    vi.stubGlobal("fetch", async () => Response.json({}, { status: 502 }));
     await expect(fetchPlayerGame("ABC234", "seat-id")).rejects.toMatchObject({
       code: "unavailable",
     });
