@@ -77,10 +77,9 @@ export default function PrivacyPage() {
 
       <DocumentSection title="Data retention">
         <p>
-          The server deletes game data after seven days of inactivity. The
-          Storyteller’s browser stores pending edits on the device until they
-          sync. These edits can include player names and secret roles. Opening a
-          grimoire clears pending edits older than seven days.
+          The server deletes game data after seven days of inactivity. Unsynced
+          game changes may be stored on the storyteller’s device until they’re
+          saved.
         </p>
         <p>
           Usage measurements, session replays, and error reports may be retained
