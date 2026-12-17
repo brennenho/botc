@@ -14,7 +14,8 @@ import { pendingEdits, type PendingEdit } from "@/lib/storyteller-pending";
 
 type StorytellerUpdate =
   StorytellerPatch | ((snapshot: StorytellerSnapshot) => StorytellerPatch);
-export type StorytellerCommit = (update: StorytellerUpdate) => void;
+/** Returns whether the update queued a local edit. */
+export type StorytellerCommit = (update: StorytellerUpdate) => boolean;
 
 const BLOCKED_RETRY_SECONDS = 60;
 const RETRY_SECONDS = 5;
@@ -201,13 +202,13 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
   }
 
   const commit: StorytellerCommit = (update) => {
-    if (isTerminalGameError(state.refreshError)) return;
+    if (isTerminalGameError(state.refreshError)) return false;
     const current = state.snapshot;
     const edit = createEdit(
       current,
       typeof update === "function" ? update(current) : update,
     );
-    if (!Object.keys(edit).length) return;
+    if (!Object.keys(edit).length) return false;
     clearTimeout(successTimer);
     pending.push(journal.append(edit));
     publish({
@@ -218,6 +219,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
           : "saving",
     });
     if (!state.refreshError) void sync(false);
+    return true;
   };
 
   function requestRefresh() {
