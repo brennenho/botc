@@ -6,6 +6,11 @@ export type NightOrderScope = (typeof nightOrderScopes)[number];
 export type NightOrderViewKey =
   `${number | "setup"}:${NightOrderNight}:${NightOrderScope}`;
 
+export type NightOrderStep = {
+  viewKey: NightOrderViewKey;
+  entryKey: string;
+};
+
 export type NightOrderState = {
   trackedNight?: number;
   night: NightOrderNight;
@@ -28,6 +33,24 @@ export function getNightOrderViewKey(
   trackedNight?: number,
 ): NightOrderViewKey {
   return `${trackedNight ?? "setup"}:${night}:${scope}`;
+}
+
+export function setNightOrderStepComplete(
+  state: NightOrderState,
+  { viewKey, entryKey }: NightOrderStep,
+  complete: boolean,
+): NightOrderState {
+  const entries = state.completed[viewKey] ?? [];
+  if (entries.includes(entryKey) === complete) return state;
+  return {
+    ...state,
+    completed: {
+      ...state.completed,
+      [viewKey]: complete
+        ? [...entries, entryKey]
+        : entries.filter((key) => key !== entryKey),
+    },
+  };
 }
 
 export function checklistForNight(

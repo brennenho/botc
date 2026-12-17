@@ -29,8 +29,11 @@ import { isTerminalGameError } from "@/lib/app-error";
 import { getSetupReminderWarnings } from "@/lib/game-data";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
 import { getAdjacentSeatId } from "@/lib/keyboard-shortcuts";
+import {
+  setNightOrderStepComplete,
+  type NightOrderStep,
+} from "@/lib/night-order-state";
 import { startStorytellerSessionReplay } from "@/lib/observability/client";
-import { getReminderDefinition } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 import {
   canShowPlayerReveal,
@@ -41,8 +44,13 @@ import {
 type PickerTarget =
   | { type: "seat"; seatId: string }
   | { type: "bluff"; slot: number }
-  | { type: "reveal"; heading: string }
+  | { type: "reveal"; heading: string; nightStep?: NightOrderStep }
   | null;
+
+type ActiveReveal = {
+  reveal: PlayerReveal;
+  nightStep?: NightOrderStep;
+};
 
 const residentTeams = ["townsfolk", "outsider", "minion", "demon"] as const;
 const assignableTeams = [...residentTeams, "traveller"] as const;
@@ -71,7 +79,7 @@ export function StorytellerApp({
   const view = useGrimoireView(sheetPinned, snapshot);
   const { openPanel, selectedSeatId, selectedReminderId, pendingReminder } =
     view;
-  const [playerReveal, setPlayerReveal] = useState<PlayerReveal | null>(null);
+  const [activeReveal, setActiveReveal] = useState<ActiveReveal | null>(null);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
   const pickerSeat =
     pickerTarget?.type === "seat"
@@ -210,6 +218,21 @@ export function StorytellerApp({
     view.clearSeat();
   }
 
+  function completeNightStep(nightStep?: NightOrderStep) {
+    if (nightStep) {
+      setNightOrderState(
+        setNightOrderStepComplete(nightOrderState, nightStep, true),
+      );
+    }
+  }
+
+  function handlePlaceReminder(seatId: string) {
+    if (!pendingReminder) return;
+    const placed = addReminder(seatId, pendingReminder);
+    if (placed) completeNightStep(pendingReminder.nightStep);
+    view.setPendingReminder(null);
+  }
+
   function handleRemoveReminder(tokenId: string) {
     removeReminder(tokenId);
     if (tokenId === selectedReminderId) view.clearReminder();
@@ -225,17 +248,32 @@ export function StorytellerApp({
     view.clearSeat();
   }
 
-  function handleNightReveal(action: NightRevealAction) {
+  function handleNightReveal(
+    action: NightRevealAction,
+    nightStep: NightOrderStep,
+  ) {
     if (action.kind === "choose-role") {
-      setPickerTarget({ type: "reveal", heading: action.chooseRoleHeading });
+      setPickerTarget({
+        type: "reveal",
+        heading: action.chooseRoleHeading,
+        nightStep,
+      });
       return;
     }
-    handlePlayerReveal(action.reveal);
+    handlePlayerReveal(action.reveal, nightStep);
   }
 
-  function handlePlayerReveal(reveal: PlayerReveal) {
+  function handlePlayerReveal(
+    reveal: PlayerReveal,
+    nightStep?: NightOrderStep,
+  ) {
     if (!canShowPlayerReveal(reveal, bluffs)) return;
-    setPlayerReveal(reveal);
+    setActiveReveal({ reveal, nightStep });
+  }
+
+  function handleReturnToGrimoire() {
+    completeNightStep(activeReveal?.nightStep);
+    setActiveReveal(null);
   }
 
   function handleShowSeatCharacter(seatId: string) {
@@ -251,7 +289,7 @@ export function StorytellerApp({
 
     view.reset();
     setPickerTarget(null);
-    setPlayerReveal(null);
+    setActiveReveal(null);
   }
 
   return (
@@ -292,11 +330,7 @@ export function StorytellerApp({
           onSelectSeat={view.selectSeat}
           onSelectReminder={view.selectReminder}
           onRemoveReminder={handleRemoveReminder}
-          onPlaceReminder={(seatId) => {
-            if (!pendingReminder) return;
-            addReminder(seatId, pendingReminder);
-            view.setPendingReminder(null);
-          }}
+          onPlaceReminder={handlePlaceReminder}
           onClearSelection={view.clearSelection}
           onRenameSeat={(seatId, playerName) =>
             updateSeat(seatId, { playerName })
@@ -400,9 +434,7 @@ export function StorytellerApp({
           onDistributeRoles={handleDistributeRoles}
           onClearAssignments={handleClearAssignments}
           onArrangeCircle={arrangeInCircle}
-          onPlaceNightReminder={(role, action) => {
-            view.setPendingReminder(getReminderDefinition(role, action.label));
-          }}
+          onPlaceNightReminder={view.setPendingReminder}
           onCancelReminderPlacement={() => view.setPendingReminder(null)}
           onNightReveal={handleNightReveal}
           onReveal={handlePlayerReveal}
@@ -450,11 +482,10 @@ export function StorytellerApp({
             if (pickerTarget?.type === "bluff")
               chooseBluff(pickerTarget.slot, roleId);
             if (pickerTarget?.type === "reveal" && roleId) {
-              handlePlayerReveal({
-                type: "role",
-                heading: pickerTarget.heading,
-                roleId,
-              });
+              handlePlayerReveal(
+                { type: "role", heading: pickerTarget.heading, roleId },
+                pickerTarget.nightStep,
+              );
             }
             setPickerTarget(null);
           }}
@@ -463,10 +494,10 @@ export function StorytellerApp({
 
       {!redacted && (
         <PlayerRevealScreen
-          reveal={playerReveal}
+          reveal={activeReveal?.reveal ?? null}
           seats={snapshot.seats}
           gameTokens={snapshot.gameTokens}
-          onClose={() => setPlayerReveal(null)}
+          onClose={handleReturnToGrimoire}
         />
       )}
 

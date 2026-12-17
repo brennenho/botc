@@ -49,6 +49,8 @@ test("@ipad reminder placement yields the full board and restores Night Order", 
   const reminderAction = nightOrder.getByRole("button", {
     name: /^Place Poisoned on the chosen player\./,
   });
+  const poisonerStep = nightOrder.getByRole("button", { name: /Poisoner/ });
+  await expect(poisonerStep).toHaveAttribute("aria-pressed", "false");
   const nightOrderList = nightOrder.locator(".night-order-list");
   await reminderAction.evaluate((button) => {
     const list = button.closest(".night-order-list");
@@ -122,6 +124,7 @@ test("@ipad reminder placement yields the full board and restores Night Order", 
   await expect(sideSheet).not.toHaveAttribute("data-suspended", "");
   await expect(nightOrder).toBeVisible();
   await expect(reminderAction).toBeFocused();
+  await expect(poisonerStep).toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(() => nightOrderList.evaluate((list) => list.scrollTop))
     .toBe(scrollTopBeforePlacement);
@@ -135,12 +138,15 @@ test("@ipad reminder placement yields the full board and restores Night Order", 
     .locator('[aria-label^="Poisoned reminder on"]')
     .count();
 
+  await poisonerStep.click();
+  await expect(poisonerStep).toHaveAttribute("aria-pressed", "false");
   await reminderAction.click();
   await storyteller.page
     .getByRole("button", { name: "Cancel Reminder Placement" })
     .click();
   await expect(sideSheet).not.toHaveAttribute("data-suspended", "");
   await expect(reminderAction).toBeFocused();
+  await expect(poisonerStep).toHaveAttribute("aria-pressed", "false");
   await expect(
     storyteller.page.locator('[aria-label^="Poisoned reminder on"]'),
   ).toHaveCount(reminderCount);
@@ -156,6 +162,11 @@ test("@ipad reminder placement yields the full board and restores Night Order", 
   await expect(gameTab).toHaveAttribute("aria-pressed", "true");
   await expect(reminderAction).toBeFocused();
 
+  // The only copy is already on this player, so nothing gets placed.
+  await reminderAction.click();
+  await targetPlayer.click();
+  await expect(poisonerStep).toHaveAttribute("aria-pressed", "false");
+
   await sideSheet.getByRole("button", { name: "Pin Sheet" }).click();
   await reminderAction.click();
   await expect(sideSheet).not.toHaveAttribute("data-suspended", "");
@@ -165,6 +176,20 @@ test("@ipad reminder placement yields the full board and restores Night Order", 
     .getByRole("button", { name: "Cancel Reminder Placement" })
     .click();
   await expect(reminderAction).toBeFocused();
+
+  // A pinned sheet can change scope while the Storyteller picks a target.
+  await nightOrder.getByRole("button", { name: "Alive" }).click();
+  await reminderAction.click();
+  await expect(poisonerStep).toHaveAttribute("aria-pressed", "false");
+  await nightOrder.getByRole("button", { name: "All" }).click();
+  await playerTokens.nth(rightmostPlayer.index === 0 ? 1 : 0).click();
+  await expect(placementDock).toBeHidden();
+  await expect(poisonerStep).toHaveAttribute("aria-pressed", "false");
+  await nightOrder.getByRole("button", { name: "Alive" }).click();
+  await expect(poisonerStep).toHaveAttribute("aria-pressed", "true");
+  await storyteller.page.reload();
+  await gameTab.click();
+  await expect(poisonerStep).toHaveAttribute("aria-pressed", "true");
 });
 
 test("@ipad missing setup reminders place directly from the compact tray", async ({
@@ -294,6 +319,11 @@ test("@ipad missing setup reminders place directly from the compact tray", async
     exact: true,
   });
   await game.click();
+  await expect(
+    storyteller.page
+      .getByRole("dialog", { name: "Game" })
+      .getByRole("button", { name: /Washerwoman/ }),
+  ).toHaveAttribute("aria-pressed", "false");
   await storyteller.page.getByRole("button", { name: "Begin Night 1" }).click();
   await game.click();
 

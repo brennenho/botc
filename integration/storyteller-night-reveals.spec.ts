@@ -1,0 +1,86 @@
+import {
+  createGameViaApi,
+  expect,
+  patchStorytellerViaApi,
+  test,
+} from "./fixtures/multiplayer";
+
+test("@ipad night reveals complete only the originating step on return to the grimoire", async ({
+  createActor,
+}) => {
+  const storyteller = await createActor();
+  const { page } = storyteller;
+  const { snapshot } = await createGameViaApi(storyteller, { playerCount: 7 });
+  const { joinCode, version } = snapshot.game;
+  const update = await patchStorytellerViaApi(storyteller, joinCode, version, {
+    seats: snapshot.seats.map((seat, index) => {
+      const roleId = ["imp", "scarletwoman"][index];
+      return roleId ? { ...seat, roleId, alignment: "evil" } : seat;
+    }),
+    gameTokens: ["Chef", "Monk", "Soldier"].map((label, position) => ({
+      id: crypto.randomUUID(),
+      seatId: null,
+      tokenType: "bluff",
+      roleId: label.toLowerCase(),
+      label,
+      position,
+      metadata: {},
+    })),
+  });
+  expect(update.status()).toBe(200);
+  await page.goto(`/game/${joinCode}/storyteller`);
+
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: true });
+  const step = (name: string) =>
+    page.locator(".night-order-row-main").filter({ hasText: name });
+  const minion = step("Minion Information");
+  const demon = step("Demon Information");
+  const returnToGrimoire = async () => {
+    await button("Return to Grimoire").click();
+    await button("Tap Again to Show the Grimoire").click();
+  };
+
+  await button("Game").click();
+  await button("Begin Night 1").click();
+  await button("Info").click();
+  await button(/^Minion Information:/).click();
+  await returnToGrimoire();
+  await button("Game").click();
+  await expect(minion).toHaveAttribute("aria-pressed", "false");
+
+  await button(/^Show the Demon\b/).click();
+  await expect(
+    page.getByRole("heading", { name: "This Is the Demon" }),
+  ).toBeVisible();
+  await button("Return to Grimoire").click();
+  await expect(minion).toHaveAttribute("aria-pressed", "false");
+  await button("Tap Again to Show the Grimoire").click();
+  await expect(minion).toHaveAttribute("aria-pressed", "true");
+  await expect(demon).toHaveAttribute("aria-pressed", "false");
+
+  await button(/^Show Demon Information/).click();
+  await returnToGrimoire();
+  await expect(demon).toHaveAttribute("aria-pressed", "true");
+  await expect(minion).toHaveAttribute("aria-pressed", "true");
+
+  await button("Begin Day 1").click();
+  await button("Begin Night 2").click();
+  const scarletWoman = step("Scarlet Woman");
+  const showCharacter = page
+    .locator(".night-order-row")
+    .filter({ has: scarletWoman })
+    .getByRole("button", { name: /Show Their Character/ });
+  await showCharacter.click();
+  await button("Close Character Picker").click();
+  await expect(scarletWoman).toHaveAttribute("aria-pressed", "false");
+
+  await showCharacter.click();
+  await button("Imp, in play").click();
+  await returnToGrimoire();
+  await expect(scarletWoman).toHaveAttribute("aria-pressed", "true");
+  await expect(step("The Imp chooses")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+});
