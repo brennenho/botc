@@ -103,6 +103,41 @@ test("@smoke the guide leaves the active controls clear when the board resizes",
   await expectNoOverlap(guide, sheet);
 });
 
+test("@smoke Track a player explains dragging only when tokens can move", async ({
+  createActor,
+}) => {
+  const desktop = { width: 1280, height: 800 };
+  const { page, guide, button } = await openGuide(
+    await createActor({ viewport: desktop }),
+  );
+  await guide.getByRole("button", { name: "Next" }).click();
+  await expect(guide).toHaveAccessibleName("Track a player");
+  const dragHint = guide.getByText("Drag player tokens");
+  await expect(dragHint).toBeVisible();
+  await expect(guide).toHaveAccessibleDescription(
+    /Drag player tokens .*seating order\. Drag a reminder .*onto another player’s token/,
+  );
+  await expectNoOverlap(guide, page.locator(".player-context-menu"));
+  await expectNoOverlap(guide, page.locator(".player-token.is-selected"));
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(dragHint).toBeHidden();
+  await expect(guide).not.toHaveAccessibleDescription(/drag/i);
+  await expect(guide).toContainText("track their ghost vote");
+
+  await page.setViewportSize(desktop);
+  await expect(dragHint).toBeVisible();
+  await button("All Script Reminders").click();
+  await button("Add Poisoned reminder to Player 1").click();
+  const reminder = button("Poisoned reminder on Player 1");
+  await expectNoOverlap(guide, reminder);
+  await reminder.click({ trial: true });
+  await button("Close Player Controls").click();
+  await expect(guide).toContainText("Select a player’s token");
+  await expect(dragHint).toBeVisible();
+  await expect(guide.getByText("Drag a reminder")).toBeVisible();
+});
+
 test("closing the guide returns focus to its icon beside keyboard shortcuts", async ({
   createActor,
 }) => {

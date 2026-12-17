@@ -56,14 +56,7 @@ function useGuideScroll(
   }, [target, panelOpen, seatId]);
 }
 
-function playerHint(hasSeats: boolean, player?: Seat) {
-  if (!hasSeats)
-    return (
-      <>
-        Add a player in <strong>Players</strong>, then select their token to
-        manage reminders and status.
-      </>
-    );
+function playerControlsHint(player?: Seat) {
   if (!player)
     return (
       <>
@@ -133,7 +126,21 @@ function guideContent(
     case "token":
       return {
         title: "Track a player",
-        body: playerHint(seats.length > 0, player),
+        body: seats.length ? (
+          <>
+            {playerControlsHint(player)}
+            <span className="guide-drag-hint">
+              <strong>Drag player tokens</strong> around the town circle to
+              match the seating order. <strong>Drag a reminder</strong> from the
+              board onto another player’s token to move it.
+            </span>
+          </>
+        ) : (
+          <>
+            Add a player in <strong>Players</strong>, then select their token to
+            manage reminders and status.
+          </>
+        ),
       };
     case "info":
       return {
