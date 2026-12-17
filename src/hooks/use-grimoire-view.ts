@@ -1,12 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { GamePanelView } from "@/components/storyteller/game-panel";
 import type { GrimoirePanel } from "@/components/storyteller/grimoire-side-sheet";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
 import { getAdjacentSeatId } from "@/lib/keyboard-shortcuts";
 import type { ReminderDefinition } from "@/lib/reminders";
+import {
+  dismissStorytellerGuide,
+  takeStorytellerGuideOffer,
+} from "@/lib/storyteller-guide";
 
 export const guideSteps = ["players", "token", "info", "game"] as const;
 export type GuideStep = (typeof guideSteps)[number];
@@ -35,13 +39,22 @@ const board: GrimoireView = {
 
 export function useGrimoireView(
   pinned: boolean,
-  { seats, gameTokens }: StorytellerSnapshot,
+  { game, seats, gameTokens }: StorytellerSnapshot,
 ) {
   const [view, setView] = useState(board);
   const [guide, setGuide] = useState<Guide | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { openPanel, selectedSeatId, selectedReminderId, pendingReminder } =
     view;
+
+  function startGuide(previous: GrimoireView) {
+    setGuide({ step: "players", previous, referenceOpen: false });
+    setView({ ...board, openPanel: "players" });
+  }
+
+  useEffect(() => {
+    if (takeStorytellerGuideOffer(game.joinCode)) startGuide(board);
+  }, [game.joinCode]);
 
   function showStep(step: GuideStep, seatId?: string) {
     setGuide({ step, previous: guide?.previous ?? view, referenceOpen: false });
@@ -57,6 +70,7 @@ export function useGrimoireView(
 
   function dismissGuide() {
     if (!guide) return;
+    dismissStorytellerGuide();
     const { previous } = guide;
     setGuide(null);
     setView({
@@ -162,7 +176,7 @@ export function useGrimoireView(
     guideButton: {
       triggerRef,
       active: !!guide,
-      onToggle: guide ? dismissGuide : () => showStep("players"),
+      onToggle: guide ? dismissGuide : () => startGuide(view),
     },
     changeGameView: (gameView: GamePanelView) =>
       setView((current) => ({ ...current, gameView })),

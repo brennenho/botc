@@ -62,6 +62,7 @@ test("invitation link joins a player and updates Storyteller presence", async ({
   const storyteller = await createActor();
   const player = await createActor();
   const joinCode = await createGameFromHome(storyteller);
+  await storyteller.page.getByRole("button", { name: "Skip guide" }).click();
 
   await player.page.goto(`/join/${joinCode}`);
   await player.page.getByLabel("Your name").fill("Invited Player");

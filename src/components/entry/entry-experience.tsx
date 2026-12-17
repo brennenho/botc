@@ -33,6 +33,7 @@ import { editions, type GameScript } from "@/lib/game-data";
 import { normalizeGameCode } from "@/lib/game-code";
 import { notify } from "@/lib/notifications";
 import { trackEvent } from "@/lib/observability/client";
+import { offerStorytellerGuide } from "@/lib/storyteller-guide";
 import { cn } from "@/lib/utils";
 
 type EntryView = "cover" | "storytell" | "custom" | "join";
@@ -128,6 +129,7 @@ export function EntryExperience({
         edition: typeof edition === "string" ? edition : "custom",
         player_count: playerCount,
       });
+      offerStorytellerGuide(result.snapshot.game.joinCode);
       router.push(`/game/${result.snapshot.game.joinCode}/storyteller`);
     } catch (cause) {
       setPendingAction(null);

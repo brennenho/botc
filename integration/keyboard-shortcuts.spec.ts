@@ -10,6 +10,7 @@ test("storyteller shortcuts cover common grimoire controls without firing while 
 }) => {
   const storyteller = await createActor();
   const joinCode = await createGameFromHome(storyteller);
+  await storyteller.page.getByRole("button", { name: "Skip guide" }).click();
   const snapshot = await getStorytellerSnapshot(storyteller, joinCode);
   const firstSeat = [...snapshot.seats].sort(
     (first, second) => first.seatIndex - second.seatIndex,
