@@ -1,11 +1,3 @@
-.toolbar-guide-button {
-  height: 30px;
-  gap: 5px;
-  padding-inline: 8px;
-  color: var(--grimoire-hardware-text);
-  font-size: 12px;
-}
-
 .storyteller-shell[data-guide-step] .global-dock.is-sheet-open {
   border: 0;
   border-radius: 9px 0 0 9px;
@@ -199,10 +191,6 @@ body:has([data-keyboard-shortcuts-modal]) .storyteller-guide {
 }
 
 @media (max-width: 760px) {
-  .toolbar-guide-button > span {
-    display: none;
-  }
-
   body:has(.storyteller-guide[open]) {
     --grimoire-sheet-width: min(430px, 52vw);
   }

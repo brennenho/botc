@@ -151,54 +151,41 @@
   color: var(--grimoire-hardware-accent);
 }
 
-.toolbar-shortcuts-button {
-  display: inline-flex;
-  /* Own the full section from the divider to the toolbar's right edge. */
-  width: 44px;
-  min-width: 44px;
+.toolbar-tools {
+  display: flex;
   height: 30px;
-  flex: 0 0 44px;
   align-items: center;
-  justify-content: center;
-  gap: 0;
+  gap: 2px;
   margin-left: 2px;
-  padding: 0;
-  border: 0;
+  padding-inline: 5px;
   border-left: 1px solid rgb(100 76 44 / 22%);
-  border-radius: 0;
+}
+
+.toolbar-tools > button {
   color: var(--grimoire-hardware-muted);
-  background: transparent;
-  font-family: var(--font-utility);
-  font-size: var(--text-caption);
-  font-weight: 600;
-  pointer-events: auto;
-  transition:
-    color var(--motion-fast) ease,
-    opacity var(--motion-fast) ease;
 }
 
-.toolbar-shortcuts-button > svg {
-  width: 15px;
-  height: 15px;
-  stroke-width: 1.8;
-}
-
-.toolbar-shortcuts-button:hover {
+.toolbar-tools > button:is(:hover, [aria-pressed="true"]) {
   color: var(--grimoire-hardware-text);
 }
 
-.toolbar-shortcuts-button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+.toolbar-tools svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
 }
 
 @media (max-width: 700px), (pointer: coarse) {
-  .toolbar-brand {
-    padding-right: 15px;
-  }
-
   .toolbar-shortcuts-button {
     display: none;
+  }
+
+  .toolbar-brand:where(:has(.toolbar-shortcuts-button:only-child)) {
+    padding-right: 15px;
+
+    .toolbar-tools {
+      display: none;
+    }
   }
 }
 

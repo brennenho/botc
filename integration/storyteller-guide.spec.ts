@@ -87,6 +87,19 @@ test("@smoke the guide leaves the active controls clear when the board resizes",
   await expectNoOverlap(guide, sheet);
 });
 
+test("closing the guide returns focus to its icon beside keyboard shortcuts", async ({
+  createActor,
+}) => {
+  const { page, button } = await openGuide(await createActor());
+  const launcher = button("Storyteller guide");
+  await expect(launcher).toHaveAttribute("aria-pressed", "true");
+  await button("Skip guide").click();
+  await expect(launcher).toBeFocused();
+  await expect(launcher).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Tab");
+  await expect(button("Open keyboard shortcuts")).toBeFocused();
+});
+
 test("Escape restores the previous panel without changing the game", async ({
   createActor,
 }) => {

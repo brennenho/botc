@@ -2,12 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, Keyboard, Moon, Sun } from "lucide-react";
+import { CircleQuestionMark, Keyboard, Moon, Sun } from "lucide-react";
 import { useState, type RefObject } from "react";
 
 import { GameInviteControl } from "@/components/grimoire/game-invite-control";
 import { KeyboardShortcutsDialog } from "@/components/grimoire/keyboard-shortcuts-dialog";
-import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -107,33 +106,35 @@ export function GrimoireToolbar({
             />
           </Tooltip>
         </label>
-        {guide && !redacted && (
-          <Button
-            ref={guide.triggerRef}
+        <div className="toolbar-tools">
+          {guide && !redacted && (
+            <IconButton
+              ref={guide.triggerRef}
+              type="button"
+              size="sm"
+              variant="quiet"
+              label="Storyteller guide"
+              tooltipSide="bottom"
+              aria-pressed={guide.active}
+              onClick={guide.onToggle}
+            >
+              <CircleQuestionMark aria-hidden="true" />
+            </IconButton>
+          )}
+          <IconButton
+            type="button"
             size="sm"
             variant="quiet"
-            className="toolbar-guide-button"
-            aria-label="Storyteller guide"
-            aria-pressed={guide.active}
-            onClick={guide.onToggle}
+            label="Open keyboard shortcuts"
+            tooltip="Keyboard shortcuts"
+            tooltipSide="bottom"
+            shortcut="?"
+            className="toolbar-shortcuts-button"
+            onClick={() => setShortcutsOpen((current) => !current)}
           >
-            <BookOpen aria-hidden="true" size={16} />
-            <span>Guide</span>
-          </Button>
-        )}
-        <IconButton
-          type="button"
-          size="sm"
-          variant="quiet"
-          label="Open keyboard shortcuts"
-          tooltip="Keyboard shortcuts"
-          tooltipSide="bottom"
-          shortcut="?"
-          className="toolbar-shortcuts-button"
-          onClick={() => setShortcutsOpen((current) => !current)}
-        >
-          <Keyboard aria-hidden="true" />
-        </IconButton>
+            <Keyboard aria-hidden="true" />
+          </IconButton>
+        </div>
       </div>
 
       <GameInviteControl
