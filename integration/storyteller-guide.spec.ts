@@ -1,0 +1,263 @@
+import type { Locator } from "@playwright/test";
+import {
+  type Actor,
+  createGameViaApi,
+  expect,
+  getStorytellerSnapshot,
+  rotateStorytellerIfPrompted,
+  test,
+} from "./fixtures/multiplayer";
+
+async function openGuide(actor: Actor) {
+  const { page } = actor;
+  const { snapshot } = await createGameViaApi(actor);
+  const code = snapshot.game.joinCode;
+  await page.goto(`/game/${code}/storyteller`);
+  await rotateStorytellerIfPrompted(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const guide = page.locator("dialog.storyteller-guide");
+  await button("Storyteller guide").click();
+  await expect(guide).toHaveAccessibleName("Assign characters");
+  return { page, code, button, guide };
+}
+
+async function expectNoOverlap(first: Locator, second: Locator) {
+  await expect
+    .poll(
+      async () => {
+        const [a, b] = await Promise.all([
+          first.boundingBox(),
+          second.boundingBox(),
+        ]);
+        return (
+          !!a &&
+          !!b &&
+          (a.x + a.width <= b.x ||
+            b.x + b.width <= a.x ||
+            a.y + a.height <= b.y ||
+            b.y + b.height <= a.y)
+        );
+      },
+      {
+        message: `${first.toString()} and ${second.toString()} should both be visible without overlapping`,
+      },
+    )
+    .toBe(true);
+}
+
+test("@smoke the guide leaves the active controls clear when the board resizes", async ({
+  createActor,
+}) => {
+  const { page, guide, button } = await openGuide(await createActor());
+  const sheet = page.locator(".side-sheet");
+  const menu = page.locator(".player-context-menu");
+  const token = page.locator(".player-token.is-selected");
+  const next = guide.getByRole("button", { name: "Next" });
+  await expectNoOverlap(guide, sheet);
+  await next.click();
+  await expect(guide).toHaveAccessibleName("Track a player");
+  const original = page.viewportSize()!;
+  for (const [width, height] of [
+    [568, 320],
+    [667, 375],
+    [740, 360],
+    [912, 1368],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expectNoOverlap(guide, menu);
+    await expectNoOverlap(guide, token);
+    await expectNoOverlap(menu, token);
+    await token.click({ trial: true });
+    await expect(button("Next")).toBeInViewport();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(guide).toBeHidden();
+  await expect(menu).toBeHidden();
+  await page.setViewportSize(original);
+  await expect(guide).toHaveAccessibleName("Track a player");
+  await guide.getByRole("button", { name: "Back" }).click();
+  await expect(guide).toHaveAccessibleName("Assign characters");
+  await next.click();
+  await next.click();
+  await expect(guide).toHaveAccessibleName("Share information in person");
+  await expectNoOverlap(guide, sheet);
+  await next.click();
+  await expect(guide).toHaveAccessibleName("Run the first night");
+  await expectNoOverlap(guide, sheet);
+});
+
+test("closing the guide returns focus to its icon beside keyboard shortcuts", async ({
+  createActor,
+}) => {
+  const { page, button } = await openGuide(await createActor());
+  const launcher = button("Storyteller guide");
+  await expect(launcher).toHaveAttribute("aria-pressed", "true");
+  await button("Skip guide").click();
+  await expect(launcher).toBeFocused();
+  await expect(launcher).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Tab");
+  await expect(button("Open keyboard shortcuts")).toBeFocused();
+});
+
+test("Escape restores the previous panel without changing the game", async ({
+  createActor,
+}) => {
+  const actor = await createActor();
+  const { page, guide, code, button } = await openGuide(actor);
+  const before = await getStorytellerSnapshot(actor, code);
+  await button("Skip guide").click();
+  await button("Reference").click();
+  await button("Storyteller guide").click();
+  await guide.getByRole("button", { name: "Next" }).click();
+  await page.keyboard.press("Escape");
+  await expect(guide).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Character Reference" }),
+  ).toBeFocused();
+  expect(await getStorytellerSnapshot(actor, code)).toEqual(before);
+});
+
+test("@smoke Storytellers can use the live controls as they follow the guide", async ({
+  createActor,
+}) => {
+  const actor = await createActor();
+  const { page, code, guide, button } = await openGuide(actor);
+  await expect(guide).toBeVisible();
+  await button("Close Players").click();
+  await expect(page.locator(".side-sheet")).toBeHidden();
+  await expect(guide).toContainText("Open Players");
+  await button("Players").click();
+  await button("Distribute Roles").click();
+  await expect(guide).toBeHidden();
+  await button("Close Role Distribution").click();
+  await expect(guide).toBeVisible();
+
+  const name = page.getByLabel("Name for seat 1", { exact: true });
+  await name.fill("Mira");
+  await name.blur();
+  await button("Assign Mira").click();
+  await expect(
+    page.getByRole("heading", { name: "Choose a Character for Mira" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(guide).toBeVisible();
+  await button("Assign Mira").click();
+  await button("Chef").click();
+  await expect(button("Change Mira's Character")).toBeVisible();
+  await expect(button("Clear All")).toBeEnabled();
+  await button("Close Players").click();
+  await button("Mira, Chef. Open player controls").click();
+  await expect(guide).toHaveAccessibleName("Track a player");
+  await button("All Script Reminders").click();
+  const playerMenu = page.getByRole("dialog", { name: "Mira controls" });
+  await expect(button("Add Poisoned reminder to Mira")).toBeVisible();
+  await playerMenu.getByRole("button", { name: "Back" }).click();
+  await page
+    .getByRole("group", { name: "Life Status" })
+    .getByRole("button", { name: "Dead" })
+    .click();
+  await expect(page.getByRole("group", { name: "Ghost Vote" })).toBeVisible();
+  await expect(guide).toContainText("Ghost Vote");
+  await button("Used").click();
+  await expect(guide).toContainText("has used their ghost vote");
+  await expect(guide).toContainText("Available");
+  await button("Available").click();
+  await expect(guide).toContainText("Ghost Vote to Used");
+
+  await button("Info").click();
+  await expect(guide).toHaveAccessibleName("Share information in person");
+  await button("You Are").click();
+  await button("Monk").click();
+  await expect(button("Return to Grimoire")).toBeVisible();
+  await expect(guide).toBeHidden();
+  await button("Return to Grimoire").click();
+  await button("Tap Again to Show the Grimoire").click();
+  await guide.getByRole("button", { name: "Next" }).click();
+  await expect(guide).toHaveAccessibleName("Run the first night");
+  await button("Begin Night 1").click();
+  await expect(guide).toHaveAccessibleName("Follow the night order");
+  await expect(guide).toContainText("Begin Day 1");
+  const order = page.locator(".night-order-index");
+  await order.first().click();
+  await guide.getByRole("button", { name: "Finish guide" }).click();
+  await button("Players").click();
+  await expect
+    .poll(async () => {
+      const snapshot = await getStorytellerSnapshot(actor, code);
+      return snapshot.seats.find((seat) => seat.playerName === "Mira");
+    })
+    .toMatchObject({ roleId: "chef", alive: false });
+});
+
+test("@smoke Reference pauses the guide and Game follows the visible controls", async ({
+  createActor,
+}) => {
+  const { page, guide, button } = await openGuide(await createActor());
+  await guide.getByRole("button", { name: "Next" }).click();
+  const menu = page.getByRole("dialog", { name: "Player 1 controls" });
+  await expect(menu).toBeVisible();
+  await button("Reference").click();
+  await expect(guide).toBeHidden();
+  await expect(menu).toBeHidden();
+  await button("Close Character Reference").click();
+  await expect(menu).toBeVisible();
+  await expect(guide).toHaveAccessibleName("Track a player");
+  await button("Game").click();
+  const night = page.getByRole("tab", { name: "Night order" });
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(guide).toHaveAccessibleName("Review game history");
+  await expect(guide).not.toContainText("Begin");
+  await button("Reference").click();
+  await expect(guide).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(guide).toHaveAccessibleName("Review game history");
+  await night.click();
+  await button("Start mid-game").click();
+  await expect(guide).toContainText("Start tracking");
+  await expect(guide).not.toContainText("Begin");
+  await button("Cancel").click();
+  await expect(guide).toContainText("Begin Night 1");
+  await button("Start mid-game").click();
+  await page.getByLabel("Number", { exact: true }).fill("3");
+  await button("Reference").click();
+  await expect(guide).toBeHidden();
+  await button("Reference").click();
+  await expect(guide).toContainText("Start tracking");
+  await expect(page.getByLabel("Number", { exact: true })).toHaveValue("3");
+  await button("Start tracking").click();
+  await expect(guide).toContainText("Begin Day 3");
+  await button("Close Game").click();
+  await expect(guide).toContainText("Open Game");
+  await expect(guide).not.toContainText("Begin");
+});
+
+test("@smoke distributing roles keeps Players open and exposes in-play reminders", async ({
+  createActor,
+}) => {
+  const { page, guide } = await openGuide(await createActor());
+  const distribute = page.getByRole("button", { name: "Distribute Roles" });
+  await distribute.click();
+  const picker = page.getByRole("dialog", { name: "Distribute Roles" });
+  for (const name of ["Chef", "Monk", "Empath", "Poisoner", "Imp"]) {
+    await picker.getByRole("button", { name, exact: true }).click();
+  }
+  await picker.getByRole("button", { name: "Distribute Roles" }).click();
+
+  await expect(guide).toBeVisible();
+  await expect(guide.locator("#guide-description")).toHaveText(
+    "Select a character to manually reassign.",
+  );
+  const firstRole = page.getByRole("button", {
+    name: "Change Player 1's Character",
+  });
+  await expect(firstRole).toBeVisible();
+  await guide.getByRole("button", { name: "Next" }).click();
+  const grid = page.locator(".player-menu-reminders .player-reminder-grid");
+  await grid
+    .getByRole("button", { name: "Add Poisoned reminder to Player 1" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Poisoned reminder on Player 1" }),
+  ).toBeVisible();
+});

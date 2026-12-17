@@ -342,6 +342,7 @@
 }
 
 @media (orientation: portrait) and (max-width: 900px) {
+  body:has(.storyteller-shell[data-guide-step]) .sheet-viewport,
   .storyteller-shell:not(.player-grimoire-shell) > :not(.portrait-notice) {
     display: none;
   }

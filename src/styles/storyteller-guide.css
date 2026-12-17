@@ -1,0 +1,244 @@
+.storyteller-shell[data-guide-step] .global-dock.is-sheet-open {
+  border: 0;
+  border-radius: 9px 0 0 9px;
+  background: #e9e6dc;
+  box-shadow: -3px 3px 14px rgb(32 31 26 / 10%);
+
+  .panel-tab-button.is-active {
+    color: white;
+    background: var(--ink);
+    box-shadow: none;
+  }
+
+  .panel-tab-button.is-active :is(.panel-tab-label, .panel-tab-icon) {
+    color: inherit;
+  }
+
+  .panel-tab-label {
+    font-family: var(--font-body);
+    font-weight: 530;
+    font-size: 11px;
+  }
+}
+
+.storyteller-shell[data-guide-step] .player-context-menu {
+  animation: none;
+  container-type: inline-size;
+}
+
+@container (max-width: 300px) {
+  .player-context-menu .player-reminder-grid {
+    grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  }
+
+  .player-context-menu .player-role-actions > button {
+    gap: 4px;
+    padding-inline: 3px;
+  }
+}
+
+.storyteller-shell[data-guide-step="token"] .canvas-player-position {
+  transition: none;
+
+  &:has(.player-token.is-selected) {
+    z-index: calc(var(--layer-context-menu) - 1);
+  }
+}
+
+.storyteller-shell[data-guide-step="token"]
+  .grimoire-board[data-layout-density="dense"]
+  .empty-character-state.is-assignable
+  > span:last-child {
+  display: none;
+}
+
+.storyteller-shell[data-guide-step] :is(.grimoire-workspace, .global-dock),
+body:has(.storyteller-guide[open]) .side-sheet {
+  transition: none;
+}
+
+body:has(.storyteller-guide[open]) .side-sheet[data-starting-style] {
+  transform: none;
+}
+
+body:has([data-keyboard-shortcuts-modal]) .storyteller-guide {
+  visibility: hidden;
+}
+
+.storyteller-guide {
+  --guide-ink: var(--surface-dark);
+  --guide-muted: var(--text-on-dark-muted);
+  --control-hover: rgb(255 255 255 / 10%);
+  --focus-ring: #ded2b6;
+  position: fixed;
+  z-index: calc(var(--layer-dialog-backdrop) - 1);
+  inset: auto auto 16px 16px;
+  width: min(344px, 100% - 32px);
+  height: fit-content;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  border-radius: 13px;
+  color: white;
+  background: var(--guide-ink);
+  box-shadow:
+    0 10px 32px rgb(15 17 14 / 20%),
+    0 2px 6px rgb(15 17 14 / 12%);
+}
+
+.storyteller-guide[data-side] {
+  bottom: auto;
+}
+
+.storyteller-guide[data-side]::after {
+  position: absolute;
+  top: clamp(22px, var(--pointer-y), 100% - 22px);
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+  content: "";
+  background: inherit;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.storyteller-guide[data-side="left"]::after {
+  left: 100%;
+}
+
+.storyteller-guide[data-side="right"]::after {
+  left: 0;
+}
+
+.guide-content {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 21px 22px 18px;
+  overscroll-behavior: contain;
+}
+
+.guide-content header,
+.guide-content footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-content header {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.guide-content h2 {
+  margin: 0;
+  outline: none;
+  font: 610 19px/1.23 var(--font-body);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.guide-close {
+  width: 32px;
+  height: 32px;
+  margin: -5px -8px -5px 0;
+  color: var(--guide-muted);
+}
+
+.guide-content p {
+  margin: 9px 0 21px;
+  color: #d8d6d1;
+  font-size: 14px;
+  font-weight: 420;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.guide-content strong {
+  color: var(--parchment);
+  font-weight: 610;
+  white-space: nowrap;
+}
+
+#guide-progress {
+  margin-right: auto;
+  color: var(--guide-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.guide-back,
+.guide-next {
+  height: 34px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.guide-back {
+  color: var(--text-on-dark);
+}
+
+.guide-back:hover,
+.guide-close:hover {
+  color: white;
+}
+
+.guide-next {
+  --control-primary-bg: #faf9f5;
+  --control-primary-bg-hover: #fff;
+  --control-primary-text: var(--guide-ink);
+}
+
+@media (max-width: 760px) {
+  body:has(.storyteller-guide[open]) {
+    --grimoire-sheet-width: min(430px, 52vw);
+  }
+}
+
+@media (max-width: 760px), (max-height: 480px) {
+  .guide-content {
+    padding: 14px;
+  }
+
+  .guide-content h2 {
+    font-size: 17px;
+  }
+
+  .guide-content p {
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+
+  .guide-back,
+  .guide-next {
+    padding-inline: 8px;
+  }
+}
+
+.storyteller-guide[data-compact] .guide-content {
+  padding: 9px 12px;
+
+  header {
+    float: right;
+    margin-left: 4px;
+  }
+
+  h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  p {
+    margin: 0 0 6px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  footer {
+    clear: both;
+  }
+}

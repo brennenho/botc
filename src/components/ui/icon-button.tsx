@@ -1,10 +1,13 @@
 import * as React from "react";
 
-import { Button, type ButtonProps } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-type IconButtonProps = Omit<ButtonProps, "size"> & {
+type IconButtonProps = Omit<
+  React.ComponentPropsWithRef<typeof Button>,
+  "size"
+> & {
   label: string;
   size?: "sm" | "md";
   tooltip?: React.ReactNode | false;

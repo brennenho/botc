@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Keyboard, Moon, Sun } from "lucide-react";
-import { useState } from "react";
+import { CircleQuestionMark, Keyboard, Moon, Sun } from "lucide-react";
+import { useState, type RefObject } from "react";
 
 import { GameInviteControl } from "@/components/grimoire/game-invite-control";
 import { KeyboardShortcutsDialog } from "@/components/grimoire/keyboard-shortcuts-dialog";
@@ -24,39 +24,48 @@ export function GrimoireToolbar({
   saving,
   redacted,
   onRedactedChange,
+  guide,
 }: {
   game: Pick<Game, "edition" | "joinCode" | "phase" | "dayNumber">;
   actorRole: "storyteller" | "player";
   saving?: boolean;
   redacted: boolean;
   onRedactedChange: (redacted: boolean) => void;
+  guide?: {
+    active: boolean;
+    onToggle: () => void;
+    triggerRef: RefObject<HTMLButtonElement | null>;
+  };
 }) {
   const edition = getEdition(game.edition);
   const PhaseIcon = phaseIcons[game.phase];
   const [inviteOpen, setInviteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  useKeyboardShortcuts([
-    {
-      id: "show-shortcuts",
-      key: "?",
-      enabled: !inviteOpen,
-      allowInModal: true,
-      onTrigger: () => setShortcutsOpen((current) => !current),
-    },
-    {
-      id: "invite-players",
-      key: "j",
-      enabled: !shortcutsOpen,
-      allowInModal: true,
-      onTrigger: () => setInviteOpen((current) => !current),
-    },
-    {
-      id: "toggle-hide",
-      key: "h",
-      onTrigger: () => onRedactedChange(!redacted),
-    },
-  ]);
+  useKeyboardShortcuts(
+    [
+      {
+        id: "show-shortcuts",
+        key: "?",
+        enabled: !inviteOpen,
+        allowInModal: true,
+        onTrigger: () => setShortcutsOpen((current) => !current),
+      },
+      {
+        id: "invite-players",
+        key: "j",
+        enabled: !shortcutsOpen,
+        allowInModal: true,
+        onTrigger: () => setInviteOpen((current) => !current),
+      },
+      {
+        id: "toggle-hide",
+        key: "h",
+        onTrigger: () => onRedactedChange(!redacted),
+      },
+    ],
+    !guide?.active,
+  );
 
   return (
     <header className="grimoire-toolbar">
@@ -97,19 +106,35 @@ export function GrimoireToolbar({
             />
           </Tooltip>
         </label>
-        <IconButton
-          type="button"
-          size="sm"
-          variant="quiet"
-          label="Open keyboard shortcuts"
-          tooltip="Keyboard shortcuts"
-          tooltipSide="bottom"
-          shortcut="?"
-          className="toolbar-shortcuts-button"
-          onClick={() => setShortcutsOpen((current) => !current)}
-        >
-          <Keyboard aria-hidden="true" />
-        </IconButton>
+        <div className="toolbar-tools">
+          {guide && !redacted && (
+            <IconButton
+              ref={guide.triggerRef}
+              type="button"
+              size="sm"
+              variant="quiet"
+              label="Storyteller guide"
+              tooltipSide="bottom"
+              aria-pressed={guide.active}
+              onClick={guide.onToggle}
+            >
+              <CircleQuestionMark aria-hidden="true" />
+            </IconButton>
+          )}
+          <IconButton
+            type="button"
+            size="sm"
+            variant="quiet"
+            label="Open keyboard shortcuts"
+            tooltip="Keyboard shortcuts"
+            tooltipSide="bottom"
+            shortcut="?"
+            className="toolbar-shortcuts-button"
+            onClick={() => setShortcutsOpen((current) => !current)}
+          >
+            <Keyboard aria-hidden="true" />
+          </IconButton>
+        </div>
       </div>
 
       <GameInviteControl

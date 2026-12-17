@@ -11,6 +11,10 @@ import { GrimoireToolbar } from "@/components/grimoire/grimoire-toolbar";
 import { PlayerRevealScreen } from "@/components/storyteller/player-reveal-screen";
 import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
 import { SetupReminderWarningTray } from "@/components/storyteller/setup-reminder-warning-tray";
+import {
+  StorytellerGuide,
+  getGuideTarget,
+} from "@/components/storyteller/storyteller-guide";
 import { StorytellerSyncBanner } from "@/components/storyteller/storyteller-sync-banner";
 import { StorytellerDock } from "@/components/storyteller/storyteller-dock";
 import { PageError } from "@/components/ui/page-error";
@@ -64,7 +68,7 @@ export function StorytellerApp({
     gameCode,
     snapshot.game.phase === "setup" ? undefined : snapshot.game.dayNumber,
   );
-  const view = useGrimoireView(sheetPinned);
+  const view = useGrimoireView(sheetPinned, snapshot);
   const { openPanel, selectedSeatId, selectedReminderId, pendingReminder } =
     view;
   const [playerReveal, setPlayerReveal] = useState<PlayerReveal | null>(null);
@@ -108,64 +112,79 @@ export function StorytellerApp({
     openPanel === "game" && pendingReminder !== null && !sheetPinned;
   const sheetVisible = openPanel !== null && !sheetSuspended;
 
-  useKeyboardShortcuts([
-    {
-      id: "toggle-players-panel",
-      key: "p",
-      enabled: !redacted,
-      onTrigger: () => view.togglePanel("players"),
-    },
-    {
-      id: "toggle-game-panel",
-      key: "g",
-      enabled: !redacted,
-      onTrigger: () => view.togglePanel("game"),
-    },
-    {
-      id: "toggle-info-panel",
-      key: "i",
-      enabled: !redacted,
-      onTrigger: () => view.togglePanel("info"),
-    },
-    {
-      id: "toggle-script-panel",
-      key: "r",
-      enabled: !redacted,
-      onTrigger: () => view.togglePanel("script"),
-    },
-    {
-      id: "close-character-picker",
-      key: "c",
-      enabled: pickerTarget?.type === "seat",
-      allowInModal: true,
-      onTrigger: () => setPickerTarget(null),
-    },
-    {
-      id: "select-previous-player",
-      key: "[",
-      enabled: !redacted && snapshot.seats.length > 0,
-      allowRepeat: true,
-      onTrigger: () => handleSelectAdjacentSeat(-1),
-    },
-    {
-      id: "select-next-player",
-      key: "]",
-      enabled: !redacted && snapshot.seats.length > 0,
-      allowRepeat: true,
-      onTrigger: () => handleSelectAdjacentSeat(1),
-    },
-    {
-      id: "close-current-controls",
-      key: "Escape",
-      enabled: Boolean(
-        pendingReminder !== null ||
-        selectedReminderId !== null ||
-        selectedSeatId !== null ||
-        openPanel !== null,
-      ),
-      onTrigger: view.dismissLayer,
-    },
-  ]);
+  const guideTarget =
+    view.guideStep &&
+    openPanel !== "script" &&
+    !pendingReminder &&
+    !selectedReminder
+      ? getGuideTarget(
+          view.guideStep,
+          sheetVisible ? view.gameView : null,
+          snapshot.game,
+        )
+      : null;
+
+  useKeyboardShortcuts(
+    [
+      {
+        id: "toggle-players-panel",
+        key: "p",
+        enabled: !redacted,
+        onTrigger: () => view.togglePanel("players"),
+      },
+      {
+        id: "toggle-game-panel",
+        key: "g",
+        enabled: !redacted,
+        onTrigger: () => view.togglePanel("game"),
+      },
+      {
+        id: "toggle-info-panel",
+        key: "i",
+        enabled: !redacted,
+        onTrigger: () => view.togglePanel("info"),
+      },
+      {
+        id: "toggle-script-panel",
+        key: "r",
+        enabled: !redacted,
+        onTrigger: () => view.togglePanel("script"),
+      },
+      {
+        id: "close-character-picker",
+        key: "c",
+        enabled: pickerTarget?.type === "seat",
+        allowInModal: true,
+        onTrigger: () => setPickerTarget(null),
+      },
+      {
+        id: "select-previous-player",
+        key: "[",
+        enabled: !redacted && snapshot.seats.length > 0,
+        allowRepeat: true,
+        onTrigger: () => handleSelectAdjacentSeat(-1),
+      },
+      {
+        id: "select-next-player",
+        key: "]",
+        enabled: !redacted && snapshot.seats.length > 0,
+        allowRepeat: true,
+        onTrigger: () => handleSelectAdjacentSeat(1),
+      },
+      {
+        id: "close-current-controls",
+        key: "Escape",
+        enabled: Boolean(
+          pendingReminder !== null ||
+          selectedReminderId !== null ||
+          selectedSeatId !== null ||
+          openPanel !== null,
+        ),
+        onTrigger: view.dismissLayer,
+      },
+    ],
+    !guideTarget,
+  );
 
   if (gameUnavailable) {
     return (
@@ -198,7 +217,7 @@ export function StorytellerApp({
 
   function handleDistributeRoles(roleIds: string[]) {
     distributeRoles(roleIds);
-    view.reset();
+    if (!view.guideStep) view.reset();
   }
 
   function handleClearAssignments() {
@@ -228,6 +247,7 @@ export function StorytellerApp({
   function handleRedactedChange(nextRedacted: boolean) {
     setRedacted(nextRedacted);
     if (!nextRedacted) return;
+    view.dismissGuide();
 
     view.reset();
     setPickerTarget(null);
@@ -236,6 +256,7 @@ export function StorytellerApp({
 
   return (
     <main
+      data-guide-step={guideTarget}
       className={cn(
         "storyteller-shell",
         openPanel !== null && sheetPinned && !redacted && "is-sheet-pinned",
@@ -246,6 +267,7 @@ export function StorytellerApp({
       <GrimoireToolbar
         game={snapshot.game}
         actorRole="storyteller"
+        guide={view.guideButton}
         saving={saveState === "saving"}
         redacted={redacted}
         onRedactedChange={handleRedactedChange}
@@ -263,7 +285,8 @@ export function StorytellerApp({
           selectedSeatId={selectedSeatId}
           selectedReminderId={selectedReminderId}
           placingReminder={pendingReminder !== null}
-          shortcutsEnabled={!redacted}
+          shortcutsEnabled={!redacted && !view.guideStep}
+          guidingPlayer={guideTarget === "token"}
           onlineSeatIds={presence.onlineSeatIds}
           presenceAvailable={presence.status === "connected"}
           onSelectSeat={view.selectSeat}
@@ -341,6 +364,9 @@ export function StorytellerApp({
 
       {!redacted && (
         <GrimoireSideSheet
+          gameView={view.gameView}
+          onGameViewChange={view.changeGameView}
+          keepGameMounted={view.guideStep === "game" && openPanel === "script"}
           events={snapshot.events}
           phaseControls={{
             game: snapshot.game,
@@ -348,6 +374,7 @@ export function StorytellerApp({
           }}
           panel={openPanel}
           shortcutsEnabled={
+            !view.guideStep &&
             selectedSeatId === null &&
             selectedReminderId === null &&
             pendingReminder === null
@@ -451,6 +478,18 @@ export function StorytellerApp({
         />
       )}
 
+      {guideTarget && (
+        <StorytellerGuide
+          target={guideTarget}
+          game={snapshot.game}
+          seats={snapshot.seats}
+          panelOpen={sheetVisible}
+          pinned={sheetPinned}
+          selectedSeatId={selectedSeatId}
+          onStep={view.showStep}
+          onDismiss={view.dismissGuide}
+        />
+      )}
       <div className="portrait-notice">
         <RotateCcw className="size-5" />
         <p>Rotate to landscape for the grimoire.</p>

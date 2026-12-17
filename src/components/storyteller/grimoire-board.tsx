@@ -49,6 +49,7 @@ export function GrimoireBoard({
   seats,
   gameTokens,
   redacted,
+  guidingPlayer,
   selectedSeatId,
   selectedReminderId,
   placingReminder,
@@ -74,6 +75,7 @@ export function GrimoireBoard({
   seats: Seat[];
   gameTokens: GameToken[];
   redacted: boolean;
+  guidingPlayer: boolean;
   selectedSeatId: string | null;
   selectedReminderId: string | null;
   placingReminder: boolean;
@@ -275,6 +277,9 @@ export function GrimoireBoard({
     selectedSeat && selectedPlayerPosition
       ? getPlayerMenuPlacement({
           playerPosition: selectedPlayerPosition,
+          guideRightInset: guidingPlayer
+            ? STORYTELLER_BOARD_INSETS.right
+            : undefined,
           boardSize,
           tokenSize,
         })

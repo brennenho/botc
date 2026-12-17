@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,8 +20,12 @@ const phaseOptions = [
 export function NightPhaseControls({
   game,
   onChangePhase,
-}: PhaseControlsProps) {
-  const [showStartForm, setShowStartForm] = useState(false);
+  showStartForm,
+  onShowStartFormChange,
+}: PhaseControlsProps & {
+  showStartForm: boolean;
+  onShowStartFormChange: (show: boolean) => void;
+}) {
   const startId = useId();
   const previous = previousPhase(game);
   const next = nextPhase(game);
@@ -40,7 +44,7 @@ export function NightPhaseControls({
               phase: data.get("phase") === "day" ? "day" : "night",
               dayNumber: Number(data.get("number")),
             });
-            setShowStartForm(false);
+            onShowStartFormChange(false);
           }}
         >
           <label>
@@ -82,7 +86,7 @@ export function NightPhaseControls({
             variant="quiet"
             aria-expanded={choosingStart}
             aria-controls={startId}
-            onClick={() => setShowStartForm(!choosingStart)}
+            onClick={() => onShowStartFormChange(!choosingStart)}
           >
             {choosingStart ? "Cancel" : "Start mid-game"}
           </Button>
