@@ -220,15 +220,6 @@ body:not(:has([data-keyboard-shortcuts-modal])) {
   white-space: nowrap;
 }
 
-.guide-drag-hint {
-  display: block;
-  margin-top: 9px;
-}
-
-.storyteller-shell:has(.grimoire-board.is-compact-layout) .guide-drag-hint {
-  display: none;
-}
-
 #guide-progress {
   margin-right: auto;
   color: var(--guide-muted);

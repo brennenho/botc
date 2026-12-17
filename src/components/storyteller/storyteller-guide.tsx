@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 import type { GamePanelView } from "@/components/storyteller/game-panel";
 import { Button } from "@/components/ui/button";
-import { guideSteps, type GuideStep } from "@/hooks/use-grimoire-view";
+import type { GuideStep } from "@/hooks/use-grimoire-view";
 import { useGuidePlacement } from "@/hooks/use-guide-placement";
 import type { GamePhase, Seat } from "@/lib/game-data/types";
 import { nextPhase, phaseLabel } from "@/lib/game-phase";
@@ -60,15 +60,15 @@ function playerControlsHint(player?: Seat) {
   if (!player)
     return (
       <>
-        Select a player’s token to add <strong>reminders</strong> or change
-        their status and alignment.
+        Select a player’s token to manage <strong>reminders</strong>, status and
+        alignment.
       </>
     );
   if (player.alive)
     return (
       <>
-        Add <strong>reminders</strong> or change alignment here. Mark this
-        player <strong>Dead</strong> to track their ghost vote.
+        Add <strong>reminders</strong> or change alignment. Select{" "}
+        <strong>Dead</strong> to track a ghost vote.
       </>
     );
   if (player.ghostVoteAvailable)
@@ -127,18 +127,21 @@ function guideContent(
       return {
         title: "Track a player",
         body: seats.length ? (
-          <>
-            {playerControlsHint(player)}
-            <span className="guide-drag-hint">
-              <strong>Drag player tokens</strong> around the town circle to
-              match the seating order. <strong>Drag a reminder</strong> from the
-              board onto another player’s token to move it.
-            </span>
-          </>
+          playerControlsHint(player)
         ) : (
           <>
             Add a player in <strong>Players</strong>, then select their token to
             manage reminders and status.
+          </>
+        ),
+      };
+    case "arrange":
+      return {
+        title: "Arrange the town",
+        body: (
+          <>
+            <strong>Drag player tokens</strong> to match the seating order.{" "}
+            <strong>Drop a reminder</strong> on another player to move it.
           </>
         ),
       };
@@ -213,6 +216,7 @@ function guideContent(
 
 export function StorytellerGuide({
   target,
+  steps,
   game,
   seats,
   panelOpen,
@@ -222,6 +226,7 @@ export function StorytellerGuide({
   onDismiss,
 }: {
   target: GuideTarget;
+  steps: GuideStep[];
   game: GamePhase;
   seats: Seat[];
   panelOpen: boolean;
@@ -231,11 +236,11 @@ export function StorytellerGuide({
   onDismiss: () => void;
 }) {
   const step = target === "history" || target === "start" ? "game" : target;
-  const index = guideSteps.indexOf(step);
+  const index = steps.indexOf(step);
   const player = seats.find((seat) => seat.id === selectedSeatId);
   const { title, body } = guideContent(target, game, seats, panelOpen, player);
-  const previous = guideSteps[index - 1];
-  const next = guideSteps[index + 1];
+  const previous = steps[index - 1];
+  const next = steps[index + 1];
   const headingRef = useRef<HTMLHeadingElement>(null);
   useGuideScroll(target, panelOpen, selectedSeatId);
   const cardRef = useGuidePlacement(step, selectedSeatId, panelOpen, pinned);
@@ -301,7 +306,7 @@ export function StorytellerGuide({
         <footer>
           <span id="guide-progress">
             <span className="sr-only">Step </span>
-            {index + 1} of {guideSteps.length}
+            {index + 1} of {steps.length}
           </span>
           {previous && (
             <Button

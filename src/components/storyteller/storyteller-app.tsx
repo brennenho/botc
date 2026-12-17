@@ -481,6 +481,7 @@ export function StorytellerApp({
       {guideTarget && (
         <StorytellerGuide
           target={guideTarget}
+          steps={view.guideSteps}
           game={snapshot.game}
           seats={snapshot.seats}
           panelOpen={sheetVisible}

@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import type { GuideStep } from "@/hooks/use-grimoire-view";
-import { placeGuide } from "@/lib/storyteller-guide-layout";
+import { placeBoardGuide, placeGuide } from "@/lib/storyteller-guide-layout";
 
 export function useGuidePlacement(
   step: GuideStep,
@@ -15,14 +15,19 @@ export function useGuidePlacement(
   useLayoutEffect(() => {
     const card = cardRef.current!;
     const shell = card.closest(".storyteller-shell")!;
-    const anchor = shell.querySelector(
-      step === "token" ? ".player-context-menu" : `[data-panel-tab="${step}"]`,
-    );
+    const anchor =
+      step === "arrange"
+        ? null
+        : shell.querySelector(
+            step === "token"
+              ? ".player-context-menu"
+              : `[data-panel-tab="${step}"]`,
+          );
     if (!anchor) {
       card.removeAttribute("style");
       delete card.dataset.side;
       delete card.dataset.compact;
-      return;
+      if (step !== "arrange" && step !== "token") return;
     }
     const board = shell.querySelector(".grimoire-workspace")!;
     const dock = shell.querySelector(".global-dock");
@@ -33,7 +38,29 @@ export function useGuidePlacement(
         : null;
 
     const position = () => {
-      const { top, bottom } = board.getBoundingClientRect();
+      const bounds = board.getBoundingClientRect();
+      const rightEdge = dock?.getBoundingClientRect().left ?? bounds.right;
+      if (!anchor) {
+        const location = placeBoardGuide(
+          {
+            left: bounds.left,
+            right: rightEdge,
+            top: bounds.top,
+            bottom: bounds.bottom,
+          },
+          card.getBoundingClientRect(),
+          Array.from(
+            board.querySelectorAll(
+              ".canvas-player-position, .canvas-reminder-position",
+            ),
+            (item) => item.getBoundingClientRect(),
+          ),
+        );
+        card.style.bottom = "auto";
+        card.style.left = location.left + "px";
+        card.style.top = location.top + "px";
+        return;
+      }
       const layout = placeGuide({
         anchor: anchor.getBoundingClientRect(),
         token: token?.getBoundingClientRect(),
@@ -44,9 +71,9 @@ export function useGuidePlacement(
             )
           : [],
         toolbar: toolbar?.getBoundingClientRect(),
-        rightEdge: dock?.getBoundingClientRect().left ?? window.innerWidth,
-        topEdge: top,
-        bottomEdge: bottom,
+        rightEdge,
+        topEdge: bounds.top,
+        bottomEdge: bounds.bottom,
         measureHeight(width, compact) {
           card.style.width = width + "px";
           card.toggleAttribute("data-compact", compact);
@@ -63,6 +90,7 @@ export function useGuidePlacement(
     let frame = 0;
     const schedulePosition = () => {
       cancelAnimationFrame(frame);
+      if (board.querySelector("[data-dragging]")) return;
       frame = requestAnimationFrame(position);
     };
     const resize = new ResizeObserver(schedulePosition);
@@ -71,13 +99,15 @@ export function useGuidePlacement(
     }
     // Dragging a seat moves its menu without resizing it.
     const placement = new MutationObserver(schedulePosition);
-    if (token) {
+    if (token && anchor) {
       placement.observe(anchor, { attributeFilter: ["style"] });
-      // Adding or moving a reminder can change what the guide needs to leave clear.
+    }
+    if (token || !anchor) {
+      // Recheck space after a drop or when a reminder changes hands.
       placement.observe(board, {
         childList: true,
         subtree: true,
-        attributeFilter: ["data-guide-target"],
+        attributeFilter: ["data-guide-target", "data-dragging"],
       });
     }
     return () => {

@@ -3,6 +3,59 @@ export const GUIDE_GAP = 16;
 const MAX_WIDTH = 344;
 
 type Bounds = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+
+// Start inside the circle. If a token lands there, try the nearest clear space.
+export function placeBoardGuide(
+  board: Bounds,
+  { width, height }: Pick<DOMRect, "width" | "height">,
+  tokens: Bounds[],
+) {
+  const gap = GUIDE_GAP;
+  const x = (board.left + board.right - width) / 2;
+  const y = (board.top + board.bottom - height) / 2;
+  const center = { left: x, top: y };
+  const candidates = [center];
+  for (const token of tokens) {
+    candidates.push(
+      { left: x, top: token.top - height - gap },
+      { left: x, top: token.bottom + gap },
+      { left: token.left - width - gap, top: y },
+      { left: token.right + gap, top: y },
+    );
+  }
+  let best = center;
+  let fewestOverlaps = Infinity;
+  let shortestDistance = Infinity;
+  for (const candidate of candidates) {
+    const { left, top } = candidate;
+    if (
+      left < board.left + gap ||
+      top < board.top + gap ||
+      left + width > board.right - gap ||
+      top + height > board.bottom - gap
+    )
+      continue;
+    const overlap = tokens.filter(
+      (token) =>
+        left < token.right + gap &&
+        left + width > token.left - gap &&
+        top < token.bottom + gap &&
+        top + height > token.top - gap,
+    ).length;
+    const distance = Math.hypot(left - x, top - y);
+    if (
+      overlap < fewestOverlaps ||
+      (overlap === fewestOverlaps && distance < shortestDistance)
+    ) {
+      best = candidate;
+      fewestOverlaps = overlap;
+      shortestDistance = distance;
+      if (best === center && !overlap) break;
+    }
+  }
+  return best;
+}
+
 type GuideLayout = {
   anchor: Bounds;
   token?: Bounds;
