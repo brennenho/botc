@@ -49,67 +49,11 @@ Character reference sheets are also available without creating a game.
 
 ![Trouble Brewing character reference sheet](docs/screenshots/reference.jpeg)
 
-## Local Setup
-
-### Requirements
-
-- Node.js 22.22.2 or newer
-- pnpm 9
-- Docker
-
-### Run locally
-
-1. Install the dependencies:
-
-   ```sh
-   pnpm install
-   ```
-
-2. Copy `.env.example` to `.env`.
-3. Start Supabase and apply the migrations and preview seed:
-
-   ```sh
-   pnpm supabase:start
-   pnpm supabase:reset
-   pnpm supabase:status
-   ```
-
-4. Copy the local API URL, publishable key, and secret key reported by
-   `supabase:status` into the matching variables in `.env`.
-5. Start the application:
-
-   ```sh
-   pnpm dev
-   ```
-
-Open [http://localhost:3000](http://localhost:3000).
-See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for environment
-variables, database migrations, observability, asset syncing, and deployment checks.
-
-## Verification
-
-```sh
-pnpm check
-pnpm test
-pnpm test:coverage
-pnpm build
-```
-
-Multiplayer browser tests additionally require the local Supabase stack:
-
-```sh
-pnpm supabase:start
-pnpm supabase:reset
-pnpm test:db
-pnpm test:integration
-```
-
-Additional database and dependency checks are documented in the
-[development guide](docs/DEVELOPMENT.md#verification).
-
 ## Contributing
 
-To help with code or documentation, see the [contributor guide](CONTRIBUTING.md).
+See the [contributing guide](CONTRIBUTING.md) for issues and pull requests,
+or the [development guide](docs/DEVELOPMENT.md#local-setup) for local setup
+and testing.
 
 ## License
 

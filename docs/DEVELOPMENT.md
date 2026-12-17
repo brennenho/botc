@@ -1,66 +1,48 @@
 # Development and Infrastructure
 
-This guide covers the local services, environment variables, database workflow,
-observability configuration, and verification commands used by the project. For
-an overview of the game and application, start with the project
-[`README`](../README.md).
+## Local Setup
 
-## Prerequisites
+You'll need Node.js 22.22.2 or later, pnpm 9, and Docker. The project includes
+the Supabase CLI.
 
-- Node.js 22.22.2 or newer
-- pnpm 9
-- Docker
-
-The Supabase CLI is installed as a development dependency and is available
-through the `pnpm supabase:*` scripts.
-
-## First-Time Setup
-
-Install the project dependencies and create a local environment file:
+Start Docker, then run these commands in a fresh clone.
 
 ```sh
 pnpm install
 cp .env.example .env
-```
-
-Start the local Supabase stack, apply all migrations, and load the preview seed:
-
-```sh
 pnpm supabase:start
-pnpm supabase:reset
-pnpm supabase:status
+pnpm supabase:status -o env
 ```
 
-Copy the values reported by `supabase:status` into `.env`:
+Copy the three local Supabase values from the last command into `.env`.
+Keep the secret key server-side.
 
-| Supabase value  | Environment variable                   |
-| --------------- | -------------------------------------- |
-| API URL         | `NEXT_PUBLIC_SUPABASE_URL`             |
-| Publishable key | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
-| Secret key      | `SUPABASE_SECRET_KEY`                  |
+| In `.env`                              | From Supabase     |
+| -------------------------------------- | ----------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | `API_URL`         |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY` |
+| `SUPABASE_SECRET_KEY`                  | `SECRET_KEY`      |
 
-The secret key is server-only. Never expose it through a variable beginning
-with `NEXT_PUBLIC_`. Existing deployments can temporarily use the legacy
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` aliases while
-they migrate to the current names.
+In the same file, set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN="local"`. The app
+requires a nonempty value even though analytics are off in development.
+Set `NEXT_PUBLIC_DISABLE_OBSERVABILITY="true"` to keep them off when testing
+a production build locally.
 
-Observability is disabled during development by default. When working without a
-PostHog project, use a non-empty local placeholder for
-`NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`; no development events will be sent.
+Run `pnpm dev` and open [localhost:3000](http://localhost:3000).
 
-Start Next.js after the environment is configured:
-
-```sh
-pnpm dev
-```
-
-The application is available at [http://localhost:3000](http://localhost:3000).
+To rebuild the database from migrations and the preview seed, run
+`pnpm supabase:reset`. **This deletes existing local games.**
 
 ## Supabase
 
 Supabase is the application's persistence and realtime layer. Database changes
 in `supabase/migrations` are the single source of truth for local, preview, and
 production environments.
+
+Existing deployments can use `NEXT_PUBLIC_SUPABASE_ANON_KEY` and
+`SUPABASE_SERVICE_ROLE_KEY` while migrating to
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, respectively.
+Never give the secret key a `NEXT_PUBLIC_` prefix.
 
 Create a migration for every schema change:
 
