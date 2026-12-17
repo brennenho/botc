@@ -28,6 +28,25 @@ describe("storyteller guide placement", () => {
     expect(card.top).toBeGreaterThan(token.bottom);
   });
 
+  it("leaves room to drag a reminder but prioritizes the player on short boards", () => {
+    const token = { left: 584, right: 696, top: 64, bottom: 176 };
+    const reminder = { left: 604, right: 676, top: 187, bottom: 259 };
+    const options = {
+      anchor: { left: 710, right: 1070, top: 12, bottom: 396 },
+      token,
+      reminders: [reminder],
+      rightEdge: 1244,
+      topEdge: 0,
+      measureHeight: () => 220,
+    };
+    const tall = placeGuide({ ...options, bottomEdge: 800 });
+    expect(tall.top).toBeGreaterThan(reminder.bottom);
+
+    const short = placeGuide({ ...options, bottomEdge: 450 });
+    expect(short.top).toBeGreaterThan(token.bottom);
+    expect(short.top + options.measureHeight()).toBeLessThan(450);
+  });
+
   it("uses the space below a right-hand seat when the full card would cover it", () => {
     const token = { left: 390, right: 434, top: 124, bottom: 168 };
     const card = placeGuide({

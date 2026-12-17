@@ -37,6 +37,12 @@ export function useGuidePlacement(
       const layout = placeGuide({
         anchor: anchor.getBoundingClientRect(),
         token: token?.getBoundingClientRect(),
+        reminders: token
+          ? Array.from(
+              board.querySelectorAll('[data-guide-target="reminder"]'),
+              (reminder) => reminder.getBoundingClientRect(),
+            )
+          : [],
         toolbar: toolbar?.getBoundingClientRect(),
         rightEdge: dock?.getBoundingClientRect().left ?? window.innerWidth,
         topEdge: top,
@@ -65,7 +71,15 @@ export function useGuidePlacement(
     }
     // Dragging a seat moves its menu without resizing it.
     const placement = new MutationObserver(schedulePosition);
-    if (token) placement.observe(anchor, { attributeFilter: ["style"] });
+    if (token) {
+      placement.observe(anchor, { attributeFilter: ["style"] });
+      // Adding or moving a reminder can change what the guide needs to leave clear.
+      placement.observe(board, {
+        childList: true,
+        subtree: true,
+        attributeFilter: ["data-guide-target"],
+      });
+    }
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();

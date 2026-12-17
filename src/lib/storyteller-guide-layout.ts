@@ -6,6 +6,7 @@ type Bounds = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
 type GuideLayout = {
   anchor: Bounds;
   token?: Bounds;
+  reminders?: Bounds[];
   toolbar?: Bounds;
   rightEdge: number;
   topEdge: number;
@@ -16,6 +17,7 @@ type GuideLayout = {
 export function placeGuide({
   anchor,
   token,
+  reminders = [],
   toolbar,
   rightEdge,
   topEdge,
@@ -47,20 +49,30 @@ export function placeGuide({
     pointerY: center - y,
   });
 
-  if (
-    !token ||
-    left >= token.right + gap ||
-    left + width <= token.left - gap ||
-    top >= token.bottom + gap ||
-    top + height <= token.top - gap
-  ) {
-    return position(left, top);
+  if (!token) return position(left, top);
+
+  function besideMenu(items: Bounds[]) {
+    const targets = items.filter(
+      (item) => left < item.right + gap && left + width > item.left - gap,
+    );
+    if (
+      targets.every(
+        (item) => top >= item.bottom + gap || top + height <= item.top - gap,
+      )
+    )
+      return position(left, top);
+
+    const below = Math.max(...targets.map((item) => item.bottom)) + gap;
+    if (below + height <= bottomEdge - gap) return position(left, below);
+    const above = Math.min(...targets.map((item) => item.top)) - gap - height;
+    if (above >= minTop) return position(left, above);
   }
 
-  const below = token.bottom + gap;
-  if (below + height <= bottomEdge - gap) return position(left, below);
-  const above = token.top - gap - height;
-  if (above >= minTop) return position(left, above);
+  // Keep reminders reachable if possible. The player token takes priority.
+  const placement = reminders.length
+    ? (besideMenu([token, ...reminders]) ?? besideMenu([token]))
+    : besideMenu([token]);
+  if (placement) return placement;
 
   const space = side === "left" ? token.left : rightEdge - token.right;
   const narrowWidth = Math.min(width, space - 2 * gap);

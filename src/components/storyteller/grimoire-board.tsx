@@ -479,6 +479,14 @@ export function GrimoireBoard({
             return (
               <div
                 key={reminder.id}
+                data-guide-target={
+                  guidingPlayer &&
+                  !compact &&
+                  seat === selectedSeat &&
+                  readReminderPlacement(reminder).mode === "anchored"
+                    ? "reminder"
+                    : undefined
+                }
                 className={`canvas-reminder-position ${
                   isDragging ? "is-dragging" : ""
                 } ${
