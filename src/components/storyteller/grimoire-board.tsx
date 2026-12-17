@@ -39,6 +39,7 @@ import {
 } from "@/lib/reminder-layout";
 import type { ReminderDefinition } from "@/lib/reminders";
 import { getPlayerMenuPlacement } from "@/lib/player-menu-layout";
+import type { GuideStep } from "@/hooks/use-grimoire-view";
 import { useTownCircleLayout } from "@/hooks/use-town-circle-layout";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +50,7 @@ export function GrimoireBoard({
   seats,
   gameTokens,
   redacted,
-  guidingPlayer,
+  guideStep,
   selectedSeatId,
   selectedReminderId,
   placingReminder,
@@ -75,7 +76,7 @@ export function GrimoireBoard({
   seats: Seat[];
   gameTokens: GameToken[];
   redacted: boolean;
-  guidingPlayer: boolean;
+  guideStep?: GuideStep;
   selectedSeatId: string | null;
   selectedReminderId: string | null;
   placingReminder: boolean;
@@ -102,6 +103,7 @@ export function GrimoireBoard({
   ) => void;
 }) {
   const dndContextId = useId();
+  const guidingPlayer = guideStep === "token";
   const boardRef = useRef<HTMLDivElement>(null);
   const { boardSize, compact, layout } = useTownCircleLayout(
     boardRef,
@@ -376,7 +378,11 @@ export function GrimoireBoard({
       (verticalClearance / boardSize.height) * 100,
     );
 
-    if (kind === "player") onMovePlayer(tokenId, position);
+    if (kind === "player") {
+      onMovePlayer(tokenId, position);
+      if (guidingPlayer && selectedSeat && selectedSeat.id !== tokenId)
+        onSelectSeat(tokenId);
+    }
     if (kind === "reminder") {
       const snapTarget = getSnapTarget(position, tokenId);
       if (snapTarget) {
@@ -395,7 +401,7 @@ export function GrimoireBoard({
     const id = String(event.active.id);
     setActiveId(id);
     setDragDelta({ x: 0, y: 0 });
-    if (id.startsWith("player:")) onClearSelection();
+    if (!guideStep && id.startsWith("player:")) onClearSelection();
   }
 
   function handleDragMove(event: DragMoveEvent) {
@@ -420,6 +426,7 @@ export function GrimoireBoard({
         <div
           ref={boardRef}
           className={cn("grimoire-board", compact && "is-compact-layout")}
+          data-dragging={activeId ? "" : undefined}
           data-layout-density={compact ? layout.density : undefined}
           onClick={(event) => {
             if (event.target === event.currentTarget) onClearSelection();
@@ -479,6 +486,14 @@ export function GrimoireBoard({
             return (
               <div
                 key={reminder.id}
+                data-guide-target={
+                  guidingPlayer &&
+                  !compact &&
+                  seat === selectedSeat &&
+                  readReminderPlacement(reminder).mode === "anchored"
+                    ? "reminder"
+                    : undefined
+                }
                 className={`canvas-reminder-position ${
                   isDragging ? "is-dragging" : ""
                 } ${

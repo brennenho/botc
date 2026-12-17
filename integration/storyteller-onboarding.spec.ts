@@ -38,11 +38,15 @@ test("@smoke @ipad the first guide runs on the live board without changing the g
   await expect(guide.locator("#guide-description")).toHaveText(
     "Use Assign to manually assign specific characters or Distribute Roles to deal at random.",
   );
-  await expect(guide.locator("#guide-progress")).toHaveText("Step 1 of 4");
+  const compact = await page
+    .locator(".grimoire-board.is-compact-layout")
+    .isVisible();
+  const steps = compact ? 4 : 5;
+  await expect(guide.locator("#guide-progress")).toHaveText(
+    `Step 1 of ${steps}`,
+  );
   const next = guide.getByRole("button", { name: "Next" });
-  await next.click();
-  await next.click();
-  await next.click();
+  for (let step = 1; step < steps; step++) await next.click();
   await guide.getByRole("button", { name: "Finish guide" }).click();
   await expect(
     page.getByRole("button", { name: "Storyteller guide" }),

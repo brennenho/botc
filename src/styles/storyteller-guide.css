@@ -61,7 +61,9 @@ body:has(.storyteller-guide[open]) .side-sheet[data-starting-style] {
   transform: none;
 }
 
-body:has([data-keyboard-shortcuts-modal]) .storyteller-guide {
+body:has([data-keyboard-shortcuts-modal]) .storyteller-guide,
+.storyteller-shell[data-guide-step]:has(.grimoire-board[data-dragging])
+  :is(.storyteller-guide, .player-context-menu) {
   visibility: hidden;
 }
 
@@ -75,6 +77,9 @@ body:not(:has([data-keyboard-shortcuts-modal])) {
       .player-reminder-empty ~ .player-menu-all-reminders,
       [data-guide-target="token"]
     ),
+  [data-guide-step="arrange"]
+    .grimoire-board:not([data-dragging])
+    :is(.player-token, .reminder-token-trigger),
   &:has([data-guide-step="info"]) [data-guide-target="info"],
   &:has([data-guide-step="history"]) [data-tab="night"],
   &:has([data-guide-step="start"]) [data-guide-target="start"],
@@ -101,7 +106,9 @@ body:not(:has([data-keyboard-shortcuts-modal])) {
         background: url("/assets/guide-orbit.svg") center / 100% 100% no-repeat;
       }
 
-      &:is(.player-token, .night-order-index):not(:focus-visible)::after {
+      &:is(.player-token, .reminder-token-trigger, .night-order-index):not(
+          :focus-visible
+        )::after {
         inset: -6px;
         background-image: url("/assets/guide-orbit.svg#round");
       }

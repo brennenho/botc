@@ -95,12 +95,172 @@ test("@smoke the guide leaves the active controls clear when the board resizes",
   await guide.getByRole("button", { name: "Back" }).click();
   await expect(guide).toHaveAccessibleName("Assign characters");
   await next.click();
+  if (!(await page.locator(".grimoire-board.is-compact-layout").isVisible())) {
+    await next.click();
+    await expect(guide).toHaveAccessibleName("Arrange the town");
+  }
   await next.click();
   await expect(guide).toHaveAccessibleName("Share information in person");
   await expectNoOverlap(guide, sheet);
   await next.click();
   await expect(guide).toHaveAccessibleName("Run the first night");
   await expectNoOverlap(guide, sheet);
+});
+
+test("@smoke Arrange the town is a separate step only when tokens can move", async ({
+  createActor,
+}) => {
+  const desktop = { width: 1280, height: 800 };
+  const { page, guide, button } = await openGuide(
+    await createActor({ viewport: desktop }),
+  );
+  const next = guide.getByRole("button", { name: "Next" });
+  const back = guide.getByRole("button", { name: "Back" });
+  const progress = guide.locator("#guide-progress");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await next.click();
+  await expect(guide).toHaveAccessibleName("Track a player");
+  await expect(progress).toHaveText("Step 2 of 5");
+  await expect(guide).not.toHaveAccessibleDescription(/drag/i);
+  await button("All Script Reminders").click();
+  await button("Add Poisoned reminder to Player 1").click();
+  const reminder = button("Poisoned reminder on Player 1");
+  await expectNoOverlap(guide, reminder);
+  await next.click();
+  await expect(guide).toHaveAccessibleName("Arrange the town");
+  await expect(progress).toHaveText("Step 3 of 5");
+  await expect(guide).toHaveAccessibleDescription(
+    /Drag player tokens .*seating order\. Drop a reminder on another player/,
+  );
+  await expect(page.locator(".player-context-menu")).toBeHidden();
+  const players = page.locator(".grimoire-board .player-token");
+  await expect(players).toHaveCount(5);
+  const tokens = [...(await players.all()), reminder];
+  for (const token of tokens) {
+    await expect(token).toHaveCSS(
+      "background-image",
+      /guide-orbit\.svg#round/,
+      ring,
+    );
+    await expect(token).toHaveCSS("pointer-events", "none", ring);
+  }
+  await reminder.click({ trial: true });
+  await back.click();
+  await expect(guide).toHaveAccessibleName("Track a player");
+  await expectNoOrbit(players.nth(1));
+  await expectNoOrbit(reminder);
+  await next.click();
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(progress).toHaveText("Step 2 of 4");
+  await expect(
+    page.getByRole("dialog", { name: "Player 1 controls" }),
+  ).toBeVisible();
+  await expect(guide).not.toHaveAccessibleDescription(/drag/i);
+  await next.click();
+  await expect(guide).toHaveAccessibleName("Share information in person");
+  await back.click();
+  await expect(guide).toHaveAccessibleName("Track a player");
+  await page.setViewportSize(desktop);
+  await expect(progress).toHaveText("Step 2 of 5");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await next.click();
+  await expect(guide).toHaveAccessibleName("Arrange the town");
+  for (const token of tokens) {
+    await expectNoOrbit(token);
+    await expect(token).toHaveCSS("outline-style", "solid");
+  }
+});
+
+test("pinning a sheet keeps the arrangement step in the guide", async ({
+  createActor,
+}) => {
+  const { page, guide, button } = await openGuide(
+    await createActor({ viewport: { width: 1024, height: 768 } }),
+  );
+  const next = guide.getByRole("button", { name: "Next" });
+  await button("Pin Sheet").click();
+  await expect(page.locator(".grimoire-board")).toHaveClass(
+    /is-compact-layout/,
+  );
+  await expect(guide).toContainText("1 of 5");
+  await next.click();
+  await next.click();
+  await expect(guide).toHaveAccessibleName("Arrange the town");
+  await expect(page.locator(".grimoire-board")).not.toHaveClass(
+    /is-compact-layout/,
+  );
+  await next.click();
+  await expect(guide).toContainText("4 of 5");
+  await guide.getByRole("button", { name: "Back" }).click();
+  await expect(guide).toHaveAccessibleName("Arrange the town");
+});
+
+test("dragging and canceling a drag keep the guide on the current step", async ({
+  createActor,
+}) => {
+  const { page, guide, button } = await openGuide(
+    await createActor({ viewport: { width: 1280, height: 800 } }),
+  );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const next = guide.getByRole("button", { name: "Next" });
+  const token = button(
+    "Player 1, Character not assigned. Open player controls",
+  );
+  const menu = page.getByRole("dialog", { name: "Player 1 controls" });
+  async function dragTo(item: Locator, x: number, y: number) {
+    await item.hover();
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 12 });
+    await expect(guide).toBeHidden();
+    await expect(menu).toBeHidden();
+  }
+
+  await next.click();
+  const original = await token.boundingBox();
+  await dragTo(token, 400, 300);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(guide).toHaveAccessibleName("Track a player");
+  await expect(menu).toBeVisible();
+  await expect.poll(() => token.boundingBox()).toEqual(original);
+
+  // The guide used to jump to this corner and cover the dropped player.
+  await dragTo(token, 160, 655);
+  await page.mouse.up();
+  await expect(guide).toHaveAccessibleName("Track a player");
+  await expect(menu).toBeVisible();
+  await expectNoOverlap(guide, token);
+  await expectNoOverlap(guide, menu);
+  await expect
+    .poll(async () => (await token.boundingBox())!.y)
+    .toBeGreaterThan(550);
+  await button("All Script Reminders").click();
+  await button("Add Poisoned reminder to Player 1").click();
+  await next.click();
+
+  const reminder = button("Poisoned reminder on Player 1");
+  const second = button(
+    "Player 2, Character not assigned. Open player controls",
+  );
+  const destination = (await second.boundingBox())!;
+  await dragTo(
+    reminder,
+    destination.x + destination.width / 2,
+    destination.y + destination.height / 2,
+  );
+  await expectNoOrbit(second);
+  await page.mouse.up();
+  await expect(button("Poisoned reminder on Player 2")).toBeVisible();
+  await expect(guide).toHaveAccessibleName("Arrange the town");
+  await expectOrbit(second);
+
+  const card = (await guide.boundingBox())!;
+  await dragTo(token, card.x + card.width / 2, card.y + card.height / 2);
+  await page.mouse.up();
+  await expect(guide).toHaveAccessibleName("Arrange the town");
+  await expectNoOverlap(guide, token);
+  await token.click({ trial: true });
 });
 
 test("closing the guide returns focus to its icon beside keyboard shortcuts", async ({

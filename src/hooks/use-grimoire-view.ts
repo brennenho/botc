@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { GamePanelView } from "@/components/storyteller/game-panel";
 import type { GrimoirePanel } from "@/components/storyteller/grimoire-side-sheet";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
 import { getAdjacentSeatId } from "@/lib/keyboard-shortcuts";
 import type { ReminderDefinition } from "@/lib/reminders";
+import { shouldUseCompactTownLayout } from "@/lib/town-circle-layout";
 import {
   dismissStorytellerGuide,
   takeStorytellerGuideOffer,
 } from "@/lib/storyteller-guide";
 
-export const guideSteps = ["players", "token", "info", "game"] as const;
+const guideSteps = ["players", "token", "arrange", "info", "game"] as const;
 export type GuideStep = (typeof guideSteps)[number];
 
 type Guide = {
@@ -43,9 +44,34 @@ export function useGrimoireView(
 ) {
   const [view, setView] = useState(board);
   const [guide, setGuide] = useState<Guide | null>(null);
+  const [compact, setCompact] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { openPanel, selectedSeatId, selectedReminderId, pendingReminder } =
     view;
+  const guiding = !!guide;
+  const canArrange = !compact && seats.length > 0;
+  const guideStep =
+    guide?.step === "arrange" && !canArrange ? "token" : guide?.step;
+
+  useLayoutEffect(() => {
+    if (!guiding) return;
+    const shell = triggerRef.current?.closest(".storyteller-shell");
+    const workspace = shell?.querySelector(".grimoire-workspace");
+    if (!shell || !workspace) return;
+    // The arrangement step closes pinned sheets, restoring the full board width.
+    const measure = () =>
+      setCompact(
+        shouldUseCompactTownLayout({
+          width: shell.clientWidth,
+          height: workspace.clientHeight,
+        }),
+      );
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(shell);
+    observer.observe(workspace);
+    return () => observer.disconnect();
+  }, [guiding]);
 
   function startGuide(previous: GrimoireView) {
     setGuide({ step: "players", previous, referenceOpen: false });
@@ -58,14 +84,15 @@ export function useGrimoireView(
 
   function showStep(step: GuideStep, seatId?: string) {
     setGuide({ step, previous: guide?.previous ?? view, referenceOpen: false });
-    setView(
-      step === "token"
-        ? {
-            ...board,
-            selectedSeatId: seatId ?? getAdjacentSeatId(seats, null, 1),
-          }
-        : { ...board, openPanel: step },
-    );
+    if (step === "token" || step === "arrange") {
+      setView({
+        ...board,
+        selectedSeatId:
+          seatId ?? selectedSeatId ?? getAdjacentSeatId(seats, null, 1),
+      });
+    } else {
+      setView({ ...board, openPanel: step });
+    }
   }
 
   function dismissGuide() {
@@ -169,8 +196,10 @@ export function useGrimoireView(
   return {
     ...view,
     openPanel: guide?.referenceOpen ? ("script" as const) : openPanel,
-    selectedSeatId: guide?.referenceOpen ? null : selectedSeatId,
-    guideStep: guide?.step,
+    selectedSeatId:
+      guide?.referenceOpen || guideStep === "arrange" ? null : selectedSeatId,
+    guideStep,
+    guideSteps: guideSteps.filter((step) => step !== "arrange" || canArrange),
     showStep,
     dismissGuide,
     guideButton: {
