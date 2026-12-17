@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Orbit, Plus, Shuffle, X } from "lucide-react";
+import { useState } from "react";
 
 import { RemovePlayerButton } from "@/components/storyteller/remove-player-button";
 import { RoleDistributionDialog } from "@/components/storyteller/role-distribution-dialog";
@@ -11,7 +11,13 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
-import { getSetupAssessment, isTravellerRole, roleById } from "@/lib/game-data";
+import {
+  getSetupAssessment,
+  isTravellerRole,
+  roleById,
+  teamLabel,
+  type TeamCounts,
+} from "@/lib/game-data";
 import type { GameScript, GameToken, Seat } from "@/lib/game-data/types";
 import { isSetupRoleToken } from "@/lib/setup-effects";
 import { cn } from "@/lib/utils";
@@ -70,23 +76,6 @@ export function RosterPanel({
     shortcutsEnabled,
   );
 
-  const defaultSetup = assessment.expected
-    ? (["townsfolk", "outsider", "minion", "demon"] as const)
-        .filter((team) => assessment.expected?.[team])
-        .map((team) => {
-          const count = assessment.expected?.[team] ?? 0;
-          const label =
-            team === "townsfolk"
-              ? "Townsfolk"
-              : `${team[0]?.toUpperCase()}${team.slice(1)}${count === 1 ? "" : "s"}`;
-          return {
-            team,
-            assigned: assessment.actual[team],
-            expected: count,
-            label,
-          };
-        })
-    : null;
   const setupIssue =
     assessment.assignedCount === residentCount && !assessment.legal
       ? assessment.warnings[0]
@@ -94,25 +83,12 @@ export function RosterPanel({
 
   return (
     <>
-      <div className="roster-summary">
-        {defaultSetup && (
-          <div className="roster-team-counts">
-            {defaultSetup.map(({ team, assigned, expected, label }) => (
-              <span
-                key={team}
-                className={cn("roster-team-count", `team-${team}`)}
-              >
-                <strong>
-                  <span>{assigned}</span>
-                  <span>/ {expected}</span>
-                </strong>
-                {label}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
+      {assessment.expected && (
+        <RosterTeamCounts
+          actual={assessment.actual}
+          expected={assessment.expected}
+        />
+      )}
       {setupIssue && <p className="roster-setup-issue">{setupIssue}</p>}
 
       <div className="roster-list">
@@ -160,12 +136,18 @@ export function RosterPanel({
                     type="button"
                     className={cn("roster-role", !role && "is-empty")}
                     aria-label={roleAction}
+                    aria-haspopup="dialog"
                     onClick={() => onChooseRole(seat.id)}
                   >
                     {role ? (
                       <TokenIcon role={role} />
                     ) : (
-                      <Plus className="size-4" />
+                      <span
+                        className="token-icon token-icon-sm"
+                        aria-hidden="true"
+                      >
+                        <Plus />
+                      </span>
                     )}
                     <span>{role?.name ?? "Assign"}</span>
                   </button>
@@ -197,9 +179,8 @@ export function RosterPanel({
       <footer className="sheet-footer roster-sheet-footer">
         <Tooltip content="Distribute Roles" shortcuts={["D"]} shortcutSize="sm">
           <Button
-            size="sm"
-            variant="secondary"
             aria-keyshortcuts="D"
+            aria-haspopup="dialog"
             onClick={() => setDistributionOpen(true)}
           >
             <Shuffle className="size-4" />
@@ -208,7 +189,6 @@ export function RosterPanel({
         </Tooltip>
         <Tooltip content="Add Player" shortcuts={["A"]} shortcutSize="sm">
           <Button
-            size="sm"
             variant="secondary"
             aria-keyshortcuts="A"
             onClick={onAddPlayer}
@@ -217,13 +197,13 @@ export function RosterPanel({
             Add Player
           </Button>
         </Tooltip>
-        <Button size="sm" variant="secondary" onClick={onArrangeCircle}>
-          <Orbit className="size-4" />
+        <Button size="sm" variant="quiet" onClick={onArrangeCircle}>
+          <Orbit aria-hidden="true" className="size-4" />
           Reset Token Positions
         </Button>
         <Button
           size="sm"
-          variant="secondary"
+          variant="quiet"
           className="roster-clear-assignments"
           disabled={
             !seats.some((seat) => seat.roleId) &&
@@ -231,7 +211,7 @@ export function RosterPanel({
           }
           onClick={onClearAssignments}
         >
-          <X className="size-4" />
+          <X aria-hidden="true" className="size-4" />
           Clear All
         </Button>
       </footer>
@@ -246,5 +226,38 @@ export function RosterPanel({
         />
       )}
     </>
+  );
+}
+
+function RosterTeamCounts({
+  actual,
+  expected,
+}: {
+  actual: TeamCounts;
+  expected: TeamCounts;
+}) {
+  const teams = ["townsfolk", "outsider", "minion", "demon"] as const;
+  return (
+    <dl className="roster-team-counts" aria-label="Characters assigned by team">
+      {teams.map((team) => {
+        const count = expected[team];
+        if (!count) return null;
+        const plural = team !== "townsfolk" && count !== 1;
+        return (
+          <div key={team} className={`team-${team}`}>
+            <dt>
+              {teamLabel(team)}
+              {plural && "s"}
+            </dt>
+            <dd>
+              <strong>{actual[team]}</strong>
+              <span aria-hidden="true">/</span>
+              <span className="sr-only"> of </span>
+              {count}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }

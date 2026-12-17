@@ -24,6 +24,7 @@ import type {
 import type { NightOrderState } from "@/lib/night-order-state";
 import type { ReminderDefinition } from "@/lib/reminders";
 import type { NightRevealAction, PlayerReveal } from "@/lib/player-reveal";
+import { cn } from "@/lib/utils";
 
 const panelTitles = {
   players: "Players",
@@ -109,7 +110,10 @@ export function GrimoireSideSheet({
       modal={false}
       backdrop={false}
       disablePointerDismissal
-      className={pinned ? "is-pinned" : undefined}
+      className={cn(
+        pinned && "is-pinned",
+        panel === "players" && "roster-sheet",
+      )}
       headerActions={
         <IconButton
           label={pinned ? "Unpin Sheet" : "Pin Sheet"}
