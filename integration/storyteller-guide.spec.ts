@@ -117,6 +117,7 @@ test("@smoke Arrange the town is a separate step only when tokens can move", asy
   const next = guide.getByRole("button", { name: "Next" });
   const back = guide.getByRole("button", { name: "Back" });
   const progress = guide.locator("#guide-progress");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await next.click();
   await expect(guide).toHaveAccessibleName("Track a player");
   await expect(progress).toHaveText("Step 2 of 5");
@@ -132,9 +133,22 @@ test("@smoke Arrange the town is a separate step only when tokens can move", asy
     /Drag player tokens .*seating order\. Drop a reminder on another player/,
   );
   await expect(page.locator(".player-context-menu")).toBeHidden();
+  const players = page.locator(".grimoire-board .player-token");
+  await expect(players).toHaveCount(5);
+  const tokens = [...(await players.all()), reminder];
+  for (const token of tokens) {
+    await expect(token).toHaveCSS(
+      "background-image",
+      /guide-orbit\.svg#round/,
+      ring,
+    );
+    await expect(token).toHaveCSS("pointer-events", "none", ring);
+  }
   await reminder.click({ trial: true });
   await back.click();
   await expect(guide).toHaveAccessibleName("Track a player");
+  await expectNoOrbit(players.nth(1));
+  await expectNoOrbit(reminder);
   await next.click();
 
   await page.setViewportSize({ width: 844, height: 390 });
@@ -149,8 +163,13 @@ test("@smoke Arrange the town is a separate step only when tokens can move", asy
   await expect(guide).toHaveAccessibleName("Track a player");
   await page.setViewportSize(desktop);
   await expect(progress).toHaveText("Step 2 of 5");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await next.click();
   await expect(guide).toHaveAccessibleName("Arrange the town");
+  for (const token of tokens) {
+    await expectNoOrbit(token);
+    await expect(token).toHaveCSS("outline-style", "solid");
+  }
 });
 
 test("pinning a sheet keeps the arrangement step in the guide", async ({
@@ -183,6 +202,7 @@ test("dragging and canceling a drag keep the guide on the current step", async (
   const { page, guide, button } = await openGuide(
     await createActor({ viewport: { width: 1280, height: 800 } }),
   );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   const next = guide.getByRole("button", { name: "Next" });
   const token = button(
     "Player 1, Character not assigned. Open player controls",
@@ -229,9 +249,11 @@ test("dragging and canceling a drag keep the guide on the current step", async (
     destination.x + destination.width / 2,
     destination.y + destination.height / 2,
   );
+  await expectNoOrbit(second);
   await page.mouse.up();
   await expect(button("Poisoned reminder on Player 2")).toBeVisible();
   await expect(guide).toHaveAccessibleName("Arrange the town");
+  await expectOrbit(second);
 
   const card = (await guide.boundingBox())!;
   await dragTo(token, card.x + card.width / 2, card.y + card.height / 2);
