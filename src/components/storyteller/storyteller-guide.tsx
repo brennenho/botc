@@ -24,6 +24,38 @@ export function getGuideTarget(
   return "game";
 }
 
+function useGuideScroll(
+  target: GuideTarget,
+  panelOpen: boolean,
+  seatId: string | null,
+) {
+  useLayoutEffect(() => {
+    const root = document.querySelector(
+      target === "token" ? ".player-context-menu" : ".side-sheet",
+    );
+    if (!root) return;
+
+    const reveal = () =>
+      root
+        .querySelector(`[data-guide-target="${target}"]`)
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const resize = new ResizeObserver(reveal);
+    resize.observe(root);
+
+    // A new assignment or checklist tick can move the highlight inside the same sheet.
+    const changes = new MutationObserver(reveal);
+    changes.observe(root, {
+      subtree: true,
+      attributeFilter: ["data-guide-target"],
+    });
+
+    return () => {
+      resize.disconnect();
+      changes.disconnect();
+    };
+  }, [target, panelOpen, seatId]);
+}
+
 function playerHint(hasSeats: boolean, player?: Seat) {
   if (!hasSeats)
     return (
@@ -198,6 +230,7 @@ export function StorytellerGuide({
   const previous = guideSteps[index - 1];
   const next = guideSteps[index + 1];
   const headingRef = useRef<HTMLHeadingElement>(null);
+  useGuideScroll(target, panelOpen, selectedSeatId);
   const cardRef = useGuidePlacement(step, selectedSeatId, panelOpen, pinned);
 
   useEffect(() => {

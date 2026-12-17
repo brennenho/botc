@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="round" width="100%" height="100%" fill="none" stroke="#38323f" stroke-linecap="round">
+  <style>
+    rect {
+      x: 1.5px;
+      y: 1.5px;
+      rx: 9px;
+      width: calc(100% - 3px);
+      height: calc(100% - 3px);
+    }
+    :target rect { rx: 50%; }
+
+    /* Each dash ends at the same point on the perimeter, tapering the trail. */
+    .trail rect {
+      --cycle: 3.8s;
+      stroke-dasharray: var(--length) calc(100 - var(--length));
+      animation: orbit var(--cycle) linear infinite;
+      animation-delay: calc(var(--cycle) * (var(--length) / 100 - .32));
+    }
+    @keyframes orbit {
+      to { stroke-dashoffset: -100; }
+    }
+  </style>
+  <rect pathLength="100" opacity=".20"/>
+  <g class="trail">
+    <rect pathLength="100" style="--length:24" stroke-width="1.3" opacity=".10"/>
+    <rect pathLength="100" style="--length:22" stroke-width="1.4" opacity=".12"/>
+    <rect pathLength="100" style="--length:20" stroke-width="1.5" opacity=".14"/>
+    <rect pathLength="100" style="--length:18" stroke-width="1.6" opacity=".16"/>
+    <rect pathLength="100" style="--length:16" stroke-width="1.7" opacity=".19"/>
+    <rect pathLength="100" style="--length:14" stroke-width="1.8" opacity=".21"/>
+    <rect pathLength="100" style="--length:12" stroke-width="1.9" opacity=".23"/>
+    <rect pathLength="100" style="--length:10" stroke-width="2.0" opacity=".25"/>
+    <rect pathLength="100" style="--length:8" stroke-width="2.1" opacity=".27"/>
+    <rect pathLength="100" style="--length:6" stroke-width="2.2" opacity=".29"/>
+    <rect pathLength="100" style="--length:4" stroke-width="2.3" opacity=".31"/>
+    <rect pathLength="100" style="--length:2" stroke-width="2.4" opacity=".33"/>
+  </g>
+</svg>

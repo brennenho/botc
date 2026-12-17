@@ -282,7 +282,12 @@ export function PlayerContextMenu({
 
             <section className="player-menu-state" aria-label="Player state">
               <div className="player-menu-state-grid">
-                <MenuControl label="Status" shortcut="D" tooltipSide="left">
+                <MenuControl
+                  label="Status"
+                  shortcut="D"
+                  tooltipSide="left"
+                  guideTarget={seat.alive}
+                >
                   <SegmentedControl
                     value={seat.alive ? "alive" : "dead"}
                     label="Life Status"
@@ -308,7 +313,12 @@ export function PlayerContextMenu({
                 </MenuControl>
               </div>
               {!seat.alive && (
-                <MenuControl label="Ghost Vote" shortcut="V" tooltipSide={side}>
+                <MenuControl
+                  label="Ghost Vote"
+                  shortcut="V"
+                  tooltipSide={side}
+                  guideTarget
+                >
                   <SegmentedControl
                     value={seat.ghostVoteAvailable ? "available" : "used"}
                     label="Ghost Vote"
@@ -343,15 +353,21 @@ function MenuControl({
   label,
   shortcut,
   tooltipSide = "top",
+  guideTarget,
   children,
 }: {
   label: string;
   shortcut?: string;
   tooltipSide?: "top" | "right" | "bottom" | "left";
+  guideTarget?: boolean;
   children: ReactNode;
 }) {
   const action = (
-    <div className="player-menu-control-action" aria-keyshortcuts={shortcut}>
+    <div
+      className="player-menu-control-action"
+      aria-keyshortcuts={shortcut}
+      data-guide-target={guideTarget ? "token" : undefined}
+    >
       {children}
     </div>
   );

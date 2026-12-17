@@ -54,6 +54,7 @@ export function RosterPanel({
   onArrangeCircle: () => void;
 }) {
   const [distributionOpen, setDistributionOpen] = useState(false);
+  const unassigned = seats.find((seat) => !seat.roleId);
   const assessment = getSetupAssessment(seats, gameTokens);
   const residentCount = seats.filter(
     (seat) => !isTravellerRole(seat.roleId),
@@ -137,6 +138,9 @@ export function RosterPanel({
                     className={cn("roster-role", !role && "is-empty")}
                     aria-label={roleAction}
                     aria-haspopup="dialog"
+                    data-guide-target={
+                      seat === (unassigned ?? seats[0]) ? "players" : undefined
+                    }
                     onClick={() => onChooseRole(seat.id)}
                   >
                     {role ? (
@@ -181,6 +185,7 @@ export function RosterPanel({
           <Button
             aria-keyshortcuts="D"
             aria-haspopup="dialog"
+            data-guide-target={unassigned ? "players" : undefined}
             onClick={() => setDistributionOpen(true)}
           >
             <Shuffle className="size-4" />
@@ -191,6 +196,7 @@ export function RosterPanel({
           <Button
             variant="secondary"
             aria-keyshortcuts="A"
+            data-guide-target={seats.length ? undefined : "players"}
             onClick={onAddPlayer}
           >
             <Plus className="size-4" />

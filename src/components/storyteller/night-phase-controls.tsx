@@ -92,11 +92,12 @@ export function NightPhaseControls({
           </Button>
         )}
         {choosingStart ? (
-          <Button form={startId} type="submit">
+          <Button form={startId} type="submit" data-guide-target="start">
             Start tracking
           </Button>
         ) : (
           <Button
+            data-guide-target="game"
             onClick={(event) => {
               if (event.detail <= 1) onChangePhase(next);
             }}
