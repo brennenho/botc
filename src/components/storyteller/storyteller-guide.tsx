@@ -249,7 +249,9 @@ export function StorytellerGuide({
         event.repeat ||
         event.isComposing ||
         isEditableKeyboardShortcutTarget(event.target) ||
-        document.querySelector("[data-keyboard-shortcuts-modal]")
+        document.querySelector(
+          "[data-keyboard-shortcuts-modal], .grimoire-board[data-dragging]",
+        )
       )
         return;
       event.preventDefault();

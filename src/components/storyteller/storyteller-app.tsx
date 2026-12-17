@@ -286,7 +286,7 @@ export function StorytellerApp({
           selectedReminderId={selectedReminderId}
           placingReminder={pendingReminder !== null}
           shortcutsEnabled={!redacted && !view.guideStep}
-          guidingPlayer={guideTarget === "token"}
+          guideStep={guideTarget ? view.guideStep : undefined}
           onlineSeatIds={presence.onlineSeatIds}
           presenceAvailable={presence.status === "connected"}
           onSelectSeat={view.selectSeat}
