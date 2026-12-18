@@ -13,7 +13,7 @@ const mockEnv = vi.hoisted(() => ({
   NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: "test-token",
 }));
 
-vi.mock("posthog-js", () => ({ default: posthog }));
+vi.mock("posthog-js/dist/module.slim", () => ({ default: posthog }));
 vi.mock("@/env", () => ({ env: mockEnv }));
 
 beforeEach(() => {
@@ -34,6 +34,34 @@ afterEach(() => {
 });
 
 describe("client observability", () => {
+  it("initializes the slim SDK synchronously with the project's capture features", async () => {
+    const { initializeClientObservability } =
+      await import("@/lib/observability/client");
+    const {
+      AnalyticsExtensions,
+      ErrorTrackingExtensions,
+      FeatureFlagsExtensions,
+      SessionReplayExtensions,
+    } = await import("posthog-js/dist/extension-bundles");
+
+    initializeClientObservability();
+
+    expect(posthog.init).toHaveBeenCalledExactlyOnceWith(
+      mockEnv.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
+      expect.objectContaining({
+        __extensionClasses: {
+          ...AnalyticsExtensions,
+          ...ErrorTrackingExtensions,
+          ...FeatureFlagsExtensions,
+          ...SessionReplayExtensions,
+        },
+        capture_exceptions: true,
+        disable_session_recording: true,
+        respect_dnt: true,
+      }),
+    );
+  });
+
   it("captures player events with session replay disabled", async () => {
     const { trackEvent } = await import("@/lib/observability/client");
 

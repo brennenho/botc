@@ -1,6 +1,12 @@
 "use client";
 
-import posthog from "posthog-js";
+import {
+  AnalyticsExtensions,
+  ErrorTrackingExtensions,
+  FeatureFlagsExtensions,
+  SessionReplayExtensions,
+} from "posthog-js/dist/extension-bundles";
+import posthog from "posthog-js/dist/module.slim";
 
 import { env } from "@/env";
 import { observabilityEnabled } from "@/lib/observability/config";
@@ -19,6 +25,12 @@ export function initializeClientObservability() {
 
   try {
     posthog.init(env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN, {
+      __extensionClasses: {
+        ...AnalyticsExtensions,
+        ...ErrorTrackingExtensions,
+        ...FeatureFlagsExtensions,
+        ...SessionReplayExtensions,
+      },
       api_host: env.NEXT_PUBLIC_POSTHOG_HOST,
       ui_host: "https://us.posthog.com",
       defaults: "2026-06-25",
