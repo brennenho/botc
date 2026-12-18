@@ -1,12 +1,7 @@
 import {
-  serializeLogValue,
   stringifyLogValue,
   type LogContext,
 } from "@/lib/observability/context";
-
-export function serializeError(error: unknown) {
-  return serializeLogValue(error);
-}
 
 function propertyValue(error: unknown, property: string) {
   if (!error || (typeof error !== "object" && typeof error !== "function")) {
