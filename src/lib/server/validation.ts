@@ -56,6 +56,11 @@ export const storytellerPatchSchema = z
     gameTokens: z.array(mutableToken).max(250).optional(),
   })
   .refine(
+    ({ code: _code, expectedVersion: _version, ...patch }) =>
+      Object.values(patch).some((value) => value !== undefined),
+    "Include at least one game update.",
+  )
+  .refine(
     ({ setAlignment, phase, dayNumber, seats, gameTokens }) =>
       !setAlignment ||
       [phase, dayNumber, seats, gameTokens].every(
