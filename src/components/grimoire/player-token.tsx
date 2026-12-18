@@ -104,6 +104,7 @@ export function PlayerTokenView({
         disabled={interactionsDisabled}
         aria-label={getTokenAriaLabel({
           model,
+          visibleRole,
           publicView,
           redacted,
           presenceStatus,
@@ -197,26 +198,31 @@ function PlayerTokenFace({
 
 function getTokenAriaLabel({
   model,
+  visibleRole,
   publicView,
   redacted,
   presenceStatus,
 }: {
   model: PlayerTokenViewModel;
+  visibleRole: PlayerTokenViewModel["role"];
   publicView: boolean;
   redacted: boolean;
   presenceStatus?: PlayerPresenceStatus;
 }) {
   if (publicView) {
-    const roleStatus = model.role
-      ? `, ${model.role.name}${model.isTraveller ? ", Traveller" : ""}`
+    const roleStatus = visibleRole
+      ? `, ${visibleRole.name}${model.isTraveller ? ", Traveller" : ""}`
       : "";
     if (!model.claimedByPlayer)
       return `Seat ${model.seatIndex + 1}${roleStatus}, Open`;
-    if (!presenceStatus) return `${model.playerName}${roleStatus}`;
-    return `${model.playerName}${roleStatus}, ${presenceStatus === "online" ? "Online" : "Disconnected"}`;
+    const label = redacted
+      ? `${model.playerName}, Character Hidden`
+      : `${model.playerName}${roleStatus}`;
+    if (!presenceStatus) return label;
+    return `${label}, ${presenceStatus === "online" ? "Online" : "Disconnected"}`;
   }
 
   if (redacted) return `${model.playerName}, Character Hidden`;
 
-  return `${model.playerName}, ${model.role?.name ?? "Character not assigned"}. Open player controls`;
+  return `${model.playerName}, ${visibleRole?.name ?? "Character not assigned"}. Open player controls`;
 }
