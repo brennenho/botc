@@ -14,6 +14,7 @@ import type {
   StorytellerPatch,
   StorytellerSnapshot,
 } from "@/lib/game-data/types";
+import { reconcileDemonBluffs } from "@/lib/game-state/demon-bluffs";
 import { normalizeReminderOrders } from "@/lib/game-state/normalization";
 import { createPlayerSeatViews } from "@/lib/player-seat-view";
 import { reconcileReminderInventory } from "@/lib/reminders";
@@ -342,7 +343,7 @@ export async function getStorytellerSnapshotByCode(
   const row = await loadSnapshot(gameCode, "storyteller");
   assertCredential(row.storyteller_token_hash, credential, "Storyteller");
 
-  const gameTokens = row.game_tokens.map(toToken);
+  const gameTokens = reconcileDemonBluffs(row.game_tokens.map(toToken));
   return {
     game: {
       ...publicGame(row),

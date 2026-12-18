@@ -3,8 +3,12 @@ import type {
   GameToken,
   NightOrderEntry,
 } from "@/lib/game-data/types";
+import {
+  DEMON_BLUFF_SLOTS,
+  reconcileDemonBluffs,
+} from "@/lib/game-state/demon-bluffs";
 
-export const DEMON_BLUFF_COUNT = 3;
+export const DEMON_BLUFF_COUNT = DEMON_BLUFF_SLOTS.length;
 
 export type InformationQuestion =
   "Did You Vote Today?" | "Did You Nominate Today?";
@@ -33,8 +37,8 @@ export type NightRevealAction =
     };
 
 export function getDemonBluffCount(gameTokens: GameToken[]) {
-  return gameTokens.filter(
-    (token) => token.tokenType === "bluff" && token.roleId,
+  return reconcileDemonBluffs(
+    gameTokens.filter((token) => token.tokenType === "bluff"),
   ).length;
 }
 

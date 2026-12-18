@@ -46,7 +46,7 @@ const phaseStarted = {
 
 // The next committed move kills Alice and clears her position. Any separate
 // reads of the child tables after the game read would see that newer state.
-function mockConcurrentMove() {
+function mockConcurrentMove(gameTokens: unknown[] = [position]) {
   const send = vi.fn(async (input: string) => {
     const url = new URL(input);
     if (url.pathname.endsWith("/seats"))
@@ -67,7 +67,7 @@ function mockConcurrentMove() {
         created_at: seat.joined_at,
         updated_at: seat.joined_at,
         seats: select.includes("seats(") ? [seat] : undefined,
-        game_tokens: select.includes("game_tokens(") ? [position] : undefined,
+        game_tokens: select.includes("game_tokens(") ? gameTokens : undefined,
         game_events: select.includes("game_events(")
           ? [phaseStarted]
           : undefined,
@@ -105,6 +105,32 @@ describe("game snapshot consistency", () => {
       "game_version.desc,ordinal.desc",
     );
     expect(query.has("game_tokens.token_type")).toBe(false);
+  });
+
+  it("keeps the first visible bluff when an older game has duplicate slots or characters", async () => {
+    const chef = {
+      id: "first",
+      seat_id: null,
+      token_type: "bluff",
+      role_id: "chef",
+      label: "Chef",
+      position: 0,
+      metadata: {},
+    };
+    mockConcurrentMove([
+      position,
+      chef,
+      { ...chef, id: "same-slot", role_id: "monk", label: "Monk" },
+      { ...chef, id: "same-role", position: 1 },
+    ]);
+    const snapshot = await getStorytellerSnapshotByCode(
+      "ABC234",
+      "storyteller",
+    );
+    expect(snapshot.gameTokens.map((token) => token.id)).toEqual([
+      position.id,
+      chef.id,
+    ]);
   });
 
   it("reads the player's seat and public positions together without history", async () => {

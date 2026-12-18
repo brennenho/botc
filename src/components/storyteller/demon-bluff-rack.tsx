@@ -6,6 +6,7 @@ import { CharacterToken } from "@/components/grimoire/character-token";
 import { IconButton } from "@/components/ui/icon-button";
 import { roleById } from "@/lib/game-data";
 import type { GameToken } from "@/lib/game-data/types";
+import { DEMON_BLUFF_SLOTS } from "@/lib/game-state/demon-bluffs";
 import { cn } from "@/lib/utils";
 
 export function DemonBluffRack({
@@ -23,7 +24,7 @@ export function DemonBluffRack({
         <span className="bluff-rack-label">Demon Bluffs</span>
       </header>
       <div className="bluff-slots">
-        {[0, 1, 2].map((slot) => {
+        {DEMON_BLUFF_SLOTS.map((slot) => {
           const token = bluffs.find((bluff) => bluff.position === slot);
           const role = token?.roleId ? roleById.get(token.roleId) : null;
           return (
