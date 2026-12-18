@@ -5,7 +5,7 @@ import {
   mutableSeat,
   mutableToken,
 } from "@/lib/game-data/edit-schema";
-import { MAX_PLAYERS } from "@/lib/game-data/limits";
+import { MAX_PLAYERS } from "@/lib/game-data/constants";
 import type {
   Seat,
   StorytellerPatch,

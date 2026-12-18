@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { roleById } from "@/lib/game-data";
-import { MAX_PLAYERS } from "@/lib/game-data/limits";
+import { MAX_PLAYERS } from "@/lib/game-data/constants";
 
 const roleId = z
   .string()

@@ -5,7 +5,7 @@ import {
   getDefaultAlignment,
   roleById,
 } from "@/lib/game-data";
-import { MAX_PLAYERS } from "@/lib/game-data/limits";
+import { MAX_PLAYERS } from "@/lib/game-data/constants";
 import type {
   GameToken,
   Seat,

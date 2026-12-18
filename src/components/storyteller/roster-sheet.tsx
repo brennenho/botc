@@ -18,7 +18,7 @@ import {
   teamLabel,
   type TeamCounts,
 } from "@/lib/game-data";
-import { MAX_PLAYERS } from "@/lib/game-data/limits";
+import { MAX_PLAYERS } from "@/lib/game-data/constants";
 import type { GameScript, GameToken, Seat } from "@/lib/game-data/types";
 import { isSetupRoleToken } from "@/lib/setup-effects";
 import { cn } from "@/lib/utils";

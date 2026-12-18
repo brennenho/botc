@@ -6,7 +6,7 @@ import {
   mutableToken,
 } from "@/lib/game-data/edit-schema";
 import { customScriptSchema } from "@/lib/game-data/custom-script";
-import { MAX_PLAYERS } from "@/lib/game-data/limits";
+import { MAX_PLAYERS, MIN_STARTING_PLAYERS } from "@/lib/game-data/constants";
 import { GAME_CODE_PATTERN } from "@/lib/game-code";
 
 const gameCode = z
@@ -18,7 +18,12 @@ const gameCode = z
 export const createGameSchema = z
   .object({
     edition: z.union([z.enum(["tb", "bmr", "snv"]), customScriptSchema]),
-    playerCount: z.number().int().min(5).max(MAX_PLAYERS).default(7),
+    playerCount: z
+      .number()
+      .int()
+      .min(MIN_STARTING_PLAYERS)
+      .max(MAX_PLAYERS)
+      .default(7),
   })
   .strict();
 

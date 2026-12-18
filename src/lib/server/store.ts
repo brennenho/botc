@@ -1,6 +1,6 @@
 import { normalizeGameCode } from "@/lib/game-code";
 import { isTravellerRole, roleById } from "@/lib/game-data";
-import { MAX_PLAYERS } from "@/lib/game-data/limits";
+import { MAX_PLAYERS, MIN_STARTING_PLAYERS } from "@/lib/game-data/constants";
 import type {
   Alignment,
   EditionId,
@@ -277,12 +277,12 @@ export async function createGame(
 ): Promise<CreatedGame> {
   if (
     !Number.isInteger(playerCount) ||
-    playerCount < 5 ||
+    playerCount < MIN_STARTING_PLAYERS ||
     playerCount > MAX_PLAYERS
   ) {
     throw new GameStoreError(
       "invalid_input",
-      `Player count must be between 5 and ${MAX_PLAYERS}.`,
+      `Player count must be between ${MIN_STARTING_PLAYERS} and ${MAX_PLAYERS}.`,
     );
   }
 
