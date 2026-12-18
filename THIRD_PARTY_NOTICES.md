@@ -19,8 +19,6 @@ official Blood on the Clocktower toolmaker resources:
 - `public/assets/editions/`
 - `public/assets/information-tokens/`
 - `public/assets/roles/`
-- `src/lib/game-data/nightsheet.json`
-- `src/lib/game-data/roles.json`
 
 Those materials remain subject to the rights of their respective owners and to
 The Pandemonium Institute's

@@ -1,4 +1,4 @@
-import nightsheetRaw from "./nightsheet.json";
+import nightsheetRaw from "../../../public/assets/data/nightsheet.json";
 import {
   cleanNightReminderText,
   getNightReminderPlan,

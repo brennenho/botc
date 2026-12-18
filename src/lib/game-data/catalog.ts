@@ -1,4 +1,4 @@
-import rolesRaw from "./roles.json";
+import rolesRaw from "../../../public/assets/data/roles.json";
 import type {
   Alignment,
   EditionId,

@@ -1,56 +1,68 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const baseUrl = "https://release.botc.app/resources";
 const logoEditions = ["tb", "bmr", "snv", "taf", "custom"];
 
-async function download(path, destination) {
+/** @param {string} path */
+async function download(path) {
   const response = await fetch(`${baseUrl}/${path}`);
-
   if (!response.ok) {
     throw new Error(`Failed to download ${path}: ${response.status}`);
   }
 
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  const fullPath = join(root, destination);
-  await mkdir(dirname(fullPath), { recursive: true });
-  await writeFile(fullPath, bytes);
+  return Buffer.from(await response.arrayBuffer());
 }
 
-await download("data/roles.json", "public/assets/data/roles.json");
-await download("data/nightsheet.json", "public/assets/data/nightsheet.json");
-await download("data/jinxes.json", "public/assets/data/jinxes.json");
-await download("community/ccc-parchment.png", "public/assets/community/ccc-parchment.png");
-await download("community/ccc-sleeve.png", "public/assets/community/ccc-sleeve.png");
+/** @param {string} assetDir */
+export async function syncAssets(assetDir) {
+  /**
+   * @param {string} path
+   * @param {Buffer} bytes
+   */
+  async function save(path, bytes) {
+    const fullPath = join(assetDir, path);
+    await mkdir(dirname(fullPath), { recursive: true });
+    await writeFile(fullPath, bytes);
+  }
 
-for (const edition of logoEditions) {
-  await download(`editions/${edition}/logo.webp`, `public/assets/editions/${edition}.webp`);
+  const roleData = await download("data/roles.json");
+  const roles = JSON.parse(roleData.toString("utf8"));
+  const nightsheet = await download("data/nightsheet.json");
+  const jinxes = await download("data/jinxes.json");
+
+  for (const path of [
+    "community/ccc-parchment.png",
+    "community/ccc-sleeve.png",
+  ]) {
+    await save(path, await download(path));
+  }
+
+  for (const edition of logoEditions) {
+    await save(
+      `editions/${edition}.webp`,
+      await download(`editions/${edition}/logo.webp`),
+    );
+  }
+
+  for (const { id, team, edition } of roles) {
+    const suffix =
+      team === "townsfolk" || team === "outsider"
+        ? "_g"
+        : team === "minion" || team === "demon"
+          ? "_e"
+          : "";
+    const artwork = await download(`characters/${edition}/${id}${suffix}.webp`);
+    await save(`roles/${id}.webp`, artwork);
+  }
+
+  // Keep the previous game data if any artwork download fails.
+  await save("data/roles.json", roleData);
+  await save("data/nightsheet.json", nightsheet);
+  await save("data/jinxes.json", jinxes);
 }
 
-const rolesResponse = await fetch(`${baseUrl}/data/roles.json`);
-if (!rolesResponse.ok) {
-  throw new Error(`Failed to read role data: ${rolesResponse.status}`);
+if (import.meta.main) {
+  await syncAssets(join(import.meta.dirname, "../public/assets"));
+  console.log("BOTC resources synced.");
 }
-
-const roles = await rolesResponse.json();
-
-for (const role of roles) {
-  const suffix =
-    role.team === "townsfolk" || role.team === "outsider"
-      ? "_g"
-      : role.team === "minion" || role.team === "demon"
-        ? "_e"
-        : "";
-
-  await download(
-    `characters/${role.edition}/${role.id}${suffix}.webp`,
-    `public/assets/roles/${role.id}.webp`,
-  );
-}
-
-await download("data/roles.json", "src/lib/game-data/roles.json");
-await download("data/nightsheet.json", "src/lib/game-data/nightsheet.json");
-
-console.log("BOTC resources synced.");
