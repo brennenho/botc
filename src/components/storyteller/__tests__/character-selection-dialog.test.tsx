@@ -35,7 +35,7 @@ describe("character selection", () => {
 
     await user.click(rack);
     expect(button("Imp")).toHaveAttribute("aria-pressed", "false");
-    await user.click(button("Village Idiot, in play"));
+    await user.click(button("Village Idiot In play"));
     expect(
       screen.queryByRole("group", { name: "Village Idiot copies" }),
     ).toBeNull();
