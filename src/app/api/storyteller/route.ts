@@ -12,6 +12,7 @@ import {
 } from "@/lib/server/store";
 import {
   gameCodeSchema,
+  parseJsonBody,
   storytellerPatchSchema,
 } from "@/lib/server/validation";
 
@@ -44,7 +45,8 @@ export async function PATCH(request: Request) {
   const routeContext = { operation: "update_storyteller_game", request };
 
   try {
-    const input = storytellerPatchSchema.parse(await request.json());
+    const body = parseJsonBody(await request.text());
+    const input = storytellerPatchSchema.parse(body);
     const { code, expectedVersion, ...patch } = input;
     const snapshot = await updateStorytellerGameByCode(
       code,

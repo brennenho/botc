@@ -9,6 +9,29 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
+for (const [method, url] of [
+  ["POST", "/api/games"],
+  ["POST", "/api/join"],
+  ["PATCH", "/api/storyteller"],
+] as const) {
+  test(`${method} ${url} rejects empty and truncated JSON`, async ({
+    request,
+  }) => {
+    for (const body of ["{", ""]) {
+      const response = await request.fetch(url, {
+        method,
+        headers: { "content-type": "application/json" },
+        // Send the raw bytes so Playwright can't serialize them as a JSON string.
+        data: Buffer.from(body),
+      });
+      expect(response.status()).toBe(400);
+      expect(await response.json()).toMatchObject({
+        error: { code: "invalid_input", retryable: false },
+      });
+    }
+  });
+}
+
 test("API validation rejects malformed create, join, and update payloads", async ({
   createActor,
 }) => {
@@ -28,19 +51,15 @@ test("API validation rejects malformed create, join, and update payloads", async
     ).toBe("invalid_input");
   }
 
-  for (const data of [
-    "{",
-    JSON.stringify({ edition: "tb", playerCount: 7 }).padEnd(256 * 1024 + 1),
-  ]) {
-    const response = await storyteller.context.request.post("/api/games", {
-      headers: { "content-type": "application/json" },
-      data,
-    });
-    expect(response.status()).toBe(400);
-    expect(
-      (await responseJson<{ error: { code: string } }>(response)).error.code,
-    ).toBe("invalid_input");
-  }
+  const setup = JSON.stringify({ edition: "tb", playerCount: 7 });
+  const oversized = await storyteller.context.request.post("/api/games", {
+    headers: { "content-type": "application/json" },
+    data: Buffer.from(setup.padEnd(256 * 1024 + 1)),
+  });
+  expect(oversized.status()).toBe(400);
+  expect(await oversized.json()).toMatchObject({
+    error: { code: "invalid_input", retryable: false },
+  });
 
   const unknownJoin = await storyteller.context.request.post("/api/join", {
     data: { joinCode: "ZZZZZZ", playerName: "Alice" },
