@@ -217,6 +217,7 @@ test("@smoke one unsynced edit needs no decision and other changes still save", 
     .poll(async () => (await getStorytellerSnapshot(actor, code)).game.phase)
     .toBe("night");
   await expect(notice).toContainText("Saved locally");
+  // The phase can be visible on the server before the PATCH response arrives.
+  await expect.poll(() => pendingEditCount(page)).toBe(1);
   expect(rejected).toBe(2);
-  expect(await pendingEditCount(page)).toBe(1);
 });

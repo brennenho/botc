@@ -265,6 +265,31 @@ describe("game synchronization hooks", () => {
     expect(result.current.snapshot.game.version).toBe(3);
   });
 
+  it("only skips player broadcasts covered by a successful snapshot", async () => {
+    apiMocks.fetchPlayerGame
+      .mockRejectedValueOnce(new Error("Offline"))
+      .mockResolvedValue({ snapshot: playerSnapshot(3) });
+    const { result } = renderHook(() =>
+      usePlayerGame("ABC234", "seat-a", playerSnapshot(2)),
+    );
+    const invalidate = (version?: number) =>
+      vi.mocked(useGameInvalidation).mock.lastCall![0].onInvalidate(version);
+
+    await act(async () => invalidate(2));
+    await act(async () => invalidate(1));
+    expect(apiMocks.fetchPlayerGame).not.toHaveBeenCalled();
+
+    await act(async () => invalidate(3));
+    expect(result.current.refreshError).not.toBeNull();
+    await act(async () => invalidate(3));
+    expect(result.current.snapshot.game.version).toBe(3);
+    await act(async () => invalidate(3));
+    expect(apiMocks.fetchPlayerGame).toHaveBeenCalledTimes(2);
+
+    await act(async () => invalidate());
+    expect(apiMocks.fetchPlayerGame).toHaveBeenCalledTimes(3);
+  });
+
   it("keeps the player's role when a later refresh returns an older game version", async () => {
     const assigned = playerSnapshot(3);
     assigned.seat.roleId = "chef";

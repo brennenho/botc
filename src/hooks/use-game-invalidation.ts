@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react";
 
+import { normalizeGameCode } from "@/lib/game-code";
 import {
   GAME_INVALIDATION_EVENT,
   getGameInvalidationChannel,
+  type GameInvalidationPayload,
 } from "@/lib/game-invalidation";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 
@@ -12,7 +14,7 @@ const RECONCILIATION_INTERVAL_MS = 15_000;
 
 type UseGameInvalidationOptions = {
   gameCode: string;
-  onInvalidate: () => void | Promise<void>;
+  onInvalidate: (version?: number) => void | Promise<void>;
 };
 
 /**
@@ -31,6 +33,18 @@ export function useGameInvalidation({
 
   useEffect(() => {
     const invalidate = () => void callbackRef.current();
+    const normalizedCode = normalizeGameCode(gameCode);
+    const handleBroadcast = (message: { payload: GameInvalidationPayload }) => {
+      const payload = message?.payload;
+      if (
+        payload?.gameCode !== normalizedCode ||
+        !Number.isSafeInteger(payload.version) ||
+        payload.version < 1
+      ) {
+        return invalidate();
+      }
+      void callbackRef.current(payload.version);
+    };
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") invalidate();
     };
@@ -42,7 +56,7 @@ export function useGameInvalidation({
     const supabase = getSupabaseBrowser();
     const channel = supabase
       .channel(getGameInvalidationChannel(gameCode))
-      .on("broadcast", { event: GAME_INVALIDATION_EVENT }, invalidate)
+      .on("broadcast", { event: GAME_INVALIDATION_EVENT }, handleBroadcast)
       .subscribe();
 
     return () => {

@@ -20,6 +20,8 @@ export type StorytellerCommit = (update: StorytellerUpdate) => boolean;
 const BLOCKED_RETRY_SECONDS = 60;
 const RETRY_SECONDS = 5;
 const CONFIRMATION_MS = 2_400;
+// Polls and explicit refreshes take priority over any queued broadcast.
+const FORCE_REFRESH = Infinity;
 
 type QueuedEdit = PendingEdit & { retryAt?: number };
 
@@ -44,7 +46,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
   let server = initial;
   let pending: QueuedEdit[] = [];
   let running = false;
-  let refreshQueued = false;
+  let queuedVersion = 0;
   let retryAt = 0;
   let active = false;
   let started = false;
@@ -77,7 +79,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
   }
 
   async function read() {
-    refreshQueued = false;
+    queuedVersion = 0;
     const { snapshot } = await fetchStorytellerGame(joinCode);
     if (snapshot.game.createdAt !== createdAt)
       throw new AppError("not_found", "This game is no longer available.");
@@ -156,16 +158,16 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
     }
   }
 
-  async function sync(readFirst: boolean) {
+  async function sync(refreshVersion = 0) {
     if (!active || isTerminalGameError(state.refreshError)) return;
     if (running) {
-      if (readFirst) refreshQueued = true;
+      queuedVersion = Math.max(queuedVersion, refreshVersion);
       return;
     }
     running = true;
     if (state.refreshError) publish({ retrying: true });
     try {
-      if (readFirst) await read();
+      if (refreshVersion > server.game.version) await read();
       let index = 0;
       while (active && index < pending.length) {
         const result = await saveAt(index);
@@ -188,7 +190,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
         error,
         error.code === "access_blocked" ? BLOCKED_RETRY_SECONDS : RETRY_SECONDS,
       );
-      refreshQueued = false;
+      queuedVersion = 0;
       clearTimeout(successTimer);
       publish({
         refreshError: error,
@@ -198,7 +200,8 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
     } finally {
       running = false;
     }
-    if (refreshQueued && active) await sync(true);
+    // The server broadcasts before returning the snapshot for a save.
+    if (queuedVersion > server.game.version) await sync(queuedVersion);
   }
 
   const commit: StorytellerCommit = (update) => {
@@ -218,13 +221,13 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
           ? "pending"
           : "saving",
     });
-    if (!state.refreshError) void sync(false);
+    if (!state.refreshError) void sync();
     return true;
   };
 
-  function requestRefresh() {
-    if (Date.now() < retryAt) return;
-    return sync(true);
+  function requestRefresh(version = FORCE_REFRESH) {
+    if (Date.now() < retryAt || version <= server.game.version) return;
+    return sync(version);
   }
 
   function start() {
@@ -234,7 +237,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
       pending = journal.restore();
       if (pending.length) {
         publish({ snapshot: projected(), saveState: "pending" });
-        void sync(true);
+        void sync(FORCE_REFRESH);
       }
     }
     function onOffline() {
@@ -247,7 +250,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
     }
     if (!navigator.onLine) onOffline();
     function onOnline() {
-      if (state.refreshError?.code === "network") void sync(true);
+      if (state.refreshError?.code === "network") void sync(FORCE_REFRESH);
       else void requestRefresh();
     }
     window.addEventListener("offline", onOffline);
@@ -264,7 +267,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
     start,
     commit,
     requestRefresh,
-    refresh: () => sync(true),
+    refresh: () => sync(FORCE_REFRESH),
     subscribe(this: void, listener: () => void) {
       listeners.add(listener);
       return () => {

@@ -81,6 +81,60 @@ describe("storyteller sync", () => {
     unsubscribe();
   });
 
+  it("skips broadcasts covered by a save, before and after its response", async () => {
+    const sync = start();
+    const saved = game();
+    saved.game.phase = "night";
+    saved.game.version = 2;
+    write.mockResolvedValueOnce({ snapshot: saved });
+    read.mockResolvedValue({ snapshot: saved });
+
+    sync.commit({ phase: "night" });
+    void sync.requestRefresh(2);
+    await vi.waitFor(() => expect(sync.getState().pendingCount).toBe(0));
+    await sync.requestRefresh(2);
+    await sync.requestRefresh(1);
+
+    expect(sync.getState().snapshot).toEqual(saved);
+    expect(write).toHaveBeenCalledOnce();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("keeps the newest broadcast when several arrive during a read", async () => {
+    const sync = start();
+    const first = game();
+    first.game.version = 2;
+    const latest = game();
+    latest.game.version = 3;
+    read
+      .mockResolvedValueOnce({ snapshot: first })
+      .mockResolvedValueOnce({ snapshot: latest });
+
+    const refresh = sync.requestRefresh(2);
+    void sync.requestRefresh(3);
+    void sync.requestRefresh(2);
+    await refresh;
+
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(sync.getState().snapshot).toEqual(latest);
+  });
+
+  it("keeps an unconditional refresh queued alongside a save broadcast", async () => {
+    const sync = start();
+    const saved = game();
+    saved.game.phase = "night";
+    saved.game.version = 2;
+    write.mockResolvedValueOnce({ snapshot: saved });
+    read.mockResolvedValueOnce({ snapshot: saved });
+
+    sync.commit({ phase: "night" });
+    void sync.requestRefresh();
+    void sync.requestRefresh(2);
+
+    await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
+    expect(sync.getState().snapshot).toEqual(saved);
+  });
+
   it("backs off repeated denials, but allows a manual retry", async () => {
     const sync = start();
     const clock = vi.spyOn(Date, "now").mockReturnValue(1_000);
