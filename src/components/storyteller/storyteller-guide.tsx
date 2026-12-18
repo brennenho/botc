@@ -3,26 +3,12 @@
 import { ArrowRight, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-import type { GamePanelView } from "@/components/storyteller/game-panel";
 import { Button } from "@/components/ui/button";
-import type { GuideStep } from "@/hooks/use-grimoire-view";
+import type { GuideStep, GuideTarget } from "@/hooks/use-grimoire-view";
 import { useGuidePlacement } from "@/hooks/use-guide-placement";
 import type { GamePhase, Seat } from "@/lib/game-data/types";
 import { nextPhase, phaseLabel } from "@/lib/game-phase";
 import { isEditableKeyboardShortcutTarget } from "@/lib/keyboard-shortcuts";
-
-type GuideTarget = GuideStep | "history" | "start";
-
-export function getGuideTarget(
-  step: GuideStep,
-  view: GamePanelView | null,
-  game: GamePhase,
-): GuideTarget {
-  if (!view || step !== "game") return step;
-  if (view.tab === "history") return "history";
-  if (view.showStartForm && game.phase === "setup") return "start";
-  return "game";
-}
 
 function useGuideScroll(
   target: GuideTarget,
