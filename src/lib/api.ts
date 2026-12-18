@@ -9,9 +9,10 @@ import {
   isApiErrorPayload,
   type AppErrorCode,
 } from "@/lib/app-error";
+import { normalizeGameCode } from "@/lib/game-code";
 import { captureException } from "@/lib/observability/client";
 
-const STORYTELLER_TIMEOUT_MS = 15_000;
+const GAME_REQUEST_TIMEOUT_MS = 15_000;
 
 function fallbackCodeForStatus(status: number): AppErrorCode {
   if (status === 400) return "invalid_input";
@@ -124,19 +125,25 @@ export function createGame(edition: GameScript, playerCount: number) {
 }
 
 export function joinGame(joinCode: string, playerName: string) {
-  return requestJson<{
-    seatId: string;
-    snapshot: PlayerSnapshot;
-  }>("/api/join", {
-    method: "POST",
-    body: JSON.stringify({ joinCode, playerName }),
-  });
+  const join = () =>
+    requestJson<{
+      seatId: string;
+      snapshot: PlayerSnapshot;
+    }>("/api/join", {
+      method: "POST",
+      signal: AbortSignal.timeout(GAME_REQUEST_TIMEOUT_MS),
+      body: JSON.stringify({ joinCode, playerName }),
+    });
+
+  // Let the first tab establish its join cookie before another tab submits.
+  const lock = `botc:join:${normalizeGameCode(joinCode)}`;
+  return navigator.locks ? navigator.locks.request(lock, join) : join();
 }
 
 export function fetchStorytellerGame(gameCode: string) {
   return requestJson<{ snapshot: StorytellerSnapshot }>(
     `/api/storyteller?code=${encodeURIComponent(gameCode)}`,
-    { signal: AbortSignal.timeout(STORYTELLER_TIMEOUT_MS) },
+    { signal: AbortSignal.timeout(GAME_REQUEST_TIMEOUT_MS) },
   );
 }
 
@@ -146,7 +153,7 @@ export function updateStorytellerGame(
 ) {
   return requestJson<{ snapshot: StorytellerSnapshot }>("/api/storyteller", {
     method: "PATCH",
-    signal: AbortSignal.timeout(STORYTELLER_TIMEOUT_MS),
+    signal: AbortSignal.timeout(GAME_REQUEST_TIMEOUT_MS),
     body: JSON.stringify({ code: gameCode, ...patch }),
   });
 }
