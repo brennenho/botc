@@ -5,6 +5,7 @@ import { fetchStorytellerGame, updateStorytellerGame } from "@/lib/api";
 import { AppError } from "@/lib/app-error";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
 import { appendPlayer, createSeat } from "@/lib/game-state/mutations";
+import { pendingEdits } from "@/lib/storyteller-pending";
 import { createStorytellerSync } from "@/lib/storyteller-sync";
 
 vi.mock("@/lib/api", () => ({
@@ -152,6 +153,26 @@ describe("storyteller sync", () => {
       saveState: "synced",
     });
     expect(write).toHaveBeenCalledOnce();
+  });
+
+  it("does not replay a restored edit that another tab saved during the initial read", async () => {
+    const initial = game();
+    const journal = pendingEdits(initial.game);
+    const night = journal.append({ phase: "night" });
+    const day = {
+      ...initial,
+      game: { ...initial.game, version: 3, phase: "day" as const },
+    };
+    read
+      .mockResolvedValueOnce({ snapshot: initial })
+      .mockResolvedValueOnce({ snapshot: day });
+
+    const sync = start(initial);
+    journal.remove(night);
+
+    await vi.waitFor(() => expect(sync.getState().pendingCount).toBe(0));
+    expect(sync.getState().snapshot).toEqual(day);
+    expect(write).not.toHaveBeenCalled();
   });
 
   it("rebases a conflict once and keeps the name of a player who joined", async () => {

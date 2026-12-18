@@ -43,6 +43,12 @@ export default defineConfig({
           functions: 55,
           lines: 75,
         },
+        "src/lib/storyteller-sync.ts": {
+          statements: 90,
+          branches: 85,
+          functions: 90,
+          lines: 95,
+        },
       },
     },
   },
