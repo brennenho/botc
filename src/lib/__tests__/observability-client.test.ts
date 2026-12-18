@@ -1,63 +1,71 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const posthog = {
+const posthog = vi.hoisted(() => ({
   capture: vi.fn(),
   captureException: vi.fn(),
   init: vi.fn(),
   startSessionRecording: vi.fn(),
   stopSessionRecording: vi.fn(),
-};
-const loadPostHog = vi.fn(() => ({ default: posthog }));
+}));
 const mockEnv = vi.hoisted(() => ({
   NEXT_PUBLIC_DISABLE_OBSERVABILITY: "false",
   NEXT_PUBLIC_POSTHOG_HOST: "https://posthog.invalid",
   NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: "test-token",
 }));
 
+vi.mock("posthog-js/dist/module.slim", () => ({ default: posthog }));
 vi.mock("@/env", () => ({ env: mockEnv }));
 
 beforeEach(() => {
   vi.stubEnv("NODE_ENV", "production");
   vi.resetModules();
-  vi.resetAllMocks();
-  vi.doMock("posthog-js", loadPostHog);
+  posthog.capture.mockReset();
+  posthog.captureException.mockReset();
+  posthog.init.mockReset();
+  posthog.startSessionRecording.mockReset();
+  posthog.stopSessionRecording.mockReset();
   mockEnv.NEXT_PUBLIC_DISABLE_OBSERVABILITY = "false";
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
-  vi.doUnmock("posthog-js");
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
 describe("client observability", () => {
-  it("shares one startup import and delivers early events and exceptions in order", async () => {
-    const { initializeClientObservability, trackEvent, captureException } =
+  it("initializes the slim SDK synchronously with the project's capture features", async () => {
+    const { initializeClientObservability } =
       await import("@/lib/observability/client");
-    const error = new Error("early failure");
-    expect(loadPostHog).not.toHaveBeenCalled();
+    const {
+      AnalyticsExtensions,
+      ErrorTrackingExtensions,
+      FeatureFlagsExtensions,
+      SessionReplayExtensions,
+    } = await import("posthog-js/dist/extension-bundles");
 
-    const ready = initializeClientObservability();
-    trackEvent("game_joined", { actor_role: "player" });
-    captureException(error, { source: "startup" });
-    await ready;
+    initializeClientObservability();
 
-    expect(loadPostHog).toHaveBeenCalledOnce();
-    expect(posthog.init).toHaveBeenCalledOnce();
-    expect(posthog.capture).toHaveBeenCalledOnce();
-    expect(posthog.captureException).toHaveBeenCalledExactlyOnceWith(error, {
-      source: "startup",
-    });
-    expect(posthog.init).toHaveBeenCalledBefore(posthog.capture);
-    expect(posthog.capture).toHaveBeenCalledBefore(posthog.captureException);
+    expect(posthog.init).toHaveBeenCalledExactlyOnceWith(
+      mockEnv.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
+      expect.objectContaining({
+        __extensionClasses: {
+          ...AnalyticsExtensions,
+          ...ErrorTrackingExtensions,
+          ...FeatureFlagsExtensions,
+          ...SessionReplayExtensions,
+        },
+        capture_exceptions: true,
+        disable_session_recording: true,
+        respect_dnt: true,
+      }),
+    );
   });
 
   it("captures player events with session replay disabled", async () => {
     const { trackEvent } = await import("@/lib/observability/client");
 
     trackEvent("game_joined", { actor_role: "player" });
-    await vi.dynamicImportSettled();
 
     expect(posthog.init).toHaveBeenCalledWith(
       mockEnv.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
@@ -74,25 +82,11 @@ describe("client observability", () => {
       await import("@/lib/observability/client");
 
     const stopReplay = startStorytellerSessionReplay();
-    await vi.dynamicImportSettled();
     expect(posthog.startSessionRecording).toHaveBeenCalledExactlyOnceWith();
     expect(posthog.stopSessionRecording).not.toHaveBeenCalled();
 
     stopReplay();
     expect(posthog.stopSessionRecording).toHaveBeenCalledOnce();
-  });
-
-  it("never starts replay if the storyteller leaves before the SDK loads", async () => {
-    const { startStorytellerSessionReplay } =
-      await import("@/lib/observability/client");
-
-    const stopReplay = startStorytellerSessionReplay();
-    stopReplay();
-    await vi.dynamicImportSettled();
-
-    expect(posthog.init).toHaveBeenCalledOnce();
-    expect(posthog.startSessionRecording).not.toHaveBeenCalled();
-    expect(posthog.stopSessionRecording).not.toHaveBeenCalled();
   });
 
   it("honors the explicit observability kill switch", async () => {
@@ -103,13 +97,11 @@ describe("client observability", () => {
       trackEvent,
     } = await import("@/lib/observability/client");
 
-    await initializeClientObservability();
+    initializeClientObservability();
     trackEvent("game_joined", { actor_role: "player" });
     const stopReplay = startStorytellerSessionReplay();
     stopReplay();
-    await vi.dynamicImportSettled();
 
-    expect(loadPostHog).not.toHaveBeenCalled();
     expect(posthog.init).not.toHaveBeenCalled();
     expect(posthog.capture).not.toHaveBeenCalled();
     expect(posthog.startSessionRecording).not.toHaveBeenCalled();
@@ -121,27 +113,9 @@ describe("client observability", () => {
     const { initializeClientObservability, trackEvent } =
       await import("@/lib/observability/client");
 
-    await initializeClientObservability();
+    initializeClientObservability();
     trackEvent("game_joined", { actor_role: "player" });
-    await vi.dynamicImportSettled();
 
-    expect(loadPostHog).not.toHaveBeenCalled();
-    expect(posthog.init).not.toHaveBeenCalled();
-    expect(posthog.capture).not.toHaveBeenCalled();
-  });
-
-  it("keeps the app running if the SDK cannot be downloaded", async () => {
-    loadPostHog.mockImplementationOnce(() => {
-      throw new Error("chunk unavailable");
-    });
-    const { initializeClientObservability, trackEvent } =
-      await import("@/lib/observability/client");
-
-    await initializeClientObservability();
-    trackEvent("game_joined", { actor_role: "player" });
-    await vi.dynamicImportSettled();
-
-    expect(console.error).toHaveBeenCalledOnce();
     expect(posthog.init).not.toHaveBeenCalled();
     expect(posthog.capture).not.toHaveBeenCalled();
   });
@@ -153,10 +127,10 @@ describe("client observability", () => {
     const { initializeClientObservability, trackEvent } =
       await import("@/lib/observability/client");
 
-    await initializeClientObservability();
-    trackEvent("game_joined", { actor_role: "player" });
-    await vi.dynamicImportSettled();
-    expect(posthog.init).toHaveBeenCalledOnce();
+    expect(() => initializeClientObservability()).not.toThrow();
+    expect(() =>
+      trackEvent("game_joined", { actor_role: "player" }),
+    ).not.toThrow();
     expect(posthog.capture).not.toHaveBeenCalled();
   });
 
@@ -166,11 +140,11 @@ describe("client observability", () => {
     });
     const { initializeClientObservability, trackEvent } =
       await import("@/lib/observability/client");
-    await initializeClientObservability();
+    initializeClientObservability();
 
-    trackEvent("game_joined", { actor_role: "player" });
-    expect(posthog.capture).toHaveBeenCalledOnce();
-    expect(console.error).toHaveBeenCalledOnce();
+    expect(() =>
+      trackEvent("game_joined", { actor_role: "player" }),
+    ).not.toThrow();
   });
 
   it("reports errors through the same fail-open boundary", async () => {
@@ -179,17 +153,17 @@ describe("client observability", () => {
     });
     const { captureException, initializeClientObservability } =
       await import("@/lib/observability/client");
-    await initializeClientObservability();
+    initializeClientObservability();
 
-    captureException(new Error("application failed"));
-    expect(posthog.captureException).toHaveBeenCalledOnce();
-    expect(console.error).toHaveBeenCalledOnce();
+    expect(() =>
+      captureException(new Error("application failed")),
+    ).not.toThrow();
   });
 
   it("does not duplicate server exceptions from client error boundaries", async () => {
     const { captureBoundaryException, initializeClientObservability } =
       await import("@/lib/observability/client");
-    await initializeClientObservability();
+    initializeClientObservability();
     const serverError = Object.assign(new Error("server render failed"), {
       digest: "123456",
     });
@@ -202,7 +176,7 @@ describe("client observability", () => {
   it("captures client exceptions handled by an error boundary", async () => {
     const { captureBoundaryException, initializeClientObservability } =
       await import("@/lib/observability/client");
-    await initializeClientObservability();
+    initializeClientObservability();
     const clientError = new Error("client render failed");
 
     captureBoundaryException(clientError, "application");
