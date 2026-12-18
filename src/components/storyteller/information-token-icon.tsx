@@ -13,18 +13,6 @@ import {
 
 import { cn } from "@/lib/utils";
 
-export type InformationTokenIconType =
-  | "you-are"
-  | "this-player-is"
-  | "selected-you"
-  | "demon"
-  | "minions"
-  | "bluffs"
-  | "did-vote"
-  | "did-nominate"
-  | "good"
-  | "evil";
-
 const gestureIcons = {
   "you-are": Pointer,
   "this-player-is": UserRoundSearch,
@@ -42,7 +30,7 @@ export function InformationTokenIcon({
   type,
   className,
 }: {
-  type: InformationTokenIconType;
+  type: keyof typeof gestureIcons;
   className?: string;
 }) {
   const Icon = gestureIcons[type];

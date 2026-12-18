@@ -148,6 +148,9 @@ These resources are not covered by the project's MIT License. See
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) before redistributing or
 modifying them.
 
+The [lossless parchment artwork](../artwork/grimoire-parchment.png) lives
+outside `public`. The app uses the WebP background and the JPEG for social cards.
+
 ## Verification
 
 Run the application checks before submitting a change:
