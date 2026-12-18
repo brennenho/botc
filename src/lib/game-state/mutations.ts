@@ -5,6 +5,7 @@ import {
   getDefaultAlignment,
   roleById,
 } from "@/lib/game-data";
+import { MAX_PLAYERS } from "@/lib/game-data/limits";
 import type {
   GameToken,
   Seat,
@@ -163,6 +164,8 @@ export function appendPlayer(
   current: GameState,
   factories?: GameStateFactoryOverrides,
 ): StorytellerPatch {
+  if (current.seats.length >= MAX_PLAYERS) return {};
+
   const seats = normalizeSeatIndexes(current.seats);
   return {
     seats: [...seats, createSeat(seats.length, factories)],

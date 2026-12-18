@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fetchStorytellerGame, updateStorytellerGame } from "@/lib/api";
 import { AppError } from "@/lib/app-error";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
-import { createSeat } from "@/lib/game-state/mutations";
+import { appendPlayer, createSeat } from "@/lib/game-state/mutations";
 import { createStorytellerSync } from "@/lib/storyteller-sync";
 
 vi.mock("@/lib/api", () => ({
@@ -14,7 +14,7 @@ vi.mock("@/lib/api", () => ({
 const read = vi.mocked(fetchStorytellerGame);
 const write = vi.mocked(updateStorytellerGame);
 
-function game(): StorytellerSnapshot {
+function game(seatCount = 1): StorytellerSnapshot {
   return {
     game: {
       joinCode: "ABC234",
@@ -26,7 +26,7 @@ function game(): StorytellerSnapshot {
       updatedAt: "2026-01-01T00:00:00Z",
     },
     events: [],
-    seats: [createSeat(0)],
+    seats: Array.from({ length: seatCount }, (_, i) => createSeat(i)),
     gameTokens: [],
   };
 }
@@ -45,6 +45,32 @@ afterEach(() => {
 });
 
 describe("storyteller sync", () => {
+  it("does not queue or persist an extra seat at capacity", () => {
+    const sync = start(game(20));
+
+    expect(sync.commit(appendPlayer)).toBe(false);
+    expect(sync.getState().pendingCount).toBe(0);
+    expect(localStorage.length).toBe(0);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("keeps the saved roster when another tab fills the last seat first", async () => {
+    const initial = game(19);
+    const sync = start(initial);
+    const full = {
+      ...initial,
+      game: { ...initial.game, version: 2 },
+      seats: [...initial.seats, createSeat(19)],
+    };
+    write.mockRejectedValueOnce(new AppError("conflict", "Roster changed"));
+    read.mockResolvedValueOnce({ snapshot: full });
+
+    expect(sync.commit(appendPlayer)).toBe(true);
+    await vi.waitFor(() => expect(sync.getState().pendingCount).toBe(0));
+    expect(sync.getState().snapshot.seats).toEqual(full.seats);
+    expect(write).toHaveBeenCalledOnce();
+  });
+
   it("keeps an unchanged background refresh silent", async () => {
     const sync = start();
     const listener = vi.fn();

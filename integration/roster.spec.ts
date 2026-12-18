@@ -1,9 +1,42 @@
 import {
   createGameViaApi,
   expect,
+  getStorytellerSnapshot,
   rotateStorytellerIfPrompted,
   test,
 } from "./fixtures/multiplayer";
+
+test("Add Player and its shortcut stop at 20 seats", async ({
+  createActor,
+}) => {
+  const actor = await createActor();
+  const { page } = actor;
+  const { snapshot } = await createGameViaApi(actor, { playerCount: 19 });
+  const { joinCode, version } = snapshot.game;
+  await page.goto(`/game/${joinCode}/storyteller`);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Players").click();
+  const add = button("Add Player");
+  const names = page.getByRole("textbox", { name: /^Name for seat / });
+
+  await add.click();
+  await expect(add).toBeDisabled();
+  await page.keyboard.press("a");
+  await expect(names).toHaveCount(20);
+
+  await button("Remove Player 20").click();
+  await button("Click Again to Remove Player 20").click();
+  await expect(add).toBeEnabled();
+  await page.keyboard.press("a");
+  await expect(add).toBeDisabled();
+  await expect(names).toHaveCount(20);
+  await expect
+    .poll(
+      async () => (await getStorytellerSnapshot(actor, joinCode)).game.version,
+    )
+    .toBe(version + 3);
+});
 
 test("@smoke the Players panel keeps character names aligned during a partial deal", async ({
   createActor,

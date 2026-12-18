@@ -18,6 +18,7 @@ import {
   teamLabel,
   type TeamCounts,
 } from "@/lib/game-data";
+import { MAX_PLAYERS } from "@/lib/game-data/limits";
 import type { GameScript, GameToken, Seat } from "@/lib/game-data/types";
 import { isSetupRoleToken } from "@/lib/setup-effects";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,7 @@ export function RosterPanel({
   onArrangeCircle: () => void;
 }) {
   const [distributionOpen, setDistributionOpen] = useState(false);
+  const canAddPlayer = seats.length < MAX_PLAYERS;
   const unassigned = seats.find((seat) => !seat.roleId);
   const assessment = getSetupAssessment(seats, gameTokens);
   const residentCount = seats.filter(
@@ -65,6 +67,7 @@ export function RosterPanel({
       {
         id: "add-player",
         key: "a",
+        enabled: canAddPlayer,
         onTrigger: onAddPlayer,
       },
       {
@@ -197,6 +200,7 @@ export function RosterPanel({
             variant="secondary"
             aria-keyshortcuts="A"
             data-guide-target={seats.length ? undefined : "players"}
+            disabled={!canAddPlayer}
             onClick={onAddPlayer}
           >
             <Plus className="size-4" />

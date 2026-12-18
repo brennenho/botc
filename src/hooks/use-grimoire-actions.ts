@@ -58,8 +58,8 @@ export function useGrimoireActions({ commit }: UseGrimoireActionsOptions) {
   );
 
   const addPlayer = useCallback(() => {
-    commit((current) => appendPlayer(current));
-    trackEvent("player_added", { actor_role: "storyteller" });
+    if (commit(appendPlayer))
+      trackEvent("player_added", { actor_role: "storyteller" });
   }, [commit]);
 
   const removePlayer = useCallback(

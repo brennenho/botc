@@ -5,6 +5,7 @@ import {
   mutableSeat,
   mutableToken,
 } from "@/lib/game-data/edit-schema";
+import { MAX_PLAYERS } from "@/lib/game-data/limits";
 import type {
   Seat,
   StorytellerPatch,
@@ -130,6 +131,8 @@ export function patchForEdit(
         roster.delete(id);
     }
     for (const seat of seats.added) {
+      // Another tab may have filled the last seat while this edit was pending.
+      if (roster.size >= MAX_PLAYERS) break;
       if (!roster.has(seat.id)) roster.set(seat.id, seat);
     }
     for (const { id, claimedByPlayer, fields } of seats.changed) {

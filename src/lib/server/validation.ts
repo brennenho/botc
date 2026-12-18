@@ -6,6 +6,7 @@ import {
   mutableToken,
 } from "@/lib/game-data/edit-schema";
 import { customScriptSchema } from "@/lib/game-data/custom-script";
+import { MAX_PLAYERS } from "@/lib/game-data/limits";
 import { GAME_CODE_PATTERN } from "@/lib/game-code";
 
 const gameCode = z
@@ -17,7 +18,7 @@ const gameCode = z
 export const createGameSchema = z
   .object({
     edition: z.union([z.enum(["tb", "bmr", "snv"]), customScriptSchema]),
-    playerCount: z.number().int().min(5).max(20).default(7),
+    playerCount: z.number().int().min(5).max(MAX_PLAYERS).default(7),
   })
   .strict();
 
@@ -33,7 +34,7 @@ export const storytellerPatchSchema = z
     code: gameCode,
     expectedVersion: z.number().int().positive(),
     ...gameEditFields,
-    seats: z.array(mutableSeat).max(20).optional(),
+    seats: z.array(mutableSeat).max(MAX_PLAYERS).optional(),
     gameTokens: z.array(mutableToken).max(250).optional(),
   })
   .refine(
