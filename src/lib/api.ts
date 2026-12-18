@@ -9,6 +9,7 @@ import {
   isApiErrorPayload,
   type AppErrorCode,
 } from "@/lib/app-error";
+import { normalizeGameCode } from "@/lib/game-code";
 import { captureException } from "@/lib/observability/client";
 
 const STORYTELLER_TIMEOUT_MS = 15_000;
@@ -124,13 +125,18 @@ export function createGame(edition: GameScript, playerCount: number) {
 }
 
 export function joinGame(joinCode: string, playerName: string) {
-  return requestJson<{
-    seatId: string;
-    snapshot: PlayerSnapshot;
-  }>("/api/join", {
-    method: "POST",
-    body: JSON.stringify({ joinCode, playerName }),
-  });
+  const join = () =>
+    requestJson<{
+      seatId: string;
+      snapshot: PlayerSnapshot;
+    }>("/api/join", {
+      method: "POST",
+      body: JSON.stringify({ joinCode, playerName }),
+    });
+
+  // Let the first tab establish its join cookie before another tab submits.
+  const lock = `botc:join:${normalizeGameCode(joinCode)}`;
+  return navigator.locks ? navigator.locks.request(lock, join) : join();
 }
 
 export function fetchStorytellerGame(gameCode: string) {

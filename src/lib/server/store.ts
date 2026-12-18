@@ -292,6 +292,7 @@ export async function createGame(
 export async function joinGame(
   joinCode: string,
   playerName: string,
+  credential: string,
 ): Promise<JoinedGame> {
   const normalizedCode = normalizeGameCode(joinCode);
   const normalizedName = playerName.trim();
@@ -302,7 +303,6 @@ export async function joinGame(
     );
   }
 
-  const credential = createSecretToken("pl");
   const { data, error } = (await getSupabaseAdmin().rpc("botc_join_game", {
     p_join_code: normalizedCode,
     p_player_name: normalizedName,
@@ -313,7 +313,7 @@ export async function joinGame(
   const result = (
     data as Array<{
       game_id: string;
-      game_version: number;
+      game_version: number | null;
       seat_id: string;
     }> | null
   )?.[0];
@@ -323,7 +323,9 @@ export async function joinGame(
     });
   }
 
-  await broadcastGameInvalidation(normalizedCode, result.game_version);
+  if (result.game_version !== null) {
+    await broadcastGameInvalidation(normalizedCode, result.game_version);
+  }
   return {
     credential,
     seatId: result.seat_id,
