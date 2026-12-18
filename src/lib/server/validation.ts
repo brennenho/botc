@@ -8,6 +8,19 @@ import {
 import { customScriptSchema } from "@/lib/game-data/custom-script";
 import { MAX_PLAYERS, MIN_STARTING_PLAYERS } from "@/lib/game-data/constants";
 import { GAME_CODE_PATTERN } from "@/lib/game-code";
+import { GameStoreError } from "@/lib/server/errors";
+
+export function parseJsonBody(
+  text: string,
+  message = "Request body must be valid JSON.",
+): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new GameStoreError("invalid_input", message);
+  }
+}
 
 const gameCode = z
   .string()

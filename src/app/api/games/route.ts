@@ -13,7 +13,7 @@ import {
   rateLimitResponse,
 } from "@/lib/server/route-errors";
 import { createGame } from "@/lib/server/store";
-import { createGameSchema } from "@/lib/server/validation";
+import { createGameSchema, parseJsonBody } from "@/lib/server/validation";
 
 async function readGameInput(request: Request) {
   const reader = request.body?.getReader();
@@ -35,13 +35,9 @@ async function readGameInput(request: Request) {
   } finally {
     reader.releaseLock();
   }
-  let data: unknown;
-  try {
-    data = JSON.parse(new TextDecoder().decode(Buffer.concat(chunks, bytes)));
-  } catch {
-    throw new GameStoreError("invalid_input", "Game setup must be valid JSON.");
-  }
-  return createGameSchema.parse(data);
+  const text = new TextDecoder().decode(Buffer.concat(chunks, bytes));
+  const body = parseJsonBody(text, "Game setup must be valid JSON.");
+  return createGameSchema.parse(body);
 }
 
 export async function POST(request: Request) {

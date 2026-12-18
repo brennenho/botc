@@ -12,7 +12,7 @@ import {
   rateLimitResponse,
 } from "@/lib/server/route-errors";
 import { getPlayerSnapshotByCode, joinGame } from "@/lib/server/store";
-import { joinGameSchema } from "@/lib/server/validation";
+import { joinGameSchema, parseJsonBody } from "@/lib/server/validation";
 
 export async function POST(request: Request) {
   const routeContext = { operation: "join_game", request };
@@ -26,7 +26,8 @@ export async function POST(request: Request) {
       return rateLimitResponse(rateLimit.retryAfterSeconds, routeContext);
     }
 
-    const input = joinGameSchema.parse(await request.json());
+    const body = parseJsonBody(await request.text());
+    const input = joinGameSchema.parse(body);
     const existingPlayer = await findExistingPlayer(
       input.joinCode,
       input.playerName,
