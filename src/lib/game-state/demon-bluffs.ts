@@ -14,19 +14,27 @@ export function conflictsWithBluff(
   );
 }
 
+// Keep the queued token's ID so later edits and clears still target it.
+export function isDisplacedBluff(
+  token: GameToken,
+  changes: readonly GameToken[],
+) {
+  if (token.tokenType !== "bluff") return false;
+  const { id, position, roleId } = token;
+  return changes.some(
+    (next) => next.id !== id && conflictsWithBluff(next, position, roleId),
+  );
+}
+
 // Keep the first visible choice in each slot when reading older games.
 export function reconcileDemonBluffs(tokens: readonly GameToken[]) {
   const bluffs: GameToken[] = [];
   return tokens.filter((token) => {
     if (token.tokenType !== "bluff") return true;
-    if (
-      !token.roleId ||
-      !roleById.has(token.roleId) ||
-      !DEMON_BLUFF_SLOTS.includes(token.position) ||
-      bluffs.some((other) =>
-        conflictsWithBluff(other, token.position, token.roleId),
-      )
-    )
+    const { position, roleId } = token;
+    if (!roleId || !roleById.has(roleId)) return false;
+    if (!DEMON_BLUFF_SLOTS.includes(position)) return false;
+    if (bluffs.some((other) => conflictsWithBluff(other, position, roleId)))
       return false;
     bluffs.push(token);
     return true;

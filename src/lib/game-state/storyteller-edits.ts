@@ -12,7 +12,7 @@ import type {
   StorytellerPatch,
   StorytellerSnapshot,
 } from "@/lib/game-data/types";
-import { conflictsWithBluff } from "./demon-bluffs";
+import { isDisplacedBluff } from "./demon-bluffs";
 import { normalizeReminderOrders, normalizeSeatIndexes } from "./normalization";
 
 const seatFields = mutableSeat
@@ -104,20 +104,12 @@ export function createEdit(
       if (!sameValue(previous.get(token.id), token)) changed.push(token);
       previous.delete(token.id);
     }
-    // Moving a bluff displaces its role wherever it is on replay. Its old
-    // token ID may now belong to a different choice in the original slot.
+    // A displaced bluff or a removed seat's tokens may still belong on the
+    // latest board. Resolve those removals on replay.
     const removed = [...previous.values()]
       .filter(
         (token) =>
-          token.tokenType !== "bluff" ||
-          !changed.some(
-            (next) =>
-              next.tokenType === "bluff" && next.roleId === token.roleId,
-          ),
-      )
-      // Remove attached tokens only if the seat is still removable on replay.
-      .filter(
-        (token) =>
+          !isDisplacedBluff(token, changed) &&
           !result.seats?.removed.some((seat) => seat.id === token.seatId),
       )
       .map((token) => token.id);
@@ -168,26 +160,16 @@ export function patchForEdit(
       current.gameTokens.map((token) => [token.id, token]),
     );
     for (const id of tokens?.removed ?? []) inventory.delete(id);
-    for (const token of tokens?.changed ?? []) {
-      // Concurrent choices for an empty slot have different IDs. Keep the
-      // queued ID so a subsequent edit or clear still targets this bluff.
-      if (token.tokenType === "bluff") {
-        for (const other of inventory.values()) {
-          if (
-            other.id !== token.id &&
-            conflictsWithBluff(other, token.position, token.roleId)
-          )
-            inventory.delete(other.id);
-        }
-      }
-      inventory.set(token.id, token);
-    }
+    const changed = tokens?.changed ?? [];
+    for (const token of changed) inventory.set(token.id, token);
     const seatIds = new Set(
       (patch.seats ?? current.seats).map((seat) => seat.id),
     );
     const next = normalizeReminderOrders(
       [...inventory.values()].filter(
-        (token) => !token.seatId || seatIds.has(token.seatId),
+        (token) =>
+          (!token.seatId || seatIds.has(token.seatId)) &&
+          !isDisplacedBluff(token, changed),
       ),
     );
     if (!sameValue(current.gameTokens, next)) patch.gameTokens = next;
