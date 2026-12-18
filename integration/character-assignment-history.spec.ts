@@ -38,7 +38,9 @@ test("@ipad a partial deal appears as one expandable entry in storyteller histor
     .map((seat) => seat.playerName);
   const dealtRoles = await Promise.all(
     dealtPlayers.map((name) =>
-      button(`Change ${name}'s Character`).innerText(),
+      page
+        .getByRole("button", { name: `Change ${name}'s Character` })
+        .innerText(),
     ),
   );
   await button("Distribute Roles").click();

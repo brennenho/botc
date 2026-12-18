@@ -26,7 +26,7 @@ import { usePersistedGrimoireSheetPin } from "@/hooks/use-persisted-grimoire-she
 import { usePersistedNightOrderState } from "@/hooks/use-persisted-night-order-state";
 import { useStorytellerGame } from "@/hooks/use-storyteller-game";
 import { isTerminalGameError } from "@/lib/app-error";
-import { getSetupReminderWarnings } from "@/lib/game-data";
+import { characterSheetTeams, getSetupReminderWarnings } from "@/lib/game-data";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
 import { getAdjacentSeatId } from "@/lib/keyboard-shortcuts";
 import {
@@ -43,7 +43,6 @@ import {
 
 type PickerTarget =
   | { type: "seat"; seatId: string }
-  | { type: "bluff"; slot: number }
   | { type: "reveal"; heading: string; nightStep?: NightOrderStep }
   | null;
 
@@ -52,8 +51,7 @@ type ActiveReveal = {
   nightStep?: NightOrderStep;
 };
 
-const residentTeams = ["townsfolk", "outsider", "minion", "demon"] as const;
-const assignableTeams = [...residentTeams, "traveller"] as const;
+const assignableTeams = [...characterSheetTeams, "traveller"] as const;
 
 export function StorytellerApp({
   initialSnapshot,
@@ -89,7 +87,7 @@ export function StorytellerApp({
   const {
     updateSeat,
     chooseRole,
-    chooseBluff,
+    chooseBluffs,
     addPlayer,
     removePlayer,
     distributeRoles,
@@ -107,6 +105,9 @@ export function StorytellerApp({
         .filter((token) => token.tokenType === "bluff")
         .sort((a, b) => a.position - b.position),
     [snapshot.gameTokens],
+  );
+  const usedRoleIds = snapshot.seats.flatMap((seat) =>
+    seat.roleId ? [seat.roleId] : [],
   );
   const selectedReminder = useMemo(
     () =>
@@ -361,8 +362,9 @@ export function StorytellerApp({
         {!redacted && (
           <DemonBluffRack
             bluffs={bluffs}
-            onChooseBluff={(slot) => setPickerTarget({ type: "bluff", slot })}
-            onClearBluff={(slot) => chooseBluff(slot, null)}
+            editionId={snapshot.game.edition}
+            usedRoleIds={usedRoleIds}
+            onConfirm={chooseBluffs}
           />
         )}
       </div>
@@ -450,37 +452,22 @@ export function StorytellerApp({
           open={pickerTarget !== null}
           editionId={snapshot.game.edition}
           title={
-            pickerTarget?.type === "bluff"
-              ? "Choose a Demon Bluff"
-              : pickerTarget?.type === "reveal"
-                ? `Choose a Character to Show with “${pickerTarget.heading}”`
-                : pickerTarget?.type === "seat"
-                  ? `Choose a Character for ${pickerSeat?.playerName ?? "Player"}`
-                  : "Choose a Character"
+            pickerTarget?.type === "reveal"
+              ? `Choose a Character to Show with “${pickerTarget.heading}”`
+              : pickerTarget?.type === "seat"
+                ? `Choose a Character for ${pickerSeat?.playerName ?? "Player"}`
+                : "Choose a Character"
           }
-          selectedRoleId={
-            pickerTarget?.type === "seat"
-              ? (pickerSeat?.roleId ?? null)
-              : pickerTarget?.type === "bluff"
-                ? (bluffs.find((token) => token.position === pickerTarget.slot)
-                    ?.roleId ?? null)
-                : null
-          }
-          usedRoleIds={snapshot.seats.flatMap((seat) =>
-            seat.roleId ? [seat.roleId] : [],
-          )}
+          selectedRoleId={pickerSeat?.roleId ?? null}
+          usedRoleIds={usedRoleIds}
           bluffRoleIds={bluffs.flatMap((bluff) =>
             bluff.roleId ? [bluff.roleId] : [],
           )}
-          teams={
-            pickerTarget?.type === "bluff" ? residentTeams : assignableTeams
-          }
+          teams={assignableTeams}
           onOpenChange={(open) => !open && setPickerTarget(null)}
           onSelect={(roleId) => {
             if (pickerTarget?.type === "seat")
               chooseRole(pickerTarget.seatId, roleId);
-            if (pickerTarget?.type === "bluff")
-              chooseBluff(pickerTarget.slot, roleId);
             if (pickerTarget?.type === "reveal" && roleId) {
               handlePlayerReveal(
                 { type: "role", heading: pickerTarget.heading, roleId },

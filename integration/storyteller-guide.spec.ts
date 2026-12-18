@@ -324,7 +324,7 @@ test("@smoke Storytellers can use the live controls as they follow the guide", a
   await expect(guide).toBeVisible();
   await button("Assign Mira").click();
   await button("Chef").click();
-  await expect(button("Change Mira's Character")).toBeVisible();
+  await expect(button("Chef, Change Mira's Character")).toBeVisible();
   await expectOrbit(button("Assign Player 2"));
   await expect(button("Clear All")).toBeEnabled();
   await button("Close Players").click();

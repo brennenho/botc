@@ -61,14 +61,12 @@ export function SetupReminderWarningTray({
       <button
         type="button"
         className="board-setup-warning-summary tactile-action"
-        aria-label={`${compactVisible ? "Hide" : "Show"} ${totalMissing} missing setup ${totalMissing === 1 ? "reminder" : "reminders"}`}
         aria-expanded={compactVisible}
         aria-controls={tokenGridId}
         onClick={() => setCompactOpen((open) => !open)}
       >
         <AlertTriangle aria-hidden="true" />
-        <span>Missing reminders</span>
-        <strong aria-hidden="true">{totalMissing}</strong>
+        <span>Missing reminders</span> <strong>{totalMissing}</strong>
       </button>
 
       <header className="board-setup-warning-header">

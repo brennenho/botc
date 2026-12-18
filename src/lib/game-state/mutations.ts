@@ -30,6 +30,7 @@ import {
 } from "@/lib/reminders";
 import { createSetupRoleMetadata, DRUNK_ROLE_ID } from "@/lib/setup-effects";
 
+import { conflictsWithBluff, DEMON_BLUFF_SLOTS } from "./demon-bluffs";
 import {
   resolveGameStateFactories,
   type GameStateFactoryOverrides,
@@ -122,13 +123,28 @@ export function assignSeatRole(
   };
 }
 
+export type DemonBluffChange = { slot: number; roleId: string | null };
+
+export function setDemonBluffs(
+  current: GameState,
+  changes: readonly DemonBluffChange[],
+): StorytellerPatch {
+  let { gameTokens } = current;
+  for (const { slot, roleId } of changes) {
+    const next = setDemonBluff({ ...current, gameTokens }, slot, roleId);
+    if (!next.gameTokens) return {};
+    gameTokens = next.gameTokens;
+  }
+  return { gameTokens };
+}
+
 export function setDemonBluff(
   current: GameState,
   slot: number,
   roleId: string | null,
   factories?: GameStateFactoryOverrides,
 ): StorytellerPatch {
-  if (!Number.isInteger(slot) || slot < 0 || slot > 2) return {};
+  if (!DEMON_BLUFF_SLOTS.includes(slot)) return {};
   const role = roleId ? roleById.get(roleId) : null;
   if (roleId && !role) return {};
 
@@ -136,9 +152,7 @@ export function setDemonBluff(
     (token) => token.tokenType === "bluff" && token.position === slot,
   );
   const gameTokens = current.gameTokens.filter(
-    (token) =>
-      token.tokenType !== "bluff" ||
-      (token.position !== slot && token.roleId !== role?.id),
+    (token) => !conflictsWithBluff(token, slot, roleId),
   );
   if (!role) return { gameTokens };
 

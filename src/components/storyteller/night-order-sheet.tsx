@@ -238,7 +238,7 @@ export function NightOrderPanel({
                 </TokenIcon>
                 <span className="night-order-copy">
                   <span className="night-order-title">
-                    {entry.name}
+                    {entry.name}{" "}
                     {entry.playerName && (
                       <small className="night-order-player">
                         {entry.playerName}
@@ -268,13 +268,6 @@ export function NightOrderPanel({
                         key={`${entry.key}-${action.label}`}
                         type="button"
                         className={cn(active && "is-active")}
-                        aria-label={
-                          active
-                            ? `Cancel Placing ${action.label}`
-                            : `${action.instruction}${
-                                placedCount > 0 ? `, ${placedCount} Placed` : ""
-                              }`
-                        }
                         aria-pressed={active}
                         onClick={(event) => {
                           placementOriginRef.current = event.currentTarget;
@@ -300,6 +293,11 @@ export function NightOrderPanel({
                         <span className="night-reminder-action-meta">
                           {active ? <X /> : <Plus />}
                           <strong>{active ? "Cancel" : "Place"}</strong>
+                          {placedCount > 0 && (
+                            <span className="sr-only">
+                              ({placedCount} placed)
+                            </span>
+                          )}
                         </span>
                       </button>
                     );

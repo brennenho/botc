@@ -52,6 +52,15 @@ describe("backend request validation", () => {
     ).toThrow();
   });
 
+  it("requires a game update but allows clearing seats or tokens", () => {
+    const request = { code: "AB2CD3", expectedVersion: 1 };
+    expect(storytellerPatchSchema.safeParse(request).success).toBe(false);
+    for (const patch of [{ seats: [] }, { gameTokens: [] }]) {
+      const input = { ...request, ...patch };
+      expect(storytellerPatchSchema.parse(input)).toEqual(input);
+    }
+  });
+
   it("accepts compatibility seat fields without making them mutable payload fields", () => {
     const result = storytellerPatchSchema.parse({
       code: "AB2CD3",
@@ -61,6 +70,37 @@ describe("backend request validation", () => {
 
     expect(result.expectedVersion).toBe(4);
     expect(result.seats?.[0]?.claimedByPlayer).toBe(true);
+  });
+
+  it("only accepts Demon bluffs with distinct roles in distinct tray slots", () => {
+    const bluff = {
+      id: crypto.randomUUID(),
+      seatId: null,
+      tokenType: "bluff",
+      roleId: "chef",
+      label: "Chef",
+      position: 0,
+      metadata: {},
+    };
+    const second = {
+      ...bluff,
+      id: crypto.randomUUID(),
+      position: 2,
+      roleId: "monk",
+      label: "Monk",
+    };
+    const valid = (token: unknown) =>
+      storytellerPatchSchema.safeParse({
+        code: "AB2CD3",
+        expectedVersion: 1,
+        gameTokens: [bluff, token],
+      }).success;
+
+    expect(valid(second)).toBe(true);
+    expect(valid({ ...second, position: 0 })).toBe(false);
+    expect(valid({ ...second, position: 3 })).toBe(false);
+    expect(valid({ ...second, roleId: "chef" })).toBe(false);
+    expect(valid({ ...second, roleId: null })).toBe(false);
   });
 
   it("accepts the alignment toggle only as a standalone action", () => {

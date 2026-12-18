@@ -20,6 +20,7 @@ import {
 } from "@/lib/game-data";
 import type { getRoleDistribution } from "@/lib/game-data/distribution";
 import type { Seat } from "@/lib/game-data/types";
+import { DEMON_BLUFF_SLOTS } from "@/lib/game-state/demon-bluffs";
 import { DRUNK_ROLE_ID } from "@/lib/setup-effects";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +40,11 @@ type CatalogSelection =
       selectedRoleId: string | null;
       usedRoleIds: readonly string[];
       bluffRoleIds: readonly string[];
+    }
+  | {
+      selectionMode: "bluffs";
+      selectedRoleIds: string[];
+      usedRoleIds: readonly string[];
     }
   | {
       selectionMode: "multiple";
@@ -64,10 +70,15 @@ export function CharacterCatalog({
   const pool = selection.selectionMode === "multiple" ? selection : undefined;
   const assignment =
     selection.selectionMode === "single" ? selection : undefined;
+  const bluffs = selection.selectionMode === "bluffs" ? selection : undefined;
   const copies = countRoleCopies(
     pool?.selectedRoleIds ??
+      bluffs?.selectedRoleIds ??
       (assignment?.selectedRoleId ? [assignment.selectedRoleId] : []),
   );
+  const usedRoleIds = assignment?.usedRoleIds ?? bluffs?.usedRoleIds;
+  const bluffsFull =
+    bluffs?.selectedRoleIds.length === DEMON_BLUFF_SLOTS.length;
   const travellerContentId = useId();
   const [travellersOpen, setTravellersOpen] = useState(
     roleById.get(assignment?.selectedRoleId ?? "")?.team === "traveller",
@@ -96,12 +107,12 @@ export function CharacterCatalog({
       <CharacterOption
         key={role.id}
         role={role}
-        selectionMode={selection.selectionMode}
+        selectionMode={assignment ? "single" : "multiple"}
         count={count}
         fixedCount={fixedCount}
         assignmentLabel={assignmentLabel}
-        cannotAdd={cannotAdd}
-        inPlay={assignment?.usedRoleIds.includes(role.id) ?? false}
+        cannotAdd={bluffsFull || cannotAdd}
+        inPlay={usedRoleIds?.includes(role.id) ?? false}
         bluff={assignment?.bluffRoleIds.includes(role.id) ?? false}
         onSelect={onSelect}
         onChangeCopies={pool?.onChangeCopies}

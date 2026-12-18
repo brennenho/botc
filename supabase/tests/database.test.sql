@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(24);
 
 select ok(to_regclass('public.games') is not null, 'games table exists');
 select ok(to_regclass('public.seats') is not null, 'seats table exists');
@@ -91,6 +91,11 @@ select lives_ok(
     )
   $$,
   'player join RPC succeeds'
+);
+select results_eq(
+  $$ select seat_id, game_version from public.botc_join_game('TST234', 'Alice', repeat('b', 64)) $$,
+  $$ select id, null::integer from public.seats where game_id = 'pgtap-game' and seat_index = 0 $$,
+  'retrying a claim returns the same seat without publishing another version'
 );
 select is(
   (

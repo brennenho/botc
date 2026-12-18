@@ -1,10 +1,10 @@
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 import {
   playerCookieName,
   setCredentialCookie,
 } from "@/lib/server/auth-cookies";
+import { GameStoreError } from "@/lib/server/errors";
 import { takeRequestRateLimit } from "@/lib/server/rate-limit";
 import {
   gameRouteError,
@@ -12,41 +12,87 @@ import {
   rateLimitResponse,
 } from "@/lib/server/route-errors";
 import { getPlayerSnapshotByCode, joinGame } from "@/lib/server/store";
+import { createSecretToken, hashToken } from "@/lib/server/tokens";
 import { joinGameSchema, parseJsonBody } from "@/lib/server/validation";
 
-export async function POST(request: Request) {
+const joinPath = "/api/join";
+
+export async function POST(request: NextRequest) {
   const routeContext = { operation: "join_game", request };
+  let pendingCookie: string | undefined;
+  let response: NextResponse;
 
   try {
-    const rateLimit = takeRequestRateLimit(request, "games:join", {
-      limit: 60,
-      windowMs: 10 * 60 * 1_000,
-    });
+    const claiming = request.nextUrl.searchParams.has("claim");
+    const rateLimit = takeRequestRateLimit(
+      request,
+      claiming ? "games:claim" : "games:join",
+      {
+        limit: 60,
+        windowMs: 10 * 60 * 1_000,
+      },
+    );
     if (!rateLimit.allowed) {
       return rateLimitResponse(rateLimit.retryAfterSeconds, routeContext);
     }
 
     const body = parseJsonBody(await request.text());
-    const input = joinGameSchema.parse(body);
-    const existingPlayer = await findExistingPlayer(
-      input.joinCode,
-      input.playerName,
-    );
-    if (existingPlayer) return createJoinResponse(existingPlayer);
+    const { joinCode, playerName } = joinGameSchema.parse(body);
+    const normalizedName = playerName.toLocaleLowerCase();
+    const cookieName = `botc_join_${hashToken(`${joinCode}:${normalizedName}`)}`;
+    const credential = request.cookies.get(cookieName)?.value;
+    if (credential) pendingCookie = cookieName;
 
-    const joined = await joinGame(input.joinCode, input.playerName);
-    return createJoinResponse(joined);
+    // Another tab may have finished joining while the redirect was in flight.
+    let player = await findExistingPlayer(request, joinCode, normalizedName);
+    if (!player) {
+      if (!claiming) return prepareJoin(cookieName, credential);
+      if (!credential) {
+        throw new GameStoreError(
+          "invalid_input",
+          "Enable cookies to join a game.",
+        );
+      }
+      player = await joinGame(joinCode, playerName, credential);
+    }
+    response = createJoinResponse(player);
   } catch (error) {
-    return gameRouteError(error, "Unable to join game.", routeContext);
+    response = gameRouteError(error, "Unable to join game.", routeContext);
+    // Keep the proof of ownership when the claim may have committed.
+    if (response.status >= 500) return response;
   }
+
+  if (pendingCookie) {
+    setCredentialCookie(response, pendingCookie, "", {
+      path: joinPath,
+      maxAge: 0,
+    });
+  }
+  return response;
 }
 
-async function findExistingPlayer(joinCode: string, playerName: string) {
-  const cookieStore = await cookies();
-  const cookiePrefix = `botc_pl_${joinCode}_`;
-  const normalizedName = playerName.trim().toLocaleLowerCase();
+// A 307 repeats the POST with the credential already in the browser.
+// If the claim response is lost, the next attempt reuses that credential.
+function prepareJoin(cookieName: string, credential = createSecretToken("pl")) {
+  const response = new NextResponse(null, {
+    status: 307,
+    headers: { ...privateResponseHeaders, Location: `${joinPath}?claim` },
+  });
+  setCredentialCookie(response, cookieName, credential, {
+    path: joinPath,
+    maxAge: 10 * 60,
+  });
+  return response;
+}
 
-  for (const cookie of cookieStore.getAll()) {
+async function findExistingPlayer(
+  request: NextRequest,
+  joinCode: string,
+  normalizedName: string,
+) {
+  const cookiePrefix = `botc_pl_${joinCode}_`;
+
+  for (const cookie of request.cookies.getAll()) {
     if (!cookie.name.startsWith(cookiePrefix)) continue;
     const seatId = cookie.name.slice(cookiePrefix.length);
     if (!seatId) continue;
@@ -62,8 +108,14 @@ async function findExistingPlayer(joinCode: string, playerName: string) {
       ) {
         return { credential: cookie.value, seatId, snapshot };
       }
-    } catch {
-      // Ignore expired player cookies and continue looking for a valid seat.
+    } catch (error) {
+      if (
+        error instanceof GameStoreError &&
+        (error.code === "not_found" || error.code === "unauthorized")
+      ) {
+        continue;
+      }
+      throw error;
     }
   }
 

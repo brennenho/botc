@@ -72,11 +72,11 @@ describe("SetupReminderWarningTray", () => {
     );
 
     const summary = screen.getByRole("button", {
-      name: "Show 4 missing setup reminders",
+      name: "Missing reminders 4",
     });
     await user.click(summary);
     expect(summary).toHaveAttribute("aria-expanded", "true");
-    expect(summary).toHaveAccessibleName("Hide 4 missing setup reminders");
+    expect(summary).toHaveAccessibleName("Missing reminders 4");
 
     const definition = getReminderDefinition(
       roleById.get("washerwoman")!,

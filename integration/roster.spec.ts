@@ -7,6 +7,55 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
+test("@smoke roster and token edits keep the last nonblank player name", async ({
+  createActor,
+}) => {
+  const actor = await createActor();
+  const { page } = actor;
+  const { snapshot } = await createGameViaApi(actor);
+  const { joinCode, version } = snapshot.game;
+  await page.goto(`/game/${joinCode}/storyteller`);
+  await rotateStorytellerIfPrompted(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+
+  await button("Players").click();
+  const name = page.getByLabel("Name for seat 1", { exact: true });
+  await name.fill("  Mira  ");
+  await name.press("Enter");
+  await expect(name).toHaveValue("Mira");
+
+  for (const draft of ["", "   ", "  Mira  "]) {
+    await name.fill(draft);
+    await name.press("Tab");
+    await expect(name).toHaveValue("Mira");
+  }
+  await name.fill("Discard");
+  await name.press("Escape");
+  await expect(name).toHaveValue("Mira");
+  await button("Close Players").click();
+
+  const tokenName = page.getByRole("textbox", { name: "Rename Mira" });
+  await button("Rename Mira").click();
+  await expect(tokenName).toBeFocused();
+  await tokenName.fill("Discard");
+  await tokenName.press("Escape");
+  await button("Rename Mira").click();
+  await expect(tokenName).toHaveValue("Mira");
+  await page.keyboard.type("  Robin  ");
+  await tokenName.press("Enter");
+  await expect(button("Rename Robin")).toBeVisible();
+
+  await button("Players").click();
+  await expect(name).toHaveValue("Robin");
+  await expect
+    .poll(async () => {
+      const { game, seats } = await getStorytellerSnapshot(actor, joinCode);
+      return { version: game.version, name: seats[0]!.playerName };
+    })
+    .toEqual({ version: version + 2, name: "Robin" });
+});
+
 test("a game can drop below five players after creation", async ({
   createActor,
 }) => {
@@ -85,7 +134,7 @@ test("@smoke the Players panel keeps character names aligned during a partial de
   await button("Assign Player 2").click();
   await button("Imp").click();
   await expect(button("Clear All")).toBeEnabled();
-  await expect(button("Change Player 2's Character")).toBeVisible();
+  await expect(button("Imp, Change Player 2's Character")).toBeVisible();
 
   for (const [column, count] of [
     [".roster-role .character-token", 2],

@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
+import { DemonBluffRack } from "@/components/storyteller/demon-bluff-rack";
 import { RoleDistributionDialog } from "@/components/storyteller/role-distribution-dialog";
 
 import { createSeat } from "@/lib/game-state";
@@ -15,6 +16,51 @@ const script = { name: "Test script", roleIds: ["villageidiot", "imp"] };
 afterEach(cleanup);
 
 describe("character selection", () => {
+  it("keeps the bluff draft private and only saves edited slots across a refresh", async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    const props = {
+      editionId: script,
+      usedRoleIds: ["villageidiot"],
+      onConfirm,
+    };
+    const { rerender } = render(<DemonBluffRack {...props} bluffs={[]} />);
+    const button = (name: string) => screen.getByRole("button", { name });
+    const rack = button("Demon Bluffs");
+    await user.click(rack);
+    expect(button("Confirm")).toBeDisabled();
+    await user.click(button("Imp"));
+    await user.keyboard("{Escape}");
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    await user.click(rack);
+    expect(button("Imp")).toHaveAttribute("aria-pressed", "false");
+    await user.click(button("Village Idiot In play"));
+    expect(
+      screen.queryByRole("group", { name: "Village Idiot copies" }),
+    ).toBeNull();
+    rerender(
+      <DemonBluffRack
+        {...props}
+        bluffs={[
+          {
+            id: "remote",
+            seatId: null,
+            tokenType: "bluff",
+            position: 2,
+            roleId: "imp",
+            label: "Imp",
+            metadata: {},
+          },
+        ]}
+      />,
+    );
+    await user.click(button("Confirm"));
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith([
+      { slot: 0, roleId: "villageidiot" },
+    ]);
+  });
+
   it("shows the role name and assignment status in the selectable row", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
@@ -35,7 +81,7 @@ describe("character selection", () => {
     );
 
     const role = screen.getByRole("button", {
-      name: "Village Idiot, in play, demon bluff",
+      name: "Village Idiot In play · Demon bluff",
     });
     expect(role).toHaveTextContent("Village Idiot");
     expect(role).toHaveTextContent("In play · Demon bluff");
@@ -138,7 +184,7 @@ describe("character selection", () => {
       within(demon).getByLabelText("1 in setup, 1 expected"),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Imp, Assigned to Sam" }),
+      screen.getByRole("button", { name: "Imp Assigned to Sam" }),
     ).toBeDisabled();
     const headings = screen.getAllByRole("heading", { level: 3 });
     expect(headings.at(-1)).toHaveTextContent("Travellers");
@@ -243,7 +289,7 @@ describe("character selection", () => {
       ).getByLabelText("3 in setup, 3 expected"),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Drunk, Assigned to Player 4" }),
+      screen.getByRole("button", { name: "Drunk Assigned to Player 4" }),
     ).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Imp" }));
     await user.click(screen.getByRole("button", { name: "Distribute Roles" }));

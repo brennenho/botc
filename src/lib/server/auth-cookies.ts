@@ -17,6 +17,7 @@ export function setCredentialCookie(
   response: NextResponse,
   name: string,
   credential: string,
+  { path = "/", maxAge = GAME_RETENTION_SECONDS } = {},
 ) {
   response.cookies.set({
     name,
@@ -24,7 +25,7 @@ export function setCredentialCookie(
     httpOnly: true,
     sameSite: "lax",
     secure: env.NODE_ENV === "production",
-    path: "/",
-    maxAge: GAME_RETENTION_SECONDS,
+    path,
+    maxAge,
   });
 }

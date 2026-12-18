@@ -1,68 +1,135 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { Pencil, Plus, X } from "lucide-react";
+import { useState } from "react";
 
 import { CharacterToken } from "@/components/grimoire/character-token";
-import { IconButton } from "@/components/ui/icon-button";
-import { roleById } from "@/lib/game-data";
-import type { GameToken } from "@/lib/game-data/types";
+import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
+import { Button } from "@/components/ui/button";
+import { characterSheetTeams, roleById } from "@/lib/game-data";
+import type { GameScript, GameToken } from "@/lib/game-data/types";
+import type { DemonBluffChange } from "@/lib/game-state";
+import { DEMON_BLUFF_SLOTS } from "@/lib/game-state/demon-bluffs";
 import { cn } from "@/lib/utils";
+
+type Slots = (string | null)[];
 
 export function DemonBluffRack({
   bluffs,
-  onChooseBluff,
-  onClearBluff,
+  editionId,
+  usedRoleIds,
+  onConfirm,
 }: {
   bluffs: GameToken[];
-  onChooseBluff: (slot: number) => void;
-  onClearBluff: (slot: number) => void;
+  editionId: GameScript;
+  usedRoleIds: string[];
+  onConfirm: (changes: DemonBluffChange[]) => void;
 }) {
+  const saved = DEMON_BLUFF_SLOTS.map(
+    (slot) => bluffs.find((token) => token.position === slot)?.roleId ?? null,
+  );
+  const [draft, setDraft] = useState<{ initial: Slots; slots: Slots } | null>(
+    null,
+  );
+  const slots = draft?.slots ?? saved;
+  const selected = slots.filter((id) => id !== null);
+  // Only submit changed slots so a refresh during selection keeps unrelated edits.
+  const changes = slots.flatMap((roleId, slot) =>
+    draft && draft.initial[slot] !== roleId ? [{ slot, roleId }] : [],
+  );
+
+  function toggle(roleId: string) {
+    if (!draft) return;
+    const removing = slots.includes(roleId);
+    const index = slots.indexOf(removing ? roleId : null);
+    if (index < 0) return;
+    const next = [...slots];
+    next[index] = removing ? null : roleId;
+    setDraft({ ...draft, slots: next });
+  }
+
+  const names = bluffs.map((bluff) => bluff.label).join(", ");
+  const EditIcon = names ? Pencil : Plus;
+
   return (
-    <section className="board-bluff-rack" aria-label="Demon Bluffs">
-      <header className="bluff-rack-header">
-        <span className="bluff-rack-label">Demon Bluffs</span>
-      </header>
-      <div className="bluff-slots">
-        {[0, 1, 2].map((slot) => {
-          const token = bluffs.find((bluff) => bluff.position === slot);
-          const role = token?.roleId ? roleById.get(token.roleId) : null;
-          return (
-            <div key={slot} className="bluff-slot-control">
-              <button
-                type="button"
-                className={cn(
-                  "bluff-slot tactile-action tactile-surface",
-                  role && "has-role",
-                )}
-                aria-label={
-                  role
-                    ? `Change ${role.name} Demon Bluff`
-                    : `Set Demon Bluff ${slot + 1}`
-                }
-                onClick={() => onChooseBluff(slot)}
-              >
-                {role ? (
-                  <CharacterToken role={role} size="sm" />
-                ) : (
-                  <Plus className="size-4" />
-                )}
-              </button>
-              {role ? (
-                <IconButton
-                  label={`Clear ${role.name} Demon Bluff`}
-                  size="sm"
-                  variant="quiet"
-                  tooltipSide="top"
-                  className="token-clear-button bluff-slot-clear size-4"
-                  onClick={() => onClearBluff(slot)}
-                >
-                  <X className="size-2.5" />
-                </IconButton>
-              ) : null}
+    <>
+      <button
+        type="button"
+        className="board-bluff-rack"
+        aria-label={names ? `Demon Bluffs, ${names}` : "Demon Bluffs"}
+        aria-haspopup="dialog"
+        onClick={() => setDraft({ initial: saved, slots: saved })}
+      >
+        <span className="bluff-rack-header">
+          <span className="bluff-rack-label">Demon Bluffs</span>
+          <EditIcon className="size-3.5" aria-hidden="true" />
+        </span>
+        <span className="bluff-slots">
+          {saved.map((id, slot) => {
+            const role = id && roleById.get(id);
+            return (
+              <span key={slot} className={cn("bluff-slot", role && "has-role")}>
+                {role && <CharacterToken role={role} />}
+              </span>
+            );
+          })}
+        </span>
+      </button>
+      <CharacterSelectionDialog
+        open={draft !== null}
+        title="Choose Demon Bluffs"
+        closeLabel="Close Demon Bluffs"
+        editionId={editionId}
+        teams={characterSheetTeams}
+        selectionMode="bluffs"
+        selectedRoleIds={selected}
+        usedRoleIds={usedRoleIds}
+        onOpenChange={(open) => !open && setDraft(null)}
+        onSelect={toggle}
+        footer={
+          <>
+            <div className="flex min-w-0 items-center gap-2 text-sm">
+              <strong className="shrink-0 font-semibold" aria-live="polite">
+                {selected.length} of {slots.length} selected
+              </strong>
+              {selected.map((id) => {
+                const role = roleById.get(id);
+                if (!role) return null;
+                return (
+                  <Button
+                    key={id}
+                    variant="secondary"
+                    className="min-w-0 shrink gap-1 pr-2 pl-1 text-xs lg:text-sm"
+                    aria-label={`Remove ${role.name}`}
+                    onClick={() => toggle(id)}
+                  >
+                    <CharacterToken role={role} />
+                    <span className="truncate max-md:hidden">{role.name}</span>
+                    <X
+                      className="size-3.5 shrink-0 text-[var(--ink-muted)]"
+                      aria-hidden="true"
+                    />
+                  </Button>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
-    </section>
+            <div className="flex justify-end gap-2">
+              <Button variant="quiet" onClick={() => setDraft(null)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={!changes.length}
+                onClick={() => {
+                  onConfirm(changes);
+                  setDraft(null);
+                }}
+              >
+                Confirm
+              </Button>
+            </div>
+          </>
+        }
+      />
+    </>
   );
 }

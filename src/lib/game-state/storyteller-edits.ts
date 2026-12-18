@@ -7,10 +7,12 @@ import {
 } from "@/lib/game-data/edit-schema";
 import { MAX_PLAYERS } from "@/lib/game-data/constants";
 import type {
+  GameToken,
   Seat,
   StorytellerPatch,
   StorytellerSnapshot,
 } from "@/lib/game-data/types";
+import { isDisplacedBluff } from "./demon-bluffs";
 import { normalizeReminderOrders, normalizeSeatIndexes } from "./normalization";
 
 const seatFields = mutableSeat
@@ -97,15 +99,17 @@ export function createEdit(
     const previous = new Map(
       current.gameTokens.map((token) => [token.id, token]),
     );
-    const changed = [];
+    const changed: GameToken[] = [];
     for (const token of gameTokens) {
       if (!sameValue(previous.get(token.id), token)) changed.push(token);
       previous.delete(token.id);
     }
-    // Remove attached tokens only if the seat is still removable on replay.
+    // A displaced bluff or a removed seat's tokens may still belong on the
+    // latest board. Resolve those removals on replay.
     const removed = [...previous.values()]
       .filter(
         (token) =>
+          !isDisplacedBluff(token, changed) &&
           !result.seats?.removed.some((seat) => seat.id === token.seatId),
       )
       .map((token) => token.id);
@@ -156,13 +160,16 @@ export function patchForEdit(
       current.gameTokens.map((token) => [token.id, token]),
     );
     for (const id of tokens?.removed ?? []) inventory.delete(id);
-    for (const token of tokens?.changed ?? []) inventory.set(token.id, token);
+    const changed = tokens?.changed ?? [];
+    for (const token of changed) inventory.set(token.id, token);
     const seatIds = new Set(
       (patch.seats ?? current.seats).map((seat) => seat.id),
     );
     const next = normalizeReminderOrders(
       [...inventory.values()].filter(
-        (token) => !token.seatId || seatIds.has(token.seatId),
+        (token) =>
+          (!token.seatId || seatIds.has(token.seatId)) &&
+          !isDisplacedBluff(token, changed),
       ),
     );
     if (!sameValue(current.gameTokens, next)) patch.gameTokens = next;

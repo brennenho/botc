@@ -12,9 +12,10 @@ import {
   patchSeat,
   placeReminder,
   resetTokenPositions,
-  setDemonBluff,
+  setDemonBluffs,
   setPlayerPosition,
   setReminderPlacement,
+  type DemonBluffChange,
   type MutableSeatPatch,
 } from "@/lib/game-state";
 import type { CanvasPosition, ReminderPlacement } from "@/lib/grimoire-canvas";
@@ -45,14 +46,16 @@ export function useGrimoireActions({ commit }: UseGrimoireActionsOptions) {
     [commit],
   );
 
-  const chooseBluff = useCallback(
-    (slot: number, roleId: string | null) => {
-      commit((current) => setDemonBluff(current, slot, roleId));
-      trackEvent("demon_bluff_assigned", {
-        actor_role: "storyteller",
-        slot,
-        assigned: roleId !== null,
-      });
+  const chooseBluffs = useCallback(
+    (changes: DemonBluffChange[]) => {
+      if (!commit((current) => setDemonBluffs(current, changes))) return;
+      for (const { slot, roleId } of changes) {
+        trackEvent("demon_bluff_assigned", {
+          actor_role: "storyteller",
+          slot,
+          assigned: roleId !== null,
+        });
+      }
     },
     [commit],
   );
@@ -130,7 +133,7 @@ export function useGrimoireActions({ commit }: UseGrimoireActionsOptions) {
   return {
     updateSeat,
     chooseRole,
-    chooseBluff,
+    chooseBluffs,
     addPlayer,
     removePlayer,
     distributeRoles,

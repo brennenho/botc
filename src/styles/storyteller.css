@@ -657,6 +657,7 @@
 }
 
 .night-controls {
+  --control-text-muted: rgb(35 38 34 / 76%);
   display: flex;
   gap: 7px;
   padding: 12px 14px;
@@ -684,9 +685,7 @@
   border-bottom: 1px solid rgb(35 38 34 / 9%);
   color: var(--ink);
   background: transparent;
-  transition:
-    background-color 120ms ease,
-    opacity 120ms ease;
+  transition: background-color 120ms ease;
 }
 
 .night-order-row:hover {
@@ -694,8 +693,12 @@
 }
 
 .night-order-row.is-complete {
-  opacity: 0.42;
+  color: var(--ink-muted);
   background: rgb(35 38 34 / 4%);
+}
+
+.night-order-row.is-complete :is(.character-token, .token-icon) {
+  opacity: 0.42;
 }
 
 .night-order-row-main {
@@ -729,8 +732,8 @@
 }
 
 .night-order-player {
-  margin-left: 6px;
-  color: rgb(35 38 34 / 42%);
+  margin-left: 3px;
+  color: var(--ink-muted);
   font-size: inherit;
   font-weight: 450;
 }
@@ -738,7 +741,7 @@
 .night-order-description {
   display: block;
   margin-top: 2px;
-  color: rgb(35 38 34 / 48%);
+  color: var(--ink-muted);
   font-size: var(--text-body-sm);
   line-height: 1.55;
 }
@@ -839,7 +842,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 3px;
-  color: rgb(83 61 34 / 62%);
+  color: #533d22;
   font-family: var(--font-utility);
   font-size: 8px;
   line-height: 1.1;
@@ -894,7 +897,7 @@
 }
 
 .night-reveal-action-meta {
-  color: rgb(49 93 90 / 72%);
+  color: #315d5a;
   font-family: var(--font-utility);
   font-size: 8px;
   font-weight: 600;
@@ -919,14 +922,14 @@
   place-items: center;
   border: 1px solid rgb(35 38 34 / 16%);
   border-radius: 50%;
-  color: rgb(35 38 34 / 48%);
+  color: var(--ink-muted);
   font-family: var(--font-utility);
   font-size: var(--text-caption);
 }
 
 .night-empty {
   padding: 60px 20px;
-  color: rgb(35 38 34 / 45%);
+  color: var(--ink-muted);
   font-size: 12px;
   text-align: center;
 }

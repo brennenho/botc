@@ -8,6 +8,7 @@ import {
 import { customScriptSchema } from "@/lib/game-data/custom-script";
 import { MAX_PLAYERS, MIN_STARTING_PLAYERS } from "@/lib/game-data/constants";
 import { GAME_CODE_PATTERN } from "@/lib/game-code";
+import { reconcileDemonBluffs } from "@/lib/game-state/demon-bluffs";
 import { GameStoreError } from "@/lib/server/errors";
 
 export function parseJsonBody(
@@ -53,8 +54,20 @@ export const storytellerPatchSchema = z
     expectedVersion: z.number().int().positive(),
     ...gameEditFields,
     seats: z.array(mutableSeat).max(MAX_PLAYERS).optional(),
-    gameTokens: z.array(mutableToken).max(250).optional(),
+    gameTokens: z
+      .array(mutableToken)
+      .max(250)
+      .refine(
+        (tokens) => reconcileDemonBluffs(tokens).length === tokens.length,
+        "Demon bluffs must have distinct characters in separate valid slots.",
+      )
+      .optional(),
   })
+  .refine(
+    ({ code: _code, expectedVersion: _version, ...patch }) =>
+      Object.values(patch).some((value) => value !== undefined),
+    "Include at least one game update.",
+  )
   .refine(
     ({ setAlignment, phase, dayNumber, seats, gameTokens }) =>
       !setAlignment ||
