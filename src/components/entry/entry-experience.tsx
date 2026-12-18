@@ -345,7 +345,8 @@ export function EntryExperience({
                         >
                           <CharacterSheet
                             sheetId={customScript}
-                            className="min-h-0 flex-1"
+                            className="min-h-0 flex-1 overflow-y-auto"
+                            tabIndex={0}
                           />
                         </Sheet>
                       </div>

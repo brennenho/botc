@@ -149,10 +149,9 @@ export function GameInviteControl({
           type="button"
           className="join-code-control"
           onClick={() => handleOpenChange(true)}
-          aria-label={`Invite players to game ${joinCode}`}
           aria-keyshortcuts="J"
         >
-          <span className="utility-label">Invite players</span>
+          <span className="utility-label">Invite players</span>{" "}
           <strong>{joinCode}</strong>
           <Share2 className="size-3.5" aria-hidden="true" />
         </button>

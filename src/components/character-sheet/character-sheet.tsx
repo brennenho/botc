@@ -75,11 +75,13 @@ export function CharacterSheet({
   variant = "embedded",
   topNavigation,
   className,
+  tabIndex,
 }: {
   sheetId: CharacterSheetId | CustomScript;
   variant?: "embedded" | "standalone";
   topNavigation?: ReactNode;
   className?: string;
+  tabIndex?: number;
 }) {
   const editionDefinition =
     sheetId === "travellers" ? null : getCharacterSheetDefinition(sheetId);
@@ -90,11 +92,8 @@ export function CharacterSheet({
   const custom = typeof sheetId === "object" ? sheetId : null;
   return (
     <article
-      className={cn(
-        "character-sheet text-[var(--ink)]",
-        variant === "embedded" && "h-full overflow-y-auto",
-        className,
-      )}
+      className={cn("character-sheet text-[var(--ink)]", className)}
+      tabIndex={tabIndex}
     >
       {topNavigation}
       <header
@@ -127,7 +126,7 @@ export function CharacterSheet({
             )}
           />
           <div className="min-w-0 border-l border-black/12 pl-4">
-            <p className="font-mono text-[10px] font-medium tracking-normal text-black/48 uppercase">
+            <p className="font-mono text-[10px] font-medium tracking-normal text-[var(--ink-muted)] uppercase">
               Character Sheet
             </p>
             <h1
@@ -146,7 +145,7 @@ export function CharacterSheet({
               <p className="mt-1 text-sm text-black/65">by {custom.author}</p>
             )}
             {variant === "standalone" && typeof sheetId === "string" ? (
-              <p className="mt-2 max-w-2xl text-[12px] leading-[1.5] text-black/52 sm:text-[13px]">
+              <p className="mt-2 max-w-2xl text-[12px] leading-[1.5] text-[var(--ink-muted)] sm:text-[13px]">
                 {sheetIntroductions[sheetId]}
               </p>
             ) : null}
@@ -291,7 +290,9 @@ function SheetSection({
         >
           {label}
         </h2>
-        <span className="font-mono text-[10px] text-black/38">{count}</span>
+        <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+          {count}
+        </span>
       </header>
       <ul className="divide-y divide-black/[0.075] px-3">{children}</ul>
     </section>

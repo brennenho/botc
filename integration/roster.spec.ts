@@ -134,7 +134,7 @@ test("@smoke the Players panel keeps character names aligned during a partial de
   await button("Assign Player 2").click();
   await button("Imp").click();
   await expect(button("Clear All")).toBeEnabled();
-  await expect(button("Change Player 2's Character")).toBeVisible();
+  await expect(button("Imp, Change Player 2's Character")).toBeVisible();
 
   for (const [column, count] of [
     [".roster-role .character-token", 2],

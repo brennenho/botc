@@ -124,6 +124,7 @@ test("@ipad reminder placement yields the full board and restores Night Order", 
   await expect(sideSheet).not.toHaveAttribute("data-suspended", "");
   await expect(nightOrder).toBeVisible();
   await expect(reminderAction).toBeFocused();
+  await expect(reminderAction).toHaveAccessibleName(/\(1 placed\)$/);
   await expect(poisonerStep).toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(() => nightOrderList.evaluate((list) => list.scrollTop))
@@ -228,7 +229,7 @@ test("@ipad missing setup reminders place directly from the compact tray", async
   await expect(setup.getByRole("listitem")).toContainText([assignment]);
 
   const summary = storyteller.page.getByRole("button", {
-    name: "Show 2 missing setup reminders",
+    name: "Missing reminders 2",
   });
   await expect(summary).toBeVisible();
   await expect(summary).toHaveAttribute("aria-expanded", "false");
@@ -261,7 +262,7 @@ test("@ipad missing setup reminders place directly from the compact tray", async
   await expect(townsfolkAction).toBeVisible();
   const accessibilityResults = await new AxeBuilder({ page: storyteller.page })
     .include(".board-setup-warning")
-    .withTags(["wcag2a", "wcag2aa"])
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(accessibilityResults.violations).toEqual([]);
   await townsfolkAction.click();
@@ -289,7 +290,7 @@ test("@ipad missing setup reminders place directly from the compact tray", async
   ).toBeVisible();
   await expect(
     storyteller.page.getByRole("button", {
-      name: "Hide 1 missing setup reminder",
+      name: "Missing reminders 1",
     }),
   ).toHaveAttribute("aria-expanded", "true");
   await expect(townsfolkAction).toHaveCount(0);

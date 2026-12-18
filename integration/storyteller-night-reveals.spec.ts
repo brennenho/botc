@@ -76,7 +76,7 @@ test("@ipad night reveals complete only the originating step on return to the gr
   await expect(scarletWoman).toHaveAttribute("aria-pressed", "false");
 
   await showCharacter.click();
-  await button("Imp, in play").click();
+  await button("Imp In play").click();
   await returnToGrimoire();
   await expect(scarletWoman).toHaveAttribute("aria-pressed", "true");
   await expect(step("The Imp chooses")).toHaveAttribute(

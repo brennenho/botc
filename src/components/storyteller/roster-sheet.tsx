@@ -134,7 +134,9 @@ export function RosterPanel({
                   <button
                     type="button"
                     className={cn("roster-role", !role && "is-empty")}
-                    aria-label={roleAction}
+                    aria-label={
+                      role ? `${role.name}, ${roleAction}` : roleAction
+                    }
                     aria-haspopup="dialog"
                     data-guide-target={
                       seat === (unassigned ?? seats[0]) ? "players" : undefined

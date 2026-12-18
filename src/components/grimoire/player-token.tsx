@@ -190,8 +190,7 @@ function PlayerTokenFace({
 
   return (
     <span className="public-open-seat" aria-hidden="true">
-      <strong>{model.seatIndex + 1}</strong>
-      <span>Open</span>
+      <strong>{model.seatIndex + 1}</strong> <span>Open</span>
     </span>
   );
 }
@@ -214,10 +213,10 @@ function getTokenAriaLabel({
       ? `, ${visibleRole.name}${model.isTraveller ? ", Traveller" : ""}`
       : "";
     if (!model.claimedByPlayer)
-      return `Seat ${model.seatIndex + 1}${roleStatus}, Open`;
+      return `Seat ${model.seatIndex + 1} Open${roleStatus}`;
     const label = redacted
       ? `${model.playerName}, Character Hidden`
-      : `${model.playerName}${roleStatus}`;
+      : `${model.playerName}${roleStatus || ", Not Assigned"}`;
     if (!presenceStatus) return label;
     return `${label}, ${presenceStatus === "online" ? "Online" : "Disconnected"}`;
   }

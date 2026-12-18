@@ -72,7 +72,7 @@ describe("GameInviteControl", () => {
     render(<TestGameInviteControl joinCode="abc234" actorRole="storyteller" />);
 
     await user.click(
-      screen.getByRole("button", { name: "Invite players to game abc234" }),
+      screen.getByRole("button", { name: "Invite players abc234" }),
     );
 
     const dialog = screen.getByRole("dialog", { name: "Invite Players" });
@@ -115,7 +115,7 @@ describe("GameInviteControl", () => {
     render(<TestGameInviteControl joinCode="ABC234" actorRole="player" />);
 
     await user.click(
-      screen.getByRole("button", { name: "Invite players to game ABC234" }),
+      screen.getByRole("button", { name: "Invite players ABC234" }),
     );
     await user.click(screen.getByRole("button", { name: "Copy link" }));
 
@@ -142,7 +142,7 @@ describe("GameInviteControl", () => {
     render(<TestGameInviteControl joinCode="ABC234" actorRole="storyteller" />);
 
     await user.click(
-      screen.getByRole("button", { name: "Invite players to game ABC234" }),
+      screen.getByRole("button", { name: "Invite players ABC234" }),
     );
     await user.click(await screen.findByRole("button", { name: "Share link" }));
 

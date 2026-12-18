@@ -45,7 +45,6 @@ export function CharacterOption({
         type="button"
         variant="quiet"
         className="character-option-button"
-        aria-label={`${role.name}${assignmentLabel ? `, ${assignmentLabel}` : ""}${inPlay ? ", in play" : ""}${bluff ? ", demon bluff" : ""}`}
         aria-pressed={selectionMode === "multiple" ? selected : undefined}
         aria-current={selectionMode === "single" && selected ? true : undefined}
         disabled={cannotAdd && !selected}
@@ -60,8 +59,7 @@ export function CharacterOption({
           )}
         </span>
         <span className="character-option-label">
-          {role.name}
-          {status && <small>{status}</small>}
+          {role.name} {status && <small>{status}</small>}
         </span>
       </Button>
       {copyLimit > 1 && onChangeCopies && (

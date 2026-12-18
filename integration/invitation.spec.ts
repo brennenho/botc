@@ -16,7 +16,7 @@ test("@smoke invitation surfaces fit the viewport", async ({ createActor }) => {
   await rotateStorytellerIfPrompted(storyteller.page);
 
   await storyteller.page
-    .getByRole("button", { name: `Invite players to game ${joinCode}` })
+    .getByRole("button", { name: `Invite players ${joinCode}` })
     .click();
 
   const dialog = storyteller.page.getByRole("dialog", {
