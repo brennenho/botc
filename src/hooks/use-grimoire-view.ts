@@ -6,6 +6,7 @@ import type { GamePanelView } from "@/components/storyteller/game-panel";
 import type { GrimoirePanel } from "@/components/storyteller/grimoire-side-sheet";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
 import { getAdjacentSeatId } from "@/lib/keyboard-shortcuts";
+import type { NightOrderStep } from "@/lib/night-order-state";
 import type { ReminderDefinition } from "@/lib/reminders";
 import { shouldUseCompactTownLayout } from "@/lib/town-circle-layout";
 import {
@@ -15,6 +16,10 @@ import {
 
 const guideSteps = ["players", "token", "arrange", "info", "game"] as const;
 export type GuideStep = (typeof guideSteps)[number];
+
+export type PendingReminder = ReminderDefinition & {
+  nightStep?: NightOrderStep;
+};
 
 type Guide = {
   step: GuideStep;
@@ -27,7 +32,7 @@ type GrimoireView = {
   openPanel: GrimoirePanel;
   selectedSeatId: string | null;
   selectedReminderId: string | null;
-  pendingReminder: ReminderDefinition | null;
+  pendingReminder: PendingReminder | null;
 };
 
 const board: GrimoireView = {
@@ -219,7 +224,7 @@ export function useGrimoireView(
     reset: () => setView(board),
     clearSeat: () => setView({ ...view, selectedSeatId: null }),
     clearReminder: () => setView({ ...view, selectedReminderId: null }),
-    setPendingReminder: (reminder: ReminderDefinition | null) =>
+    setPendingReminder: (reminder: PendingReminder | null) =>
       setView({ ...view, pendingReminder: reminder }),
   };
 }

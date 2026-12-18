@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createDefaultNightOrderState,
   normalizeNightOrderState,
+  setNightOrderStepComplete,
 } from "@/lib/night-order-state";
 
 describe("night order state", () => {
@@ -21,6 +22,27 @@ describe("night order state", () => {
       scope: "alive",
       completed: {},
     });
+  });
+
+  it("completes the originating step once and still allows manual undo", () => {
+    const step = {
+      viewKey: "2:other:alive",
+      entryKey: "poisoner-seat-b",
+    } as const;
+    const state = normalizeNightOrderState({
+      trackedNight: 3,
+      night: "other",
+      scope: "all",
+      completed: { "2:other:alive": ["dusk"], "3:other:all": ["imp"] },
+    });
+
+    const done = setNightOrderStepComplete(state, step, true);
+    expect(done.completed).toEqual({
+      "2:other:alive": ["dusk", "poisoner-seat-b"],
+      "3:other:all": ["imp"],
+    });
+    expect(setNightOrderStepComplete(done, step, true)).toBe(done);
+    expect(setNightOrderStepComplete(done, step, false)).toEqual(state);
   });
 
   it("normalizes persisted filters and completed entries", () => {

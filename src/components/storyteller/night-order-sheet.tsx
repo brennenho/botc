@@ -9,6 +9,7 @@ import { RevealIcon } from "@/components/storyteller/reveal-icon";
 import { TokenIcon } from "@/components/storyteller/token-icon";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
+import type { PendingReminder } from "@/hooks/use-grimoire-view";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import {
   getNightOrderEntries,
@@ -19,10 +20,12 @@ import {
 import type { GameToken, Seat } from "@/lib/game-data/types";
 import {
   getNightOrderViewKey,
+  setNightOrderStepComplete,
   type NightOrderState,
+  type NightOrderStep,
 } from "@/lib/night-order-state";
 import { cn } from "@/lib/utils";
-import type { ReminderDefinition } from "@/lib/reminders";
+import { getReminderDefinition } from "@/lib/reminders";
 import {
   canShowPlayerReveal,
   getNightRevealActions,
@@ -50,14 +53,11 @@ export function NightOrderPanel({
   gameTokens: GameToken[];
   state: NightOrderState;
   scrollTopRef?: RefObject<number>;
-  pendingReminder: ReminderDefinition | null;
+  pendingReminder: PendingReminder | null;
   onStateChange: (state: NightOrderState) => void;
-  onPlaceReminder: (
-    role: NonNullable<NightOrderEntry["role"]>,
-    action: NightOrderEntry["reminderActions"][number],
-  ) => void;
+  onPlaceReminder: (reminder: PendingReminder) => void;
   onCancelReminderPlacement: () => void;
-  onReveal: (action: NightRevealAction) => void;
+  onReveal: (action: NightRevealAction, step: NightOrderStep) => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const placementOriginRef = useRef<HTMLButtonElement | null>(null);
@@ -155,19 +155,6 @@ export function NightOrderPanel({
 
   const nextEntry = entries.find((entry) => !completed.has(entry.key));
 
-  function toggleComplete(key: string) {
-    const next = new Set(completed);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    onStateChange({
-      ...state,
-      completed: {
-        ...state.completed,
-        [viewKey]: [...next],
-      },
-    });
-  }
-
   return (
     <>
       <div className="night-controls">
@@ -219,6 +206,7 @@ export function NightOrderPanel({
         }}
       >
         {entries.map((entry, index) => {
+          const step = { viewKey, entryKey: entry.key };
           const done = completed.has(entry.key);
           const revealActions = getNightRevealActions(entry);
           return (
@@ -229,7 +217,10 @@ export function NightOrderPanel({
               <button
                 type="button"
                 className="night-order-row-main"
-                onClick={() => toggleComplete(entry.key)}
+                aria-pressed={done}
+                onClick={() =>
+                  onStateChange(setNightOrderStepComplete(state, step, !done))
+                }
               >
                 <span
                   className="night-order-index"
@@ -263,8 +254,9 @@ export function NightOrderPanel({
                 <div className="night-reminder-actions">
                   {entry.reminderActions.map((action) => {
                     const active =
-                      pendingReminder?.roleId === entry.role?.id &&
-                      pendingReminder?.label === action.label;
+                      pendingReminder?.nightStep?.viewKey === viewKey &&
+                      pendingReminder.nightStep.entryKey === entry.key &&
+                      pendingReminder.label === action.label;
                     const placedCount = gameTokens.filter(
                       (token) =>
                         token.tokenType === "reminder" &&
@@ -290,7 +282,10 @@ export function NightOrderPanel({
                             onCancelReminderPlacement();
                             return;
                           }
-                          if (entry.role) onPlaceReminder(entry.role, action);
+                          onPlaceReminder({
+                            ...getReminderDefinition(entry.role, action.label),
+                            nightStep: step,
+                          });
                         }}
                       >
                         <span className="night-reminder-action-icon">
@@ -323,7 +318,7 @@ export function NightOrderPanel({
                         key={`${entry.key}-${action.id}`}
                         type="button"
                         disabled={disabled}
-                        onClick={() => onReveal(action)}
+                        onClick={() => onReveal(action, step)}
                       >
                         <span className="night-reveal-action-icon">
                           <RevealIcon />

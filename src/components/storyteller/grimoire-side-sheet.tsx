@@ -16,16 +16,14 @@ import { PlayerRevealPanel } from "@/components/storyteller/player-reveal-panel"
 import { RosterPanel } from "@/components/storyteller/roster-sheet";
 import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
-import type { NightReminderAction } from "@/lib/game-data/night-reminder-actions";
+import type { PendingReminder } from "@/hooks/use-grimoire-view";
 import type {
   GameEvent,
   GameScript,
   GameToken,
-  Role,
   Seat,
 } from "@/lib/game-data/types";
-import type { NightOrderState } from "@/lib/night-order-state";
-import type { ReminderDefinition } from "@/lib/reminders";
+import type { NightOrderState, NightOrderStep } from "@/lib/night-order-state";
 import type { NightRevealAction, PlayerReveal } from "@/lib/player-reveal";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +82,7 @@ export function GrimoireSideSheet({
   gameTokens: GameToken[];
   pinned: boolean;
   suspended: boolean;
-  pendingReminder: ReminderDefinition | null;
+  pendingReminder: PendingReminder | null;
   referenceView: CharacterReferenceView;
   nightOrderState: NightOrderState;
   onNightOrderStateChange: (state: NightOrderState) => void;
@@ -100,9 +98,9 @@ export function GrimoireSideSheet({
   onDistributeRoles: (roleIds: string[]) => void;
   onClearAssignments: () => void;
   onArrangeCircle: () => void;
-  onPlaceNightReminder: (role: Role, action: NightReminderAction) => void;
+  onPlaceNightReminder: (reminder: PendingReminder) => void;
   onCancelReminderPlacement: () => void;
-  onNightReveal: (action: NightRevealAction) => void;
+  onNightReveal: (action: NightRevealAction, step: NightOrderStep) => void;
   onReveal: (reveal: PlayerReveal) => void;
   onChooseRevealRole: (heading: string) => void;
 }) {

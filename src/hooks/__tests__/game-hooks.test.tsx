@@ -143,7 +143,9 @@ describe("game synchronization hooks", () => {
     });
 
     const { result } = renderHook(() => useStorytellerGame(initial));
-    act(() => result.current.commit({ setAlignment }));
+    act(() => {
+      result.current.commit({ setAlignment });
+    });
 
     expect(result.current.saveState).toBe("saving");
     expect(result.current.snapshot.seats).toEqual(expectedSeats);
@@ -208,7 +210,9 @@ describe("game synchronization hooks", () => {
     act(() => {
       window.dispatchEvent(new Event("offline"));
     });
-    act(() => result.current.commit({ phase: "night" }));
+    act(() => {
+      result.current.commit({ phase: "night" });
+    });
     expect(apiMocks.updateStorytellerGame).not.toHaveBeenCalled();
     act(() => {
       window.dispatchEvent(new Event("online"));
@@ -217,7 +221,9 @@ describe("game synchronization hooks", () => {
       resolveRead({ snapshot: initial });
     });
     expect(result.current.snapshot.game.phase).toBe("night");
-    act(() => result.current.commit({ phase: "day" }));
+    act(() => {
+      result.current.commit({ phase: "day" });
+    });
     expect(result.current.snapshot.game.phase).toBe("day");
     await act(async () => {
       resolveWrite({ snapshot: night });

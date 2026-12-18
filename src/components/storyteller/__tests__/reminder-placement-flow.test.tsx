@@ -10,12 +10,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NightOrderPanel } from "@/components/storyteller/night-order-sheet";
 import { StorytellerDock } from "@/components/storyteller/storyteller-dock";
 import { Sheet } from "@/components/ui/sheet";
+import type { PendingReminder } from "@/hooks/use-grimoire-view";
 import { roleById } from "@/lib/game-data";
 import type { NightOrderState } from "@/lib/night-order-state";
-import {
-  getReminderDefinition,
-  type ReminderDefinition,
-} from "@/lib/reminders";
+import { getReminderDefinition } from "@/lib/reminders";
 
 const poisoner = roleById.get("poisoner")!;
 const poisonedReminder = getReminderDefinition(poisoner, "Poisoned");
@@ -154,6 +152,10 @@ describe("Night Order reminder placement", () => {
       name: /^Place Poisoned on the chosen player\./,
     });
     await user.click(placeAction);
+    expect(screen.getByRole("button", { name: /Poisoner/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     await user.click(screen.getByRole("button", { name: "Finish placement" }));
 
     expect(
@@ -166,7 +168,7 @@ describe("Night Order reminder placement", () => {
 
 function NightOrderFocusHarness() {
   const [pendingReminder, setPendingReminder] =
-    useState<ReminderDefinition | null>(null);
+    useState<PendingReminder | null>(null);
   const [state, setState] = useState<NightOrderState>({
     night: "first",
     scope: "all",
@@ -183,9 +185,7 @@ function NightOrderFocusHarness() {
         state={state}
         pendingReminder={pendingReminder}
         onStateChange={setState}
-        onPlaceReminder={(role, action) =>
-          setPendingReminder(getReminderDefinition(role, action.label))
-        }
+        onPlaceReminder={setPendingReminder}
         onCancelReminderPlacement={() => setPendingReminder(null)}
         onReveal={() => undefined}
       />

@@ -90,8 +90,11 @@ export function useGrimoireActions({ commit }: UseGrimoireActionsOptions) {
 
   const addReminder = useCallback(
     (seatId: string, definition: ReminderDefinition) => {
-      commit((current) => placeReminder(current, seatId, definition));
-      trackEvent("reminder_added", { actor_role: "storyteller" });
+      const placed = commit((current) =>
+        placeReminder(current, seatId, definition),
+      );
+      if (placed) trackEvent("reminder_added", { actor_role: "storyteller" });
+      return placed;
     },
     [commit],
   );
