@@ -24,9 +24,11 @@ export function usePlayerGame(
     setRefreshStatus("refreshing");
 
     try {
-      const result = await fetchPlayerGame(gameCode, seatId);
+      const { snapshot: next } = await fetchPlayerGame(gameCode, seatId);
       if (requestId !== requestIdRef.current) return false;
-      setSnapshot(result.snapshot);
+      setSnapshot((current) =>
+        next.game.version < current.game.version ? current : next,
+      );
       setRefreshError(null);
       setRefreshStatus("idle");
       return true;
