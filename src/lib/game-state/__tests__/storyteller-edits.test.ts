@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
 import {
+  assignSeatRole,
   createSeat,
   deletePlayer,
   setDemonBluff,
@@ -34,6 +35,40 @@ function game(): StorytellerSnapshot {
 }
 
 describe("offline storyteller edits", () => {
+  it("replays a good Chef assignment over a competing evil Imp without reverting other changes", () => {
+    const before = game();
+    const seat = before.seats[0]!;
+    const edit = createEdit(before, assignSeatRole(before, seat.id, "chef"));
+    const latest = { ...before, ...assignSeatRole(before, seat.id, "imp") };
+    latest.seats[0]!.alive = false;
+
+    expect(applyEdit(latest, edit).seats[0]).toMatchObject({
+      roleId: "chef",
+      alignment: "good",
+      alive: false,
+    });
+  });
+
+  it("preserves an evil Traveller's alignment and status when replaying a stored role change", () => {
+    const before = game();
+    const seat = before.seats[0]!;
+    seat.roleId = "thief";
+    seat.isTraveller = true;
+    seat.alignment = "evil";
+    const edit = createEdit(
+      before,
+      assignSeatRole(before, seat.id, "bureaucrat"),
+    );
+    const restored = editSchema.parse(JSON.parse(JSON.stringify(edit)));
+    const latest = { ...before, ...assignSeatRole(before, seat.id, "chef") };
+
+    expect(applyEdit(latest, restored).seats[0]).toMatchObject({
+      roleId: "bureaucrat",
+      alignment: "evil",
+      isTraveller: true,
+    });
+  });
+
   it("stores just the changes and protects a newly claimed seat from a stale rename or removal", () => {
     const before = game();
     const seat = before.seats[0]!;
