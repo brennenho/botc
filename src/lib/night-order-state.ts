@@ -1,9 +1,9 @@
-export const nightOrderNights = ["first", "other"] as const;
-export const nightOrderScopes = ["alive", "all"] as const;
+const nightOrderNights = ["first", "other"] as const;
+const nightOrderScopes = ["alive", "all"] as const;
 
-export type NightOrderNight = (typeof nightOrderNights)[number];
-export type NightOrderScope = (typeof nightOrderScopes)[number];
-export type NightOrderViewKey =
+type NightOrderNight = (typeof nightOrderNights)[number];
+type NightOrderScope = (typeof nightOrderScopes)[number];
+type NightOrderViewKey =
   `${number | "setup"}:${NightOrderNight}:${NightOrderScope}`;
 
 export type NightOrderStep = {

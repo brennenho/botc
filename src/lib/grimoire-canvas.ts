@@ -28,7 +28,7 @@ export function getDefaultPlayerPosition(
   };
 }
 
-export function readCanvasPosition(value: unknown): CanvasPosition | null {
+function readCanvasPosition(value: unknown): CanvasPosition | null {
   if (!value || typeof value !== "object") return null;
   const position = value as Record<string, unknown>;
   if (
@@ -118,7 +118,7 @@ export function clampCanvasPosition(
   };
 }
 
-export function withoutCanvasPosition(metadata: Record<string, unknown>) {
+function withoutCanvasPosition(metadata: Record<string, unknown>) {
   return Object.fromEntries(
     Object.entries(metadata).filter(([key]) => key !== "canvasPosition"),
   );

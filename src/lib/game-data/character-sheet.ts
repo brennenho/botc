@@ -1,5 +1,5 @@
 import { editions, getEdition, getRolesByTeam } from "./catalog";
-import type { GameScript, ResidentTeam, Team, Role } from "./types";
+import type { GameScript, ResidentTeam, Team } from "./types";
 
 export const characterSheetTeams = [
   "townsfolk",
@@ -15,29 +15,7 @@ const customSheetTeams: readonly Team[] = [
   "loric",
 ];
 
-export type CharacterSheetGroup = {
-  team: Team;
-  roles: Role[];
-};
-
-export type CharacterSheetDefinition = {
-  edition: ReturnType<typeof getEdition>;
-  groups: CharacterSheetGroup[];
-};
-
-export type TravellerSheetGroup = {
-  edition: (typeof editions)[number];
-  roles: Role[];
-};
-
-export type TravellerSheetDefinition = {
-  groups: TravellerSheetGroup[];
-  roleCount: number;
-};
-
-export function getCharacterSheetDefinition(
-  editionId: GameScript,
-): CharacterSheetDefinition {
+export function getCharacterSheetDefinition(editionId: GameScript) {
   const rolesByTeam = getRolesByTeam(editionId);
 
   const teams: readonly Team[] =
@@ -53,7 +31,7 @@ export function getCharacterSheetDefinition(
   };
 }
 
-export function getTravellerSheetDefinition(): TravellerSheetDefinition {
+export function getTravellerSheetDefinition() {
   const groups = editions.map((edition) => ({
     edition,
     roles: getRolesByTeam(edition.id).traveller,

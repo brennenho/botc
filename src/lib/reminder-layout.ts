@@ -20,7 +20,7 @@ type ReminderSlotOptions = {
   gap: number;
 };
 
-export type ReminderSnapTarget = {
+type ReminderSnapTarget = {
   seatId: string;
   order: number;
   position: CanvasPosition;
@@ -36,7 +36,7 @@ export function getPlayerLabelSide({
   return playerPosition.y < 50 ? "top" : "bottom";
 }
 
-export function getCircularReminderOffset({
+function getCircularReminderOffset({
   index,
   count,
   outwardAngle,

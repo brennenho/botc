@@ -1,10 +1,10 @@
-export type GameStateFactories = {
+type GameStateFactories = {
   createId: () => string;
   now: () => string;
   random: () => number;
 };
 
-export const defaultGameStateFactories: GameStateFactories = {
+const defaultGameStateFactories: GameStateFactories = {
   createId: () => crypto.randomUUID(),
   now: () => new Date().toISOString(),
   random: Math.random,
