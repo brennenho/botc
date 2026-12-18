@@ -7,10 +7,12 @@ import {
 } from "@/lib/game-data/edit-schema";
 import { MAX_PLAYERS } from "@/lib/game-data/constants";
 import type {
+  GameToken,
   Seat,
   StorytellerPatch,
   StorytellerSnapshot,
 } from "@/lib/game-data/types";
+import { conflictsWithBluff } from "./demon-bluffs";
 import { normalizeReminderOrders, normalizeSeatIndexes } from "./normalization";
 
 const seatFields = mutableSeat
@@ -97,13 +99,23 @@ export function createEdit(
     const previous = new Map(
       current.gameTokens.map((token) => [token.id, token]),
     );
-    const changed = [];
+    const changed: GameToken[] = [];
     for (const token of gameTokens) {
       if (!sameValue(previous.get(token.id), token)) changed.push(token);
       previous.delete(token.id);
     }
-    // Remove attached tokens only if the seat is still removable on replay.
+    // Moving a bluff displaces its role wherever it is on replay. Its old
+    // token ID may now belong to a different choice in the original slot.
     const removed = [...previous.values()]
+      .filter(
+        (token) =>
+          token.tokenType !== "bluff" ||
+          !changed.some(
+            (next) =>
+              next.tokenType === "bluff" && next.roleId === token.roleId,
+          ),
+      )
+      // Remove attached tokens only if the seat is still removable on replay.
       .filter(
         (token) =>
           !result.seats?.removed.some((seat) => seat.id === token.seatId),
@@ -156,7 +168,20 @@ export function patchForEdit(
       current.gameTokens.map((token) => [token.id, token]),
     );
     for (const id of tokens?.removed ?? []) inventory.delete(id);
-    for (const token of tokens?.changed ?? []) inventory.set(token.id, token);
+    for (const token of tokens?.changed ?? []) {
+      // Concurrent choices for an empty slot have different IDs. Keep the
+      // queued ID so a subsequent edit or clear still targets this bluff.
+      if (token.tokenType === "bluff") {
+        for (const other of inventory.values()) {
+          if (
+            other.id !== token.id &&
+            conflictsWithBluff(other, token.position, token.roleId)
+          )
+            inventory.delete(other.id);
+        }
+      }
+      inventory.set(token.id, token);
+    }
     const seatIds = new Set(
       (patch.seats ?? current.seats).map((seat) => seat.id),
     );

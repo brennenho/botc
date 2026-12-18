@@ -105,6 +105,39 @@ describe("offline storyteller edits", () => {
     expect(removed.seats.map((s) => s.seatIndex)).toEqual([0, 1, 2, 3, 4]);
   });
 
+  it("replays a stored bluff over a competing slot and role without disturbing other tokens", () => {
+    const before = game();
+    const edit = createEdit(before, setDemonBluff(before, 0, "chef"));
+    const restored = editSchema.parse(JSON.parse(JSON.stringify(edit)));
+    const local = applyEdit(before, edit);
+    const clear = createEdit(local, setDemonBluff(local, 0, null));
+    const latest = game();
+    latest.gameTokens = setPlayerPosition(latest, latest.seats[0]!.id, {
+      x: 40,
+      y: 60,
+    }).gameTokens!;
+    latest.gameTokens = setDemonBluff(latest, 2, "monk").gameTokens!;
+    const unaffected = latest.gameTokens;
+    latest.gameTokens = setDemonBluff(latest, 0, "empath").gameTokens!;
+    latest.gameTokens = setDemonBluff(latest, 1, "chef").gameTokens!;
+
+    const result = applyEdit(latest, restored);
+    expect(result.gameTokens).toEqual([...unaffected, ...local.gameTokens]);
+    expect(patchForEdit(result, restored)).toEqual({});
+    expect(applyEdit(result, clear).gameTokens).toEqual(unaffected);
+  });
+
+  it("keeps a new character in the old slot when replaying a bluff move", () => {
+    const before = game();
+    before.gameTokens = setDemonBluff(before, 0, "chef").gameTokens!;
+    const move = createEdit(before, setDemonBluff(before, 1, "chef"));
+    const latest = { ...before, ...setDemonBluff(before, 0, "monk") };
+    expect(applyEdit(latest, move).gameTokens).toMatchObject([
+      { position: 0, roleId: "monk" },
+      { position: 1, roleId: "chef" },
+    ]);
+  });
+
   it("keeps other token changes and recognizes the same saved token after JSON key reordering", () => {
     const before = game();
     const move = createEdit(

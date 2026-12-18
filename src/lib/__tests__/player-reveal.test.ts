@@ -79,6 +79,26 @@ describe("night player reveals", () => {
 });
 
 describe("Demon Bluff reveals", () => {
+  it.each([
+    [0, "soldier"],
+    [2, "chef"],
+    [3, "soldier"],
+    [2, "unknown"],
+  ] as const)(
+    "rejects an invalid third bluff at slot %i with role %s",
+    (position, role) => {
+      const tokens = [
+        bluff(0, "chef"),
+        bluff(1, "monk"),
+        bluff(position, role),
+      ];
+      expect(canShowPlayerReveal({ type: "demon-bluffs" }, tokens)).toBe(false);
+      expect(canShowPlayerReveal({ type: "demon-information" }, tokens)).toBe(
+        false,
+      );
+    },
+  );
+
   it("requires all three bluffs, including after one is cleared", () => {
     const completeBluffs = [
       bluff(0, "chef"),
