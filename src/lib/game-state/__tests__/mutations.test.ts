@@ -421,6 +421,17 @@ describe("bluff and reminder mutations", () => {
 });
 
 describe("role distribution", () => {
+  it("shuffles the selected roles without changing the original selection", () => {
+    const selected = Object.freeze(["chef", "imp"]);
+    const deal = (draw: number) =>
+      dealRoles(state(), selected, { random: () => draw }).seats?.map(
+        (seat) => seat.roleId,
+      );
+
+    expect(deal(0)).toEqual(["chef", "imp"]);
+    expect(deal(0.99)).toEqual(["imp", "chef"]);
+  });
+
   it("deals all three Village Idiots from One In One Out and checks their reminder", () => {
     const current = state(
       Array.from({ length: 7 }, (_, i) => seat(`seat-${i}`, i)),

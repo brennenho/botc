@@ -19,7 +19,6 @@ export {
   getTravellerSheetDefinition,
 } from "./character-sheet";
 export { getNightOrder, getNightOrderEntries } from "./night-order";
-export { canCreateRandomSetup, createRandomSetup } from "./random-setup";
 export {
   countRoleCopies,
   getLegionSetupIssue,
@@ -30,7 +29,6 @@ export {
   getSetupSelectionTargetCounts,
   getSetupTargetCounts,
   getSetupWarnings,
-  setupCounts,
 } from "./setup";
 export type {
   Alignment,

@@ -50,7 +50,7 @@ const setupReminderRequirements: Record<
   villageidiot: [{ label: "Drunk", count: 1 }],
 };
 
-export const setupCounts: Record<number, TeamCounts> = {
+const setupCounts: Record<number, TeamCounts> = {
   5: { townsfolk: 3, outsider: 0, minion: 1, demon: 1 },
   6: { townsfolk: 3, outsider: 1, minion: 1, demon: 1 },
   7: { townsfolk: 5, outsider: 0, minion: 1, demon: 1 },
@@ -99,7 +99,7 @@ export function getLegionSetupIssue(
   return null;
 }
 
-export function getOutsiderDeltas(roleIds: readonly string[]) {
+function getOutsiderDeltas(roleIds: readonly string[]) {
   const selectedIds = new Set(roleIds);
   let delta = 0;
 
