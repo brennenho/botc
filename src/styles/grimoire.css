@@ -690,12 +690,6 @@
   gap: 6px;
 }
 
-.bluff-slot-control {
-  position: relative;
-  width: 34px;
-  height: 34px;
-}
-
 .bluff-slot {
   display: grid;
   width: 34px;

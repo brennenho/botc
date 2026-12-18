@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
+import { DemonBluffRack } from "@/components/storyteller/demon-bluff-rack";
 import { RoleDistributionDialog } from "@/components/storyteller/role-distribution-dialog";
 
 import { createSeat } from "@/lib/game-state";
@@ -15,6 +16,51 @@ const script = { name: "Test script", roleIds: ["villageidiot", "imp"] };
 afterEach(cleanup);
 
 describe("character selection", () => {
+  it("keeps the bluff draft private and only saves edited slots across a refresh", async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    const props = {
+      editionId: script,
+      usedRoleIds: ["villageidiot"],
+      onConfirm,
+    };
+    const { rerender } = render(<DemonBluffRack {...props} bluffs={[]} />);
+    const button = (name: string) => screen.getByRole("button", { name });
+    const rack = button("Demon Bluffs");
+    await user.click(rack);
+    expect(button("Confirm")).toBeDisabled();
+    await user.click(button("Imp"));
+    await user.keyboard("{Escape}");
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    await user.click(rack);
+    expect(button("Imp")).toHaveAttribute("aria-pressed", "false");
+    await user.click(button("Village Idiot, in play"));
+    expect(
+      screen.queryByRole("group", { name: "Village Idiot copies" }),
+    ).toBeNull();
+    rerender(
+      <DemonBluffRack
+        {...props}
+        bluffs={[
+          {
+            id: "remote",
+            seatId: null,
+            tokenType: "bluff",
+            position: 2,
+            roleId: "imp",
+            label: "Imp",
+            metadata: {},
+          },
+        ]}
+      />,
+    );
+    await user.click(button("Confirm"));
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith([
+      { slot: 0, roleId: "villageidiot" },
+    ]);
+  });
+
   it("shows the role name and assignment status in the selectable row", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
