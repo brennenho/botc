@@ -79,6 +79,3 @@ export const storytellerPatchSchema = z
 
 export const gameCodeSchema = gameCode;
 export const seatIdSchema = z.string().uuid();
-
-export type MutableSeatInput = z.infer<typeof mutableSeat>;
-export type MutableTokenInput = z.infer<typeof mutableToken>;

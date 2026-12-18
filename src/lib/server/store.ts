@@ -79,12 +79,12 @@ type SnapshotRow = GameRow & {
   game_events?: GameEvent[];
 };
 
-export type CreatedGame = {
+type CreatedGame = {
   credential: string;
   snapshot: StorytellerSnapshot;
 };
 
-export type JoinedGame = {
+type JoinedGame = {
   credential: string;
   seatId: string;
   snapshot: PlayerSnapshot;
@@ -181,7 +181,7 @@ function assertSupportedRoleIds(
   }
 }
 
-async function findGameByCode(gameCode: string) {
+async function requireGameByCode(gameCode: string) {
   const { data, error } = await getSupabaseAdmin()
     .from("games")
     .select(gameColumns)
@@ -189,13 +189,8 @@ async function findGameByCode(gameCode: string) {
     .maybeSingle<GameRow>();
 
   if (error) throw databaseError(error);
+  if (!data) throw new GameStoreError("not_found", "Game not found.");
   return data;
-}
-
-async function requireGameByCode(gameCode: string) {
-  const game = await findGameByCode(gameCode);
-  if (!game) throw new GameStoreError("not_found", "Game not found.");
-  return game;
 }
 
 async function loadSnapshot(gameCode: string, view: "storyteller" | "player") {
@@ -227,10 +222,6 @@ async function loadSnapshot(gameCode: string, view: "storyteller" | "player") {
   if (error) throw databaseError(error);
   if (!data) throw new GameStoreError("not_found", "Game not found.");
   return data;
-}
-
-export async function gameExistsByCode(gameCode: string) {
-  return (await findGameByCode(gameCode)) !== null;
 }
 
 export async function createGame(
