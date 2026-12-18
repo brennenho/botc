@@ -5,7 +5,6 @@ import type {
   EditionId,
   CustomScript,
   GameScript,
-  Game,
   GameEvent,
   GameToken,
   Phase,
@@ -39,7 +38,6 @@ type RpcResult = {
 };
 
 type GameRow = {
-  id: string;
   join_code: string;
   edition: EditionId | "custom";
   custom_script: CustomScript | null;
@@ -53,7 +51,6 @@ type GameRow = {
 
 type SeatRow = {
   id: string;
-  game_id: string;
   seat_index: number;
   player_name: string;
   player_token_hash: string | null;
@@ -66,7 +63,6 @@ type SeatRow = {
 
 type TokenRow = {
   id: string;
-  game_id: string;
   seat_id: string | null;
   token_type: GameToken["tokenType"];
   role_id: string | null;
@@ -75,14 +71,10 @@ type TokenRow = {
   metadata: Record<string, unknown>;
 };
 
-type StoredGame = Game & {
-  id: string;
-  storytellerTokenHash: string;
-};
-
-type StoredSeat = Seat & {
-  gameId: string;
-  playerTokenHash: string | null;
+type SnapshotRow = GameRow & {
+  seats: SeatRow[];
+  game_tokens: TokenRow[];
+  game_events?: GameEvent[];
 };
 
 export type CreatedGame = {
@@ -97,34 +89,35 @@ export type JoinedGame = {
 };
 
 const gameColumns =
-  "id, join_code, edition, custom_script, phase, day_number, version, storyteller_token_hash, created_at, updated_at";
+  "join_code, edition, custom_script, phase, day_number, version, storyteller_token_hash, created_at, updated_at";
 const seatColumns =
-  "id, game_id, seat_index, player_name, player_token_hash, role_id, alignment, alive, ghost_vote_available, joined_at";
+  "id, seat_index, player_name, player_token_hash, role_id, alignment, alive, ghost_vote_available, joined_at";
 const tokenColumns =
-  "id, game_id, seat_id, token_type, role_id, label, position, metadata";
+  "id, seat_id, token_type, role_id, label, position, metadata";
+const snapshotColumns = `${gameColumns}, seats(${seatColumns}), game_tokens(${tokenColumns})`;
+const eventColumns =
+  "kind, reminder, playerStatus:player_status, assignments, alignmentChange:alignment_change, phase, dayNumber:day_number, gameVersion:game_version, ordinal, occurredAt:occurred_at";
 
-function toStoredGame(row: GameRow): StoredGame {
+function gameScript(row: GameRow): GameScript {
+  return row.edition === "custom" ? row.custom_script! : row.edition;
+}
+
+function publicGame(row: GameRow): PlayerSnapshot["game"] {
   return {
-    id: row.id,
     joinCode: row.join_code,
-    edition: row.edition === "custom" ? row.custom_script! : row.edition,
+    edition: gameScript(row),
     phase: row.phase,
     dayNumber: row.day_number,
     version: row.version,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    storytellerTokenHash: row.storyteller_token_hash,
   };
 }
 
-function toStoredSeat(row: SeatRow): StoredSeat {
+function toSeat(row: SeatRow): Seat {
   return {
     id: row.id,
-    gameId: row.game_id,
     seatIndex: row.seat_index,
     playerName: row.player_name,
     claimedByPlayer: Boolean(row.player_token_hash),
-    playerTokenHash: row.player_token_hash,
     roleId: row.role_id,
     alignment: row.alignment,
     alive: row.alive,
@@ -143,43 +136,6 @@ function toToken(row: TokenRow): GameToken {
     label: row.label,
     position: row.position,
     metadata: row.metadata ?? {},
-  };
-}
-
-function publicGame(game: StoredGame): Game {
-  return {
-    joinCode: game.joinCode,
-    edition: game.edition,
-    phase: game.phase,
-    dayNumber: game.dayNumber,
-    version: game.version,
-    createdAt: game.createdAt,
-    updatedAt: game.updatedAt,
-  };
-}
-
-function playerGame(game: StoredGame): PlayerSnapshot["game"] {
-  return {
-    joinCode: game.joinCode,
-    edition: game.edition,
-    phase: game.phase,
-    dayNumber: game.dayNumber,
-    version: game.version,
-  };
-}
-
-function publicSeat(seat: StoredSeat): Seat {
-  return {
-    id: seat.id,
-    seatIndex: seat.seatIndex,
-    playerName: seat.playerName,
-    claimedByPlayer: seat.claimedByPlayer,
-    roleId: seat.roleId,
-    alignment: seat.alignment,
-    alive: seat.alive,
-    ghostVoteAvailable: seat.ghostVoteAvailable,
-    isTraveller: seat.isTraveller,
-    joinedAt: seat.joinedAt,
   };
 }
 
@@ -231,7 +187,7 @@ async function findGameByCode(gameCode: string) {
     .maybeSingle<GameRow>();
 
   if (error) throw databaseError(error);
-  return data ? toStoredGame(data) : null;
+  return data;
 }
 
 async function requireGameByCode(gameCode: string) {
@@ -240,30 +196,35 @@ async function requireGameByCode(gameCode: string) {
   return game;
 }
 
-async function loadSeats(gameId: string) {
-  const { data, error } = await getSupabaseAdmin()
-    .from("seats")
-    .select(seatColumns)
-    .eq("game_id", gameId)
-    .order("seat_index", { ascending: true })
-    .returns<SeatRow[]>();
-
-  if (error) throw databaseError(error);
-  return (data ?? []).map(toStoredSeat);
-}
-
-async function loadTokens(gameId: string, tokenType?: GameToken["tokenType"]) {
+async function loadSnapshot(gameCode: string, view: "storyteller" | "player") {
+  // Embed the related rows so one SQL statement reads the entire board at
+  // the same version, even if another move commits during the request.
+  const columns =
+    view === "storyteller"
+      ? `${snapshotColumns}, game_events(${eventColumns})`
+      : snapshotColumns;
   let query = getSupabaseAdmin()
-    .from("game_tokens")
-    .select(tokenColumns)
-    .eq("game_id", gameId)
-    .order("position", { ascending: true });
+    .from("games")
+    .select(columns)
+    .eq("join_code", normalizeGameCode(gameCode))
+    .order("seat_index", { referencedTable: "seats" })
+    .order("position", { referencedTable: "game_tokens" });
 
-  if (tokenType) query = query.eq("token_type", tokenType);
+  if (view === "storyteller") {
+    query = query
+      .order("game_version", {
+        referencedTable: "game_events",
+        ascending: false,
+      })
+      .order("ordinal", { referencedTable: "game_events", ascending: false });
+  } else {
+    query = query.eq("game_tokens.token_type", "custom");
+  }
 
-  const { data, error } = await query.returns<TokenRow[]>();
+  const { data, error } = await query.maybeSingle<SnapshotRow>();
   if (error) throw databaseError(error);
-  return (data ?? []).map(toToken);
+  if (!data) throw new GameStoreError("not_found", "Game not found.");
+  return data;
 }
 
 export async function gameExistsByCode(gameCode: string) {
@@ -373,28 +334,18 @@ export async function getStorytellerSnapshotByCode(
   gameCode: string,
   credential: string,
 ): Promise<StorytellerSnapshot> {
-  const game = await requireGameByCode(gameCode);
-  assertCredential(game.storytellerTokenHash, credential, "Storyteller");
-  const [seats, gameTokens, events] = await Promise.all([
-    loadSeats(game.id),
-    loadTokens(game.id),
-    getSupabaseAdmin()
-      .from("game_events")
-      .select(
-        "kind, reminder, playerStatus:player_status, assignments, alignmentChange:alignment_change, phase, dayNumber:day_number, gameVersion:game_version, ordinal, occurredAt:occurred_at",
-      )
-      .eq("game_id", game.id)
-      .lte("game_version", game.version)
-      .order("game_version", { ascending: false })
-      .order("ordinal", { ascending: false })
-      .returns<GameEvent[]>(),
-  ]);
-  if (events.error) throw databaseError(events.error);
+  const row = await loadSnapshot(gameCode, "storyteller");
+  assertCredential(row.storyteller_token_hash, credential, "Storyteller");
 
+  const gameTokens = row.game_tokens.map(toToken);
   return {
-    game: publicGame(game),
-    events: events.data ?? [],
-    seats: seats.map(publicSeat),
+    game: {
+      ...publicGame(row),
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    },
+    events: row.game_events ?? [],
+    seats: row.seats.map(toSeat),
     gameTokens: normalizeReminderOrders(reconcileReminderInventory(gameTokens)),
   };
 }
@@ -404,17 +355,18 @@ export async function getPlayerSnapshotByCode(
   seatId: string,
   credential: string,
 ): Promise<PlayerSnapshot> {
-  const game = await requireGameByCode(gameCode);
-  const seats = await loadSeats(game.id);
-  const seat = seats.find((candidate) => candidate.id === seatId);
+  const row = await loadSnapshot(gameCode, "player");
+  const seat = row.seats.find((candidate) => candidate.id === seatId);
   if (!seat) throw new GameStoreError("not_found", "Game or seat not found.");
-  assertCredential(seat.playerTokenHash, credential, "Player");
+  assertCredential(seat.player_token_hash, credential, "Player");
 
-  const positionTokens = await loadTokens(game.id, "custom");
   return {
-    game: playerGame(game),
-    seat: publicSeat(seat),
-    seats: createPlayerSeatViews(seats.map(publicSeat), positionTokens),
+    game: publicGame(row),
+    seat: toSeat(seat),
+    seats: createPlayerSeatViews(
+      row.seats.map(toSeat),
+      row.game_tokens.map(toToken),
+    ),
   };
 }
 
@@ -429,8 +381,12 @@ export async function updateStorytellerGameByCode(
   }
 
   const storedGame = await requireGameByCode(gameCode);
-  assertCredential(storedGame.storytellerTokenHash, credential, "Storyteller");
-  assertSupportedRoleIds(storedGame.edition, patch.seats, patch.gameTokens);
+  assertCredential(
+    storedGame.storyteller_token_hash,
+    credential,
+    "Storyteller",
+  );
+  assertSupportedRoleIds(gameScript(storedGame), patch.seats, patch.gameTokens);
   const seats = patch.seats ? normalizeUpdatedSeats(patch.seats) : undefined;
   const gameTokens = patch.gameTokens
     ? normalizeReminderOrders(reconcileReminderInventory(patch.gameTokens))
