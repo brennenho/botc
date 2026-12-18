@@ -30,6 +30,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { createGame, joinGame } from "@/lib/api";
 import { toAppError } from "@/lib/app-error";
 import { editions, type GameScript } from "@/lib/game-data";
+import { MAX_PLAYERS, MIN_STARTING_PLAYERS } from "@/lib/game-data/constants";
 import { normalizeGameCode } from "@/lib/game-code";
 import { notify } from "@/lib/notifications";
 import { trackEvent } from "@/lib/observability/client";
@@ -374,17 +375,21 @@ export function EntryExperience({
                           label="Remove a Player"
                           size="sm"
                           variant="quiet"
-                          disabled={createPending || playerCount <= 5}
+                          disabled={
+                            createPending || playerCount <= MIN_STARTING_PLAYERS
+                          }
                           onClick={() =>
-                            setPlayerCount((count) => Math.max(5, count - 1))
+                            setPlayerCount((count) =>
+                              Math.max(MIN_STARTING_PLAYERS, count - 1),
+                            )
                           }
                         >
                           <Minus aria-hidden="true" />
                         </IconButton>
                         <Input
                           type="number"
-                          min={5}
-                          max={20}
+                          min={MIN_STARTING_PLAYERS}
+                          max={MAX_PLAYERS}
                           inputMode="numeric"
                           aria-label="Player Count"
                           aria-describedby={
@@ -401,7 +406,10 @@ export function EntryExperience({
                           }}
                           onBlur={() =>
                             setPlayerCount((count) =>
-                              Math.min(20, Math.max(5, count)),
+                              Math.min(
+                                MAX_PLAYERS,
+                                Math.max(MIN_STARTING_PLAYERS, count),
+                              ),
                             )
                           }
                         />
@@ -409,9 +417,11 @@ export function EntryExperience({
                           label="Add a Player"
                           size="sm"
                           variant="quiet"
-                          disabled={createPending || playerCount >= 20}
+                          disabled={createPending || playerCount >= MAX_PLAYERS}
                           onClick={() =>
-                            setPlayerCount((count) => Math.min(20, count + 1))
+                            setPlayerCount((count) =>
+                              Math.min(MAX_PLAYERS, count + 1),
+                            )
                           }
                         >
                           <Plus aria-hidden="true" />
@@ -436,7 +446,10 @@ export function EntryExperience({
                       className="entry-open-button"
                       onClick={handleCreate}
                       pending={createPending}
-                      disabled={playerCount < 5 || playerCount > 20}
+                      disabled={
+                        playerCount < MIN_STARTING_PLAYERS ||
+                        playerCount > MAX_PLAYERS
+                      }
                     >
                       <span>Open grimoire</span>
                       <ArrowRight aria-hidden="true" />

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { roleById } from "@/lib/game-data";
+import { MAX_PLAYERS } from "@/lib/game-data/constants";
 
 const roleId = z
   .string()
@@ -9,7 +10,11 @@ const roleId = z
 
 export const mutableSeat = z.strictObject({
   id: z.string().uuid(),
-  seatIndex: z.number().int().min(0).max(19),
+  seatIndex: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_PLAYERS - 1),
   playerName: z.string().trim().min(1).max(40),
   claimedByPlayer: z.boolean(),
   roleId: roleId.nullable(),
