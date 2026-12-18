@@ -92,6 +92,26 @@ test("API validation rejects malformed create, join, and update payloads", async
   ).toBe("invalid_input");
 });
 
+test("an empty Storyteller patch is rejected without advancing the game version", async ({
+  createActor,
+}) => {
+  const storyteller = await createActor();
+  const { snapshot } = await createGameViaApi(storyteller);
+  const { joinCode, version } = snapshot.game;
+
+  const response = await patchStorytellerViaApi(
+    storyteller,
+    joinCode,
+    version,
+    {},
+  );
+  expect(response.status()).toBe(400);
+  expect(await response.json()).toMatchObject({
+    error: { code: "invalid_input", retryable: false },
+  });
+  expect(await getStorytellerSnapshot(storyteller, joinCode)).toEqual(snapshot);
+});
+
 test("simultaneous joins cannot claim the same final seat", async ({
   createActor,
 }) => {

@@ -52,6 +52,15 @@ describe("backend request validation", () => {
     ).toThrow();
   });
 
+  it("requires a game update but allows clearing seats or tokens", () => {
+    const request = { code: "AB2CD3", expectedVersion: 1 };
+    expect(storytellerPatchSchema.safeParse(request).success).toBe(false);
+    for (const patch of [{ seats: [] }, { gameTokens: [] }]) {
+      const input = { ...request, ...patch };
+      expect(storytellerPatchSchema.parse(input)).toEqual(input);
+    }
+  });
+
   it("accepts compatibility seat fields without making them mutable payload fields", () => {
     const result = storytellerPatchSchema.parse({
       code: "AB2CD3",
