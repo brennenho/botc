@@ -35,7 +35,7 @@ describe("character selection", () => {
     );
 
     const role = screen.getByRole("button", {
-      name: "Village Idiot, in play, demon bluff",
+      name: "Village Idiot In play · Demon bluff",
     });
     expect(role).toHaveTextContent("Village Idiot");
     expect(role).toHaveTextContent("In play · Demon bluff");
@@ -138,7 +138,7 @@ describe("character selection", () => {
       within(demon).getByLabelText("1 in setup, 1 expected"),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Imp, Assigned to Sam" }),
+      screen.getByRole("button", { name: "Imp Assigned to Sam" }),
     ).toBeDisabled();
     const headings = screen.getAllByRole("heading", { level: 3 });
     expect(headings.at(-1)).toHaveTextContent("Travellers");
@@ -243,7 +243,7 @@ describe("character selection", () => {
       ).getByLabelText("3 in setup, 3 expected"),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Drunk, Assigned to Player 4" }),
+      screen.getByRole("button", { name: "Drunk Assigned to Player 4" }),
     ).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Imp" }));
     await user.click(screen.getByRole("button", { name: "Distribute Roles" }));
