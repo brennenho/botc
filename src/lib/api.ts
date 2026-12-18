@@ -12,7 +12,7 @@ import {
 import { normalizeGameCode } from "@/lib/game-code";
 import { captureException } from "@/lib/observability/client";
 
-const STORYTELLER_TIMEOUT_MS = 15_000;
+const GAME_REQUEST_TIMEOUT_MS = 15_000;
 
 function fallbackCodeForStatus(status: number): AppErrorCode {
   if (status === 400) return "invalid_input";
@@ -131,6 +131,7 @@ export function joinGame(joinCode: string, playerName: string) {
       snapshot: PlayerSnapshot;
     }>("/api/join", {
       method: "POST",
+      signal: AbortSignal.timeout(GAME_REQUEST_TIMEOUT_MS),
       body: JSON.stringify({ joinCode, playerName }),
     });
 
@@ -142,7 +143,7 @@ export function joinGame(joinCode: string, playerName: string) {
 export function fetchStorytellerGame(gameCode: string) {
   return requestJson<{ snapshot: StorytellerSnapshot }>(
     `/api/storyteller?code=${encodeURIComponent(gameCode)}`,
-    { signal: AbortSignal.timeout(STORYTELLER_TIMEOUT_MS) },
+    { signal: AbortSignal.timeout(GAME_REQUEST_TIMEOUT_MS) },
   );
 }
 
@@ -152,7 +153,7 @@ export function updateStorytellerGame(
 ) {
   return requestJson<{ snapshot: StorytellerSnapshot }>("/api/storyteller", {
     method: "PATCH",
-    signal: AbortSignal.timeout(STORYTELLER_TIMEOUT_MS),
+    signal: AbortSignal.timeout(GAME_REQUEST_TIMEOUT_MS),
     body: JSON.stringify({ code: gameCode, ...patch }),
   });
 }

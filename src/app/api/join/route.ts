@@ -19,6 +19,8 @@ const joinPath = "/api/join";
 
 export async function POST(request: NextRequest) {
   const routeContext = { operation: "join_game", request };
+  let pendingCookie: string | undefined;
+  let response: NextResponse;
 
   try {
     const claiming = request.nextUrl.searchParams.has("claim");
@@ -37,35 +39,36 @@ export async function POST(request: NextRequest) {
     const body = parseJsonBody(await request.text());
     const { joinCode, playerName } = joinGameSchema.parse(body);
     const normalizedName = playerName.toLocaleLowerCase();
-    const pendingCookie = `botc_join_${hashToken(`${joinCode}:${normalizedName}`)}`;
-    const credential = request.cookies.get(pendingCookie)?.value;
+    const cookieName = `botc_join_${hashToken(`${joinCode}:${normalizedName}`)}`;
+    const credential = request.cookies.get(cookieName)?.value;
+    if (credential) pendingCookie = cookieName;
 
-    if (claiming && credential) {
-      const joined = await joinGame(joinCode, playerName, credential);
-      const response = createJoinResponse(joined);
-      setCredentialCookie(response, pendingCookie, "", {
-        path: joinPath,
-        maxAge: 0,
-      });
-      return response;
+    // Another tab may have finished joining while the redirect was in flight.
+    let player = await findExistingPlayer(request, joinCode, normalizedName);
+    if (!player) {
+      if (!claiming) return prepareJoin(cookieName, credential);
+      if (!credential) {
+        throw new GameStoreError(
+          "invalid_input",
+          "Enable cookies to join a game.",
+        );
+      }
+      player = await joinGame(joinCode, playerName, credential);
     }
-
-    const existingPlayer = await findExistingPlayer(
-      request,
-      joinCode,
-      normalizedName,
-    );
-    if (existingPlayer) return createJoinResponse(existingPlayer);
-    if (claiming) {
-      throw new GameStoreError(
-        "invalid_input",
-        "Enable cookies to join a game.",
-      );
-    }
-    return prepareJoin(pendingCookie, credential);
+    response = createJoinResponse(player);
   } catch (error) {
-    return gameRouteError(error, "Unable to join game.", routeContext);
+    response = gameRouteError(error, "Unable to join game.", routeContext);
+    // Keep the proof of ownership when the claim may have committed.
+    if (response.status >= 500) return response;
   }
+
+  if (pendingCookie) {
+    setCredentialCookie(response, pendingCookie, "", {
+      path: joinPath,
+      maxAge: 0,
+    });
+  }
+  return response;
 }
 
 // A 307 repeats the POST with the credential already in the browser.

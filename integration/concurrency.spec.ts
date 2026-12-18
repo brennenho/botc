@@ -1,3 +1,5 @@
+import type { APIRequestContext } from "@playwright/test";
+
 import type { StorytellerSnapshot } from "../src/lib/game-data/types";
 import {
   createGameViaApi,
@@ -9,6 +11,19 @@ import {
   responseJson,
   test,
 } from "./fixtures/multiplayer";
+
+async function prepareJoin(
+  request: APIRequestContext,
+  joinCode: string,
+  playerName: string,
+) {
+  const response = await request.post("/api/join", {
+    data: { joinCode, playerName },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(307);
+  return response.headers().location!;
+}
 
 test("two fresh tabs joining at the same time share one seat", async ({
   createActor,
@@ -43,6 +58,29 @@ test("two fresh tabs joining at the same time share one seat", async ({
   expect(snapshot.seats.filter((seat) => seat.claimedByPlayer)).toHaveLength(1);
 });
 
+test("a delayed redirect reuses a seat claimed in the meantime", async ({
+  createActor,
+  request,
+}) => {
+  const storyteller = await createActor();
+  const alice = await createActor();
+  const { snapshot } = await createGameViaApi(storyteller);
+  const { joinCode, version } = snapshot.game;
+  const data = { joinCode, playerName: "Alice" };
+
+  // Hold the first response's cookie until another tab finishes joining.
+  const claimUrl = await prepareJoin(request, joinCode, "Alice");
+  const first = await joinGameViaApi(alice, joinCode, "Alice");
+  await alice.context.addCookies((await request.storageState()).cookies);
+  const retry = await alice.context.request.post(claimUrl, { data });
+
+  expect(await retry.json()).toMatchObject({
+    seatId: first.seatId,
+    snapshot: { game: { version: version + 1 } },
+  });
+  expect(await alice.context.cookies()).toHaveLength(1);
+});
+
 test("simultaneous retries of a prepared join claim one seat", async ({
   createActor,
 }) => {
@@ -51,22 +89,15 @@ test("simultaneous retries of a prepared join claim one seat", async ({
   const created = await createGameViaApi(storyteller);
   const { joinCode, version } = created.snapshot.game;
 
-  const prepare = await alice.context.request.post("/api/join", {
-    data: { joinCode, playerName: "Alice" },
-    maxRedirects: 0,
-  });
-  expect(prepare.status()).toBe(307);
+  const claimUrl = await prepareJoin(alice.context.request, joinCode, "Alice");
   const pending = await alice.context.cookies();
   expect(pending).toHaveLength(1);
   expect(pending[0]).toMatchObject({ httpOnly: true, path: "/api/join" });
 
   const claim = async (playerName: string) => {
-    const response = await alice.context.request.post(
-      prepare.headers().location!,
-      {
-        data: { joinCode, playerName },
-      },
-    );
+    const response = await alice.context.request.post(claimUrl, {
+      data: { joinCode, playerName },
+    });
     expect(response.status()).toBe(200);
     return responseJson<{ seatId: string }>(response);
   };
@@ -83,6 +114,7 @@ test("simultaneous retries of a prepared join claim one seat", async ({
 
 test("a lost final-seat response can be recovered after the game fills", async ({
   createActor,
+  request,
 }) => {
   const storyteller = await createActor();
   const alice = await createActor();
@@ -92,15 +124,14 @@ test("a lost final-seat response can be recovered after the game fills", async (
     await joinGameViaApi(storyteller, joinCode, name);
   }
 
-  await alice.context.request.post("/api/join", {
+  // The browser receives the preparation cookie but loses the claim response.
+  const claimUrl = await prepareJoin(request, joinCode, "Alice");
+  await alice.context.addCookies((await request.storageState()).cookies);
+  const claim = await request.post(claimUrl, {
     data: { joinCode, playerName: "Alice" },
-    maxRedirects: 0,
   });
-  const pending = await alice.context.cookies();
-  const first = await joinGameViaApi(alice, joinCode, "Alice");
-  // Simulate losing the response, including its Set-Cookie headers.
-  await alice.context.clearCookies();
-  await alice.context.addCookies(pending);
+  expect(claim.status()).toBe(200);
+  const first = await responseJson<{ seatId: string }>(claim);
 
   const retry = await joinGameViaApi(alice, joinCode, "Alice");
   expect(retry.seatId).toBe(first.seatId);
@@ -173,6 +204,7 @@ test("a full game rejects another player without changing existing seats", async
   expect(rejected.status()).toBe(409);
   const body = await responseJson<{ error: { code: string } }>(rejected);
   expect(body.error.code).toBe("no_open_seats");
+  expect(await players[5]!.context.cookies()).toHaveLength(0);
 
   const snapshot = await getStorytellerSnapshot(storyteller, joinCode);
   expect(snapshot.seats).toHaveLength(5);
