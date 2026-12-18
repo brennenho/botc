@@ -42,8 +42,9 @@ export function usePlayerGame(
 
   useGameInvalidation({
     gameCode,
-    onInvalidate: () => {
-      void refresh();
+    onInvalidate: (version) => {
+      if (version === undefined || version > snapshot.game.version)
+        void refresh();
     },
   });
 
