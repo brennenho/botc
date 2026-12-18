@@ -3,12 +3,12 @@
 import { Orbit, Plus, Shuffle, X } from "lucide-react";
 import { useState } from "react";
 
+import { PlayerNameInput } from "@/components/grimoire/player-name-input";
 import { RemovePlayerButton } from "@/components/storyteller/remove-player-button";
 import { RoleDistributionDialog } from "@/components/storyteller/role-distribution-dialog";
 import { TokenIcon } from "@/components/storyteller/token-icon";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import {
@@ -122,17 +122,12 @@ export function RosterPanel({
                   {index + 1}
                 </button>
               </Tooltip>
-              <Input
-                key={`${seat.id}-${seat.playerName}`}
-                variant="inline"
-                defaultValue={seat.playerName}
-                maxLength={40}
+              <PlayerNameInput
+                key={seat.playerName}
+                playerName={seat.playerName}
                 aria-label={`Name for seat ${index + 1}`}
                 className="h-9 min-w-0"
-                onBlur={(event) => {
-                  const name = event.target.value.trim();
-                  if (name && name !== seat.playerName) onRename(seat.id, name);
-                }}
+                onRename={(name) => onRename(seat.id, name)}
               />
               <div className="roster-role-control">
                 <Tooltip content={roleAction}>
