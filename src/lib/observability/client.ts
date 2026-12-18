@@ -28,7 +28,6 @@ export function initializeClientObservability() {
       __extensionClasses: {
         ...AnalyticsExtensions,
         ...ErrorTrackingExtensions,
-        // Events include flag request metadata even without active flags.
         ...FeatureFlagsExtensions,
         ...SessionReplayExtensions,
       },
