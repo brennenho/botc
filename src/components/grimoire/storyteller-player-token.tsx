@@ -2,8 +2,9 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
+import { PlayerNameInput } from "@/components/grimoire/player-name-input";
 import {
   PlayerTokenView,
   StaticPlayerTokenName,
@@ -13,7 +14,6 @@ import {
   PlayerPresenceDot,
   type PlayerPresenceStatus,
 } from "@/components/grimoire/player-presence-dot";
-import { Input } from "@/components/ui/input";
 import type { Seat } from "@/lib/game-data/types";
 import type { ReminderLabelSide } from "@/lib/reminder-layout";
 
@@ -40,30 +40,11 @@ export function StorytellerPlayerToken({
 }) {
   const model = createStorytellerPlayerTokenModel(seat);
   const [editingName, setEditingName] = useState(false);
-  const [draftName, setDraftName] = useState(seat.playerName);
-  const nameInputRef = useRef<HTMLInputElement>(null);
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
       id: `player:${seat.id}`,
       disabled: redacted || positionLocked,
     });
-
-  useEffect(() => {
-    if (!editingName) setDraftName(seat.playerName);
-  }, [editingName, seat.playerName]);
-
-  useEffect(() => {
-    if (!editingName) return;
-    nameInputRef.current?.focus();
-    nameInputRef.current?.select();
-  }, [editingName]);
-
-  function finishEditing() {
-    const nextName = draftName.trim();
-    if (nextName && nextName !== seat.playerName) onRename(nextName);
-    if (!nextName) setDraftName(seat.playerName);
-    setEditingName(false);
-  }
 
   return (
     <PlayerTokenView
@@ -86,23 +67,15 @@ export function StorytellerPlayerToken({
             presenceStatus={presenceStatus}
           />
         ) : editingName ? (
-          <Input
-            ref={nameInputRef}
-            variant="inline"
+          <PlayerNameInput
             className="player-name-input"
-            value={draftName}
-            maxLength={40}
             aria-label={`Rename ${seat.playerName}`}
-            onChange={(event) => setDraftName(event.target.value)}
-            onBlur={finishEditing}
+            playerName={seat.playerName}
+            onRename={onRename}
+            onFinish={() => setEditingName(false)}
+            autoFocus
+            onFocus={(event) => event.currentTarget.select()}
             onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur();
-              if (event.key === "Escape") {
-                setDraftName(seat.playerName);
-                setEditingName(false);
-              }
-            }}
             onPointerDown={(event) => event.stopPropagation()}
           />
         ) : (
