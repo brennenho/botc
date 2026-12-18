@@ -265,6 +265,30 @@ describe("game synchronization hooks", () => {
     expect(result.current.snapshot.game.version).toBe(3);
   });
 
+  it("keeps the player's role when a later refresh returns an older game version", async () => {
+    const assigned = playerSnapshot(3);
+    assigned.seat.roleId = "chef";
+    const cleared = playerSnapshot(4);
+    apiMocks.fetchPlayerGame
+      .mockResolvedValueOnce({ snapshot: assigned })
+      .mockResolvedValueOnce({ snapshot: playerSnapshot(2) })
+      .mockResolvedValueOnce({ snapshot: cleared });
+    const { result } = renderHook(() =>
+      usePlayerGame("ABC234", "seat-a", playerSnapshot()),
+    );
+
+    await act(result.current.refresh);
+    expect(result.current.snapshot).toEqual(assigned);
+
+    await act(result.current.refresh);
+    expect(result.current.snapshot).toEqual(assigned);
+    expect(result.current.isRefreshing).toBe(false);
+    expect(result.current.refreshError).toBeNull();
+
+    await act(result.current.refresh);
+    expect(result.current.snapshot).toEqual(cleared);
+  });
+
   it("ignores an older player refresh that resolves after a newer one", async () => {
     let resolveFirst!: (value: { snapshot: PlayerSnapshot }) => void;
     let resolveSecond!: (value: { snapshot: PlayerSnapshot }) => void;
