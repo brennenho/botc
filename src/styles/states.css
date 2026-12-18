@@ -29,36 +29,6 @@
   }
 }
 
-.ui-skeleton {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid rgb(91 68 39 / 12%);
-  border-radius: var(--radius-control);
-  background: rgb(108 82 46 / 13%);
-}
-
-.ui-skeleton::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background: linear-gradient(
-    105deg,
-    transparent 25%,
-    rgb(255 249 229 / 26%) 44%,
-    rgb(255 249 229 / 40%) 50%,
-    transparent 70%
-  );
-  transform: translateX(-105%);
-  animation: skeleton-sweep 1.7s ease-in-out infinite;
-}
-
-@keyframes skeleton-sweep {
-  58%,
-  100% {
-    transform: translateX(105%);
-  }
-}
-
 .app-toast {
   --toast-accent: var(--brass);
   --toast-accent-soft: rgb(195 161 95 / 12%);
@@ -476,9 +446,5 @@ body:has(.grimoire-sync) {
 @media (prefers-reduced-motion: reduce) {
   .ui-spinner {
     animation: none;
-  }
-
-  .ui-skeleton::after {
-    display: none;
   }
 }
