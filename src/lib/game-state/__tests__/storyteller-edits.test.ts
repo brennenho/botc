@@ -6,6 +6,7 @@ import {
   createSeat,
   deletePlayer,
   setDemonBluff,
+  setDemonBluffs,
   setPlayerPosition,
 } from "../mutations";
 import {
@@ -103,6 +104,27 @@ describe("offline storyteller edits", () => {
     const removed = applyEdit(before, remove);
     expect(removed.gameTokens).toEqual([]);
     expect(removed.seats.map((s) => s.seatIndex)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("replays a confirmed set as one edit and preserves unrelated tokens", () => {
+    const before = game();
+    const patch = setDemonBluffs(before, [
+      { slot: 0, roleId: "chef" },
+      { slot: 1, roleId: "empath" },
+      { slot: 2, roleId: "monk" },
+    ]);
+    const edit = editSchema.parse(createEdit(before, patch));
+    const latest = {
+      ...before,
+      ...setPlayerPosition(before, before.seats[0]!.id, { x: 20, y: 30 }),
+    };
+    const competing = { ...latest, ...setDemonBluff(latest, 1, "chef") };
+    const result = applyEdit(competing, edit);
+    expect(result.gameTokens).toEqual([
+      ...latest.gameTokens,
+      ...patch.gameTokens!,
+    ]);
+    expect(patchForEdit(result, edit)).toEqual({});
   });
 
   it("replays a stored bluff over a competing slot and role without disturbing other tokens", () => {

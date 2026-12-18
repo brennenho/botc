@@ -123,6 +123,21 @@ export function assignSeatRole(
   };
 }
 
+export type DemonBluffChange = { slot: number; roleId: string | null };
+
+export function setDemonBluffs(
+  current: GameState,
+  changes: readonly DemonBluffChange[],
+): StorytellerPatch {
+  let { gameTokens } = current;
+  for (const { slot, roleId } of changes) {
+    const next = setDemonBluff({ ...current, gameTokens }, slot, roleId);
+    if (!next.gameTokens) return {};
+    gameTokens = next.gameTokens;
+  }
+  return { gameTokens };
+}
+
 export function setDemonBluff(
   current: GameState,
   slot: number,

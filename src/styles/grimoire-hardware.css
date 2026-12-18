@@ -36,12 +36,14 @@
   letter-spacing: 0;
 }
 
-.join-code-control:hover {
+.join-code-control:hover,
+.board-bluff-rack:hover {
   background-color: var(--grimoire-hardware-surface-hover);
   box-shadow: var(--grimoire-hardware-shadow), var(--shadow-control-hover);
 }
 
-.join-code-control:focus-visible {
+.join-code-control:focus-visible,
+.board-bluff-rack:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -264,13 +266,6 @@
 }
 
 .board-bluff-rack .bluff-slot {
-  --tactile-shadow-rest:
-    inset 0 1px rgb(255 252 239 / 46%), 0 1px 2px rgb(58 38 17 / 12%);
-  --tactile-shadow-hover:
-    inset 0 1px rgb(255 252 239 / 52%), 0 3px 6px rgb(58 38 17 / 15%);
-
-  width: 34px;
-  height: 34px;
   border-color: rgb(91 68 38 / 42%);
   color: rgb(72 55 32 / 58%);
   background-color: rgb(248 236 207 / 46%);
@@ -278,12 +273,7 @@
   background-position: center;
   background-size: 120px auto;
   background-blend-mode: multiply;
-  box-shadow: var(--tactile-shadow-rest);
-}
-
-.board-bluff-rack .bluff-slot:focus-visible {
-  outline: 0;
-  outline-offset: 2px;
+  box-shadow: inset 0 1px 2px rgb(58 38 17 / 12%);
 }
 
 .board-bluff-rack .bluff-slot.has-role {
@@ -310,8 +300,6 @@
     transform 120ms ease;
 }
 
-.board-bluff-rack .bluff-slot-control:hover .bluff-slot-clear,
-.board-bluff-rack .bluff-slot-control:focus-within .bluff-slot-clear,
 .reminder-token-control:hover .reminder-token-clear,
 .reminder-token-control:focus-within .reminder-token-clear,
 .reminder-token-control.is-selected .reminder-token-clear {
