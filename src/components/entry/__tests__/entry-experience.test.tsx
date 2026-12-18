@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EntryExperience } from "@/components/entry/entry-experience";
@@ -106,6 +107,17 @@ describe("EntryExperience", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/no open seats/);
     await user.type(name, "a");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("accepts a name entered on the invitation before hydration", () => {
+    const invitation = <EntryExperience initialJoinCode="ABC234" />;
+    const container = document.body.appendChild(document.createElement("div"));
+    container.innerHTML = renderToString(invitation);
+    screen.getByLabelText<HTMLInputElement>("Your name").value = "Alex";
+
+    render(invitation, { container, hydrate: true });
+    expect(screen.getByLabelText("Your name")).toHaveValue("Alex");
+    expect(button("Join game")).toBeEnabled();
   });
 
   it("locks an invitation during submission and offers recovery if the game ended", async () => {

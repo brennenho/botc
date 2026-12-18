@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 
 import { EntryActionPage } from "@/components/entry/entry-action-page";
@@ -45,6 +45,11 @@ export function JoinGameForm({
   const [errors, setErrors] = useState<JoinErrors>(
     invitationUnavailable ? { invitation: unavailableInvitation } : {},
   );
+
+  // An invitation can receive input before React attaches its change handler.
+  const readInitialName = useCallback((input: HTMLInputElement | null) => {
+    if (input?.value) setPlayerName(input.value);
+  }, []);
 
   if (!active) return null;
 
@@ -169,6 +174,7 @@ export function JoinGameForm({
               <label>
                 <span>Your name</span>
                 <Input
+                  ref={isInvitation ? readInitialName : undefined}
                   value={playerName}
                   onChange={(event) => {
                     setErrors({ code: errors.code });
