@@ -68,11 +68,16 @@ export function createEdit(
       }
       previous.delete(seat.id);
       if (seat === original) continue;
-      const fields = Object.fromEntries(
+      const fields: z.infer<typeof seatFields> = Object.fromEntries(
         editableFields
           .filter((field) => seat[field] !== original[field])
           .map((field) => [field, seat[field]]),
       );
+      // A retry may replace a different character than the one we started with.
+      if (seat.roleId !== original.roleId) {
+        fields.alignment = seat.alignment;
+        fields.isTraveller = seat.isTraveller;
+      }
       if (Object.keys(fields).length)
         changed.push({
           id: seat.id,
