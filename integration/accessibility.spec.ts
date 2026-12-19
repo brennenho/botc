@@ -84,11 +84,19 @@ test("information token artwork stays visible in forced colors", async ({
   await page.goto(`/game/${snapshot.game.joinCode}/storyteller`);
   await page.getByRole("button", { name: "Info", exact: true }).click();
 
-  const action = page.getByRole("button", { name: "This Player Is" });
-  const icon = action.locator(".information-token-icon");
-  await expect(icon).toHaveCSS("mask-image", /this-player-is\.webp/);
-  const foreground = await action.evaluate((el) => getComputedStyle(el).color);
-  await expect(icon).toHaveCSS("background-color", foreground);
+  for (const [name, artwork] of [
+    ["This Player Is", /\/this-player-is\.webp/],
+    ["Demon Information:", /\/demon\.webp/],
+    ["Minion Information:", /\/minions\.webp/],
+  ] as const) {
+    const action = page.getByRole("button", { name });
+    const icon = action.locator(".information-token-icon");
+    await expect(icon).toHaveCSS("mask-image", artwork);
+    const foreground = await action.evaluate(
+      (el) => getComputedStyle(el).color,
+    );
+    await expect(icon).toHaveCSS("background-color", foreground);
+  }
 });
 
 test("@ipad players can identify seat tokens and scroll Reference with the keyboard", async ({
