@@ -1201,7 +1201,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin: 8px 0 0;
+  margin: 12px 0;
   color: var(--team-townsfolk-accent);
   font: 600 12px/1.4 var(--font-utility);
   letter-spacing: 0.14em;
@@ -1223,7 +1223,7 @@
 
 .player-reveal-ability {
   max-width: 44ch;
-  margin: 16px 0 0;
+  margin: 0;
   font-size: clamp(16px, 2.6svh, 20px);
   line-height: 1.45;
 }

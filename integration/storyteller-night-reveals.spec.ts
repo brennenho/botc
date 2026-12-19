@@ -5,7 +5,7 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
-test("@tablet role reveals center the content, balance token spacing and keep the return button clear", async ({
+test("@tablet role reveals keep even spacing and stay clear of the return button", async ({
   createActor,
 }) => {
   const storyteller = await createActor();
@@ -26,23 +26,25 @@ test("@tablet role reveals center the content, balance token spacing and keep th
   );
   const ability = reveal.getByText(/Each night, choose 2 players/);
   await expect(ability).toBeVisible();
-  const { centerOffset, gapAbove, gapBelow } = await reveal.evaluate(
-    (dialog) => {
-      const rect = (selector: string) =>
-        dialog.querySelector(selector)!.getBoundingClientRect();
-      const title = rect(".player-reveal-title");
-      const token = rect(".player-reveal-primary-token");
-      const name = rect(".player-reveal-role-copy h2");
-      const ability = rect(".player-reveal-ability");
-      return {
-        centerOffset: (title.top + ability.bottom - window.innerHeight) / 2,
-        gapAbove: token.top - title.bottom,
-        gapBelow: name.top - token.bottom,
-      };
-    },
-  );
-  expect(Math.abs(centerOffset)).toBeLessThan(1);
-  expect(Math.abs(gapAbove - gapBelow)).toBeLessThan(1);
+  const spacing = await reveal.evaluate((dialog) => {
+    const rect = (selector: string) =>
+      dialog.querySelector(selector)!.getBoundingClientRect();
+    const title = rect(".player-reveal-title");
+    const token = rect(".player-reveal-primary-token");
+    const name = rect(".player-reveal-role-copy h2");
+    const team = rect(".player-reveal-team");
+    const ability = rect(".player-reveal-ability");
+    return {
+      centerOffset: (title.top + ability.bottom - window.innerHeight) / 2,
+      aboveToken: token.top - title.bottom,
+      belowToken: name.top - token.bottom,
+      aboveTeam: team.top - name.bottom,
+      belowTeam: ability.top - team.bottom,
+    };
+  });
+  expect(Math.abs(spacing.centerOffset)).toBeLessThan(1);
+  expect(Math.abs(spacing.aboveToken - spacing.belowToken)).toBeLessThan(1);
+  expect(Math.abs(spacing.aboveTeam - spacing.belowTeam)).toBeLessThan(1);
 
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(ability).toBeInViewport({ ratio: 1 });
