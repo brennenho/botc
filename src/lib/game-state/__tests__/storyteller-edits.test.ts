@@ -5,6 +5,7 @@ import {
   assignSeatRole,
   createSeat,
   deletePlayer,
+  patchSeat,
   setDemonBluff,
   setDemonBluffs,
   setPlayerPosition,
@@ -36,6 +37,37 @@ function game(): StorytellerSnapshot {
 }
 
 describe("offline storyteller edits", () => {
+  it("restores the ghost vote for the next death even if another session spends it before revival", () => {
+    const before = game();
+    const seat = before.seats[0]!;
+    seat.alive = false;
+    const revival = createEdit(
+      before,
+      patchSeat(before, seat.id, { alive: true, ghostVoteAvailable: true }),
+    );
+    const vote = createEdit(
+      before,
+      patchSeat(before, seat.id, { ghostVoteAvailable: false }),
+    );
+    const latest = applyEdit(before, vote);
+    expect(latest.seats[0]).toMatchObject({
+      alive: false,
+      ghostVoteAvailable: false,
+    });
+
+    const revived = applyEdit(latest, editSchema.parse(revival));
+    expect(revived.seats[0]!.alive).toBe(true);
+
+    const death = createEdit(
+      revived,
+      patchSeat(revived, seat.id, { alive: false }),
+    );
+    expect(applyEdit(revived, death).seats[0]).toMatchObject({
+      alive: false,
+      ghostVoteAvailable: true,
+    });
+  });
+
   it("replays a good Chef assignment over a competing evil Imp without reverting other changes", () => {
     const before = game();
     const seat = before.seats[0]!;

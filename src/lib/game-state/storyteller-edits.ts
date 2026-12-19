@@ -81,6 +81,10 @@ export function createEdit(
         fields.alignment = seat.alignment;
         fields.isTraveller = seat.isTraveller;
       }
+      // Another session may spend the vote before this revival is replayed.
+      if (!original.alive && seat.alive) {
+        fields.ghostVoteAvailable = seat.ghostVoteAvailable;
+      }
       if (Object.keys(fields).length)
         changed.push({
           id: seat.id,
