@@ -33,7 +33,7 @@ function pendingRequest() {
 describe("EntryExperience", () => {
   afterEach(() => {
     cleanup();
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   it("keeps both drafts when switching modes but clears field errors", async () => {
@@ -90,13 +90,24 @@ describe("EntryExperience", () => {
     render(<EntryExperience />);
     await user.click(button(/^Player/));
     const code = screen.getByLabelText("Game code");
-    await user.type(code, "abc234");
     const name = screen.getByLabelText("Your name");
+    await user.type(code, "abc");
     await user.type(name, "  ");
     await user.tab();
+    expect(code).toBeInvalid();
+    expect(code).toHaveAccessibleName("Game code");
+    expect(code).toHaveAccessibleDescription(
+      "Enter a six-character game code.",
+    );
+    expect(name).toBeInvalid();
+    expect(name).toHaveAccessibleName("Your name");
+    expect(name).toHaveAccessibleDescription("Enter your name.");
+    await user.type(code, "234");
+    expect(code).not.toHaveAccessibleDescription();
     expect(name).toHaveAccessibleDescription("Enter your name.");
     await user.clear(name);
     await user.type(name, "Alex");
+    expect(name).not.toHaveAccessibleDescription();
     await user.click(button("Join game"));
     expect(joinGame).toHaveBeenCalledWith("ABC234", "Alex");
     expect(code).toHaveAccessibleDescription(/Game not found/);

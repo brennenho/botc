@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 
 import { EntryActionPage } from "@/components/entry/entry-action-page";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/input";
 import { joinGame } from "@/lib/api";
 import { toAppError } from "@/lib/app-error";
 import { normalizeGameCode } from "@/lib/game-code";
@@ -135,73 +135,55 @@ export function JoinGameForm({
             ) : null}
 
             <form onSubmit={handleJoin} className="entry-join-form">
-              <label>
-                <span>Game code</span>
-                <Input
-                  value={joinCode}
-                  onChange={(event) => {
-                    setErrors({ name: errors.name });
-                    setJoinCode(
-                      normalizeGameCode(event.target.value)
-                        .replace(/[^A-HJ-NP-Z2-9]/g, "")
-                        .slice(0, 6),
-                    );
-                  }}
-                  onBlur={() =>
-                    setErrors({
-                      ...errors,
-                      code: joinCode ? codeError : undefined,
-                    })
-                  }
-                  placeholder="ABC123"
-                  className="entry-code-input"
-                  aria-invalid={errors.code ? true : undefined}
-                  aria-describedby={errors.code ? "join-code-error" : undefined}
-                  disabled={pending || isInvitation}
-                  minLength={6}
-                  maxLength={6}
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  spellCheck={false}
-                  autoFocus={!isInvitation}
-                />
-                {errors.code ? (
-                  <span id="join-code-error" className="entry-field-error">
-                    {errors.code}
-                  </span>
-                ) : null}
-              </label>
-              <label>
-                <span>Your name</span>
-                <Input
-                  ref={isInvitation ? readInitialName : undefined}
-                  value={playerName}
-                  onChange={(event) => {
-                    setErrors({ code: errors.code });
-                    setPlayerName(event.target.value);
-                  }}
-                  onBlur={() =>
-                    setErrors({
-                      ...errors,
-                      name: playerName ? nameError : undefined,
-                    })
-                  }
-                  placeholder="Player name"
-                  aria-invalid={errors.name ? true : undefined}
-                  aria-describedby={
-                    errors.name ? "player-name-error" : undefined
-                  }
-                  disabled={pending}
-                  maxLength={40}
-                  autoComplete="name"
-                  autoFocus={isInvitation}
-                />
-                {errors.name ? (
-                  <span id="player-name-error" className="entry-field-error">
-                    {errors.name}
-                  </span>
-                ) : null}
-              </label>
+              <FormField
+                label="Game code"
+                error={errors.code}
+                value={joinCode}
+                onChange={(event) => {
+                  setErrors({ name: errors.name });
+                  setJoinCode(
+                    normalizeGameCode(event.target.value)
+                      .replace(/[^A-HJ-NP-Z2-9]/g, "")
+                      .slice(0, 6),
+                  );
+                }}
+                onBlur={() =>
+                  setErrors({
+                    ...errors,
+                    code: joinCode ? codeError : undefined,
+                  })
+                }
+                placeholder="ABC123"
+                className="entry-code-input"
+                disabled={pending || isInvitation}
+                minLength={6}
+                maxLength={6}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                autoFocus={!isInvitation}
+              />
+              <FormField
+                label="Your name"
+                error={errors.name}
+                ref={isInvitation ? readInitialName : undefined}
+                value={playerName}
+                onChange={(event) => {
+                  setErrors({ code: errors.code });
+                  setPlayerName(event.target.value);
+                }}
+                onBlur={() =>
+                  setErrors({
+                    ...errors,
+                    name: playerName ? nameError : undefined,
+                  })
+                }
+                placeholder="Player name"
+                disabled={pending}
+                maxLength={40}
+                autoComplete="name"
+                autoFocus={isInvitation}
+              />
               {errors.form ? (
                 <p className="entry-form-error" role="alert">
                   {errors.form}
