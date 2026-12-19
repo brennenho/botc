@@ -91,15 +91,9 @@ describe("Night Order reminder placement", () => {
         selectedReminder={null}
         reminderOwner={null}
         pendingReminder={poisonedReminder}
-        playersOpen={false}
-        gameOpen
-        infoOpen={false}
-        scriptOpen={false}
+        openPanel="game"
         sheetVisible={false}
-        onOpenPlayers={() => undefined}
-        onOpenGame={() => undefined}
-        onOpenInfo={() => undefined}
-        onOpenScript={() => undefined}
+        onTogglePanel={() => undefined}
         onRemoveSelectedReminder={() => undefined}
         onCloseSelectedReminder={() => undefined}
         onCancelReminderPlacement={() => undefined}
@@ -123,15 +117,9 @@ describe("Night Order reminder placement", () => {
         selectedReminder={null}
         reminderOwner={null}
         pendingReminder={poisonedReminder}
-        playersOpen={false}
-        gameOpen
-        infoOpen={false}
-        scriptOpen={false}
+        openPanel="game"
         sheetVisible
-        onOpenPlayers={() => undefined}
-        onOpenGame={() => undefined}
-        onOpenInfo={() => undefined}
-        onOpenScript={() => undefined}
+        onTogglePanel={() => undefined}
         onRemoveSelectedReminder={() => undefined}
         onCloseSelectedReminder={() => undefined}
         onCancelReminderPlacement={() => undefined}

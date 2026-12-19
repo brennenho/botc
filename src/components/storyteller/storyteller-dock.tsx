@@ -4,6 +4,7 @@ import { BookOpen, SunMoon, Users, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
 import { GrimoirePanelTabs } from "@/components/grimoire/grimoire-panel-tabs";
+import type { GrimoirePanel } from "@/components/storyteller/grimoire-side-sheet";
 import { RevealIcon } from "@/components/storyteller/reveal-icon";
 import { ReminderIcon } from "@/components/storyteller/reminder-icon";
 import { ReminderToken } from "@/components/storyteller/reminder-token";
@@ -14,19 +15,20 @@ import type { GameToken, Seat } from "@/lib/game-data/types";
 import type { ReminderDefinition } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 
+export const storytellerPanels = [
+  { id: "players", icon: <Users />, label: "Players", shortcut: "P" },
+  { id: "game", icon: <SunMoon />, label: "Game", shortcut: "G" },
+  { id: "info", icon: <RevealIcon />, label: "Info", shortcut: "I" },
+  { id: "script", icon: <BookOpen />, label: "Reference", shortcut: "R" },
+] as const;
+
 export function StorytellerDock({
   selectedReminder,
   reminderOwner,
   pendingReminder,
-  playersOpen,
-  gameOpen,
-  infoOpen,
-  scriptOpen,
+  openPanel,
   sheetVisible,
-  onOpenPlayers,
-  onOpenGame,
-  onOpenInfo,
-  onOpenScript,
+  onTogglePanel,
   onRemoveSelectedReminder,
   onCloseSelectedReminder,
   onCancelReminderPlacement,
@@ -34,16 +36,10 @@ export function StorytellerDock({
   selectedReminder: GameToken | null;
   reminderOwner: Seat | null;
   pendingReminder: ReminderDefinition | null;
-  playersOpen: boolean;
-  gameOpen: boolean;
-  infoOpen: boolean;
-  scriptOpen: boolean;
+  openPanel: GrimoirePanel;
   sheetVisible: boolean;
-  onOpenPlayers: () => void;
-  onOpenGame: () => void;
-  onOpenInfo: () => void;
-  onOpenScript: () => void;
-  onRemoveSelectedReminder: () => void;
+  onTogglePanel: (panel: NonNullable<GrimoirePanel>) => void;
+  onRemoveSelectedReminder: (tokenId: string) => void;
   onCloseSelectedReminder: () => void;
   onCancelReminderPlacement: () => void;
 }) {
@@ -58,40 +54,11 @@ export function StorytellerDock({
   const panelTabs = (
     <GrimoirePanelTabs
       sheetOpen={sheetVisible}
-      tabs={[
-        {
-          id: "players",
-          icon: <Users />,
-          label: "Players",
-          shortcut: "P",
-          active: playersOpen,
-          onClick: onOpenPlayers,
-        },
-        {
-          id: "game",
-          icon: <SunMoon />,
-          label: "Game",
-          shortcut: "G",
-          active: gameOpen,
-          onClick: onOpenGame,
-        },
-        {
-          id: "info",
-          icon: <RevealIcon />,
-          label: "Info",
-          shortcut: "I",
-          active: infoOpen,
-          onClick: onOpenInfo,
-        },
-        {
-          id: "script",
-          icon: <BookOpen />,
-          label: "Reference",
-          shortcut: "R",
-          active: scriptOpen,
-          onClick: onOpenScript,
-        },
-      ]}
+      tabs={storytellerPanels.map((panel) => ({
+        ...panel,
+        active: openPanel === panel.id,
+        onClick: () => onTogglePanel(panel.id),
+      }))}
     />
   );
 
@@ -159,7 +126,7 @@ export function StorytellerDock({
             <ConfirmRemoveButton
               itemLabel={`${selectedReminder.label} Reminder`}
               idleLabel="Remove Reminder"
-              onRemove={onRemoveSelectedReminder}
+              onRemove={() => onRemoveSelectedReminder(selectedReminder.id)}
             />
             <IconButton
               label="Close Reminder Controls"
