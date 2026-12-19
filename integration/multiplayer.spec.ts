@@ -90,7 +90,7 @@ test("@smoke an uploaded script survives a reload and reaches the joining player
   ).toBeVisible();
 });
 
-test("@ipad storyteller changes reach a connected player in realtime", async ({
+test("@tablet storyteller changes reach a connected player in realtime", async ({
   createActor,
 }) => {
   const storyteller = await createActor();

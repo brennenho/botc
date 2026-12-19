@@ -38,7 +38,7 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
-      name: "tablet-landscape",
+      name: "tablet-chromium",
       grep: /@smoke/,
       use: {
         ...devices["Desktop Chrome"],
@@ -46,8 +46,8 @@ export default defineConfig({
       },
     },
     {
-      name: "ipad-landscape",
-      grep: /@ipad/,
+      name: "tablet-webkit",
+      grep: /@tablet/,
       use: {
         browserName: "webkit",
         viewport: { width: 1024, height: 768 },
