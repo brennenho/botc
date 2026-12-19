@@ -14,7 +14,6 @@ export {
   teamLabel,
 } from "./catalog";
 export {
-  characterSheetTeams,
   getCharacterSheetDefinition,
   getTravellerSheetDefinition,
 } from "./character-sheet";

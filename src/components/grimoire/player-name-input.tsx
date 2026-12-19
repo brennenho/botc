@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import { Input } from "@/components/ui/input";
+import { MAX_PLAYER_NAME_LENGTH } from "@/lib/game-data/constants";
 import type { Seat } from "@/lib/game-data/types";
 
 type PlayerNameInputProps = Pick<
@@ -30,7 +31,7 @@ export function PlayerNameInput({
       {...props}
       variant="inline"
       defaultValue={playerName}
-      maxLength={40}
+      maxLength={MAX_PLAYER_NAME_LENGTH}
       onBlur={({ currentTarget }) => {
         const name = currentTarget.value.trim() || playerName;
         currentTarget.value = name;

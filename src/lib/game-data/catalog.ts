@@ -1,4 +1,5 @@
 import rolesRaw from "../../../public/assets/data/roles.json";
+import { RESIDENT_TEAMS, TEAM_ORDER } from "./constants";
 import type {
   Alignment,
   EditionId,
@@ -45,18 +46,12 @@ export const roles: readonly Role[] = (rolesRaw as RawRole[]).map((role) => ({
 
 export const roleById = new Map(roles.map((role) => [role.id, role]));
 
-const teamOrder: Record<Team, number> = {
-  townsfolk: 0,
-  outsider: 1,
-  minion: 2,
-  demon: 3,
-  traveller: 4,
-  fabled: 5,
-  loric: 6,
-};
+const rolesInTeamOrder = [...roles].sort(
+  (a, b) => TEAM_ORDER.indexOf(a.team) - TEAM_ORDER.indexOf(b.team),
+);
 
 export function isResidentTeam(team: Team): team is ResidentTeam {
-  return team !== "traveller" && team !== "fabled" && team !== "loric";
+  return RESIDENT_TEAMS.some((resident) => resident === team);
 }
 
 export function getEditionRoles(edition: GameScript) {
@@ -65,9 +60,7 @@ export function getEditionRoles(edition: GameScript) {
       .map((id) => roleById.get(id))
       .filter((role): role is Role => role !== undefined);
   }
-  return roles
-    .filter((role) => role.edition === edition)
-    .sort((a, b) => teamOrder[a.team] - teamOrder[b.team]);
+  return rolesInTeamOrder.filter((role) => role.edition === edition);
 }
 
 export function getRolesByTeam(edition: GameScript) {

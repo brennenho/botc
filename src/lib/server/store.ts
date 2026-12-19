@@ -1,7 +1,9 @@
 import { normalizeGameCode } from "@/lib/game-code";
 import { isTravellerRole, roleById } from "@/lib/game-data";
 import {
+  ASSIGNABLE_TEAMS,
   DEFAULT_PLAYER_COUNT,
+  MAX_PLAYER_NAME_LENGTH,
   MAX_PLAYERS,
   MIN_STARTING_PLAYERS,
 } from "@/lib/game-data/constants";
@@ -162,10 +164,8 @@ function assertSupportedRoleIds(
 ) {
   function allowed(id: string, assignable: boolean) {
     const role = roleById.get(id);
-    if (
-      !role ||
-      (assignable && (role.team === "fabled" || role.team === "loric"))
-    )
+    if (!role) return false;
+    if (assignable && !ASSIGNABLE_TEAMS.some((team) => team === role.team))
       return false;
     if (typeof script === "string")
       return ["tb", "bmr", "snv"].includes(role.edition);
@@ -292,10 +292,10 @@ export async function joinGame(
 ): Promise<JoinedGame> {
   const normalizedCode = normalizeGameCode(joinCode);
   const normalizedName = playerName.trim();
-  if (!normalizedName || normalizedName.length > 40) {
+  if (!normalizedName || normalizedName.length > MAX_PLAYER_NAME_LENGTH) {
     throw new GameStoreError(
       "invalid_input",
-      "Player name must be between 1 and 40 characters.",
+      `Player name must be between 1 and ${MAX_PLAYER_NAME_LENGTH} characters.`,
     );
   }
 

@@ -6,7 +6,8 @@ import { useState } from "react";
 import { CharacterToken } from "@/components/grimoire/character-token";
 import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
 import { Button } from "@/components/ui/button";
-import { characterSheetTeams, roleById } from "@/lib/game-data";
+import { roleById } from "@/lib/game-data";
+import { RESIDENT_TEAMS } from "@/lib/game-data/constants";
 import type { GameScript, GameToken } from "@/lib/game-data/types";
 import type { DemonBluffChange } from "@/lib/game-state";
 import { DEMON_BLUFF_SLOTS } from "@/lib/game-state/demon-bluffs";
@@ -80,7 +81,7 @@ export function DemonBluffRack({
         title="Choose Demon bluffs"
         closeLabel="Close Demon bluffs"
         editionId={editionId}
-        teams={characterSheetTeams}
+        teams={RESIDENT_TEAMS}
         selectionMode="bluffs"
         selectedRoleIds={selected}
         usedRoleIds={usedRoleIds}

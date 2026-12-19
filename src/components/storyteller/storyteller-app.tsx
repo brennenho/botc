@@ -27,7 +27,8 @@ import { usePersistedGrimoireSheetPin } from "@/hooks/use-persisted-grimoire-she
 import { usePersistedNightOrderState } from "@/hooks/use-persisted-night-order-state";
 import { useStorytellerGame } from "@/hooks/use-storyteller-game";
 import { isTerminalGameError } from "@/lib/app-error";
-import { characterSheetTeams, getSetupReminderWarnings } from "@/lib/game-data";
+import { getSetupReminderWarnings } from "@/lib/game-data";
+import { ASSIGNABLE_TEAMS } from "@/lib/game-data/constants";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
 import { getAdjacentSeatId } from "@/lib/keyboard-shortcuts";
 import {
@@ -36,8 +37,6 @@ import {
 } from "@/lib/night-order-state";
 import { startStorytellerSessionReplay } from "@/lib/observability/client";
 import { cn } from "@/lib/utils";
-
-const assignableTeams = [...characterSheetTeams, "traveller"] as const;
 
 export function StorytellerApp({
   initialSnapshot,
@@ -341,7 +340,7 @@ export function StorytellerApp({
           bluffRoleIds={bluffs.flatMap((bluff) =>
             bluff.roleId ? [bluff.roleId] : [],
           )}
-          teams={assignableTeams}
+          teams={ASSIGNABLE_TEAMS}
         />
       )}
 

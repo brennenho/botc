@@ -1,3 +1,4 @@
+import type { RESIDENT_TEAMS, TEAM_ORDER } from "./constants";
 import type { NightReminderAction } from "@/lib/game-data/night-reminder-actions";
 
 export type EditionId = "tb" | "bmr" | "snv";
@@ -10,8 +11,8 @@ export type CustomScript = {
   bootlegger?: string[];
 };
 export type GameScript = EditionId | CustomScript;
-export type ResidentTeam = "townsfolk" | "outsider" | "minion" | "demon";
-export type Team = ResidentTeam | "traveller" | "fabled" | "loric";
+export type ResidentTeam = (typeof RESIDENT_TEAMS)[number];
+export type Team = (typeof TEAM_ORDER)[number];
 export type Alignment = "good" | "evil";
 export type Phase = "setup" | "day" | "night";
 

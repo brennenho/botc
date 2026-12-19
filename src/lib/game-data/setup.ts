@@ -4,9 +4,9 @@ import {
   isResidentTeam,
   isTravellerRole,
 } from "./catalog";
+import { RESIDENT_TEAMS } from "./constants";
 import type {
   GameToken,
-  ResidentTeam,
   Role,
   SetupAssessment,
   SetupReminderWarning,
@@ -171,7 +171,7 @@ function countAssignedTeams(
 }
 
 function countDistance(a: TeamCounts, b: TeamCounts) {
-  return (Object.keys(a) as ResidentTeam[]).reduce(
+  return RESIDENT_TEAMS.reduce(
     (distance, team) => distance + Math.abs(a[team] - b[team]),
     0,
   );
@@ -258,7 +258,7 @@ export function getSetupAssessment(
     warnings.push(`${missing} player${missing === 1 ? "" : "s"} unassigned.`);
   }
 
-  for (const team of ["townsfolk", "outsider", "minion", "demon"] as const) {
+  for (const team of RESIDENT_TEAMS) {
     if (actual[team] !== expected[team]) {
       warnings.push(
         `${teamLabel(team)} count is ${actual[team]}; expected ${expected[team]}.`,

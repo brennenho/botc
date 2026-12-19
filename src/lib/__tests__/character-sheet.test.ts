@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  characterSheetTeams,
   getCrossEditionTravellerRoles,
   getCharacterSheetDefinition,
   getEditionRoles,
@@ -23,9 +22,12 @@ describe("character sheet definitions", () => {
     (editionId) => {
       const definition = getCharacterSheetDefinition(editionId);
 
-      expect(definition.groups.map((group) => group.team)).toEqual(
-        characterSheetTeams,
-      );
+      expect(definition.groups.map((group) => group.team)).toEqual([
+        "townsfolk",
+        "outsider",
+        "minion",
+        "demon",
+      ]);
       expect(definition.groups.map((group) => group.roles.length)).toEqual(
         expectedCounts[editionId],
       );

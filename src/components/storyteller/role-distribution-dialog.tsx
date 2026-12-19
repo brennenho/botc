@@ -5,16 +5,9 @@ import { useState } from "react";
 
 import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
 import { Button } from "@/components/ui/button";
+import { ASSIGNABLE_TEAMS } from "@/lib/game-data/constants";
 import { getRoleDistribution } from "@/lib/game-data/distribution";
 import type { GameScript, GameToken, Seat } from "@/lib/game-data/types";
-
-const teams = [
-  "townsfolk",
-  "outsider",
-  "minion",
-  "demon",
-  "traveller",
-] as const;
 
 export function RoleDistributionDialog({
   open,
@@ -57,7 +50,7 @@ export function RoleDistributionDialog({
       title="Distribute Roles"
       closeLabel="Close Role Distribution"
       editionId={editionId}
-      teams={teams}
+      teams={ASSIGNABLE_TEAMS}
       selectionMode="multiple"
       selectedRoleIds={selectedRoleIds}
       seats={seats}

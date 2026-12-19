@@ -4,6 +4,7 @@ import {
   gameEditFields,
   mutableSeat,
   mutableToken,
+  playerNameSchema,
 } from "@/lib/game-data/edit-schema";
 import { customScriptSchema } from "@/lib/game-data/custom-script";
 import {
@@ -48,7 +49,7 @@ export const createGameSchema = z
 export const joinGameSchema = z
   .object({
     joinCode: gameCode,
-    playerName: z.string().trim().min(1).max(40),
+    playerName: playerNameSchema,
   })
   .strict();
 
