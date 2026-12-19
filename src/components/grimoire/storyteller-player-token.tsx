@@ -70,7 +70,7 @@ export function StorytellerPlayerToken({
           <PlayerNameInput
             className="player-name-input"
             aria-label={`Rename ${seat.playerName}`}
-            playerName={seat.playerName}
+            seat={seat}
             onRename={onRename}
             onFinish={() => setEditingName(false)}
             autoFocus

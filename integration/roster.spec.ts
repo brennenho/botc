@@ -3,6 +3,7 @@ import {
   createGameViaApi,
   expect,
   getStorytellerSnapshot,
+  joinGameViaApi,
   rotateStorytellerIfPrompted,
   test,
 } from "./fixtures/multiplayer";
@@ -54,6 +55,65 @@ test("@smoke roster and token edits keep the last nonblank player name", async (
       return { version: game.version, name: seats[0]!.playerName };
     })
     .toEqual({ version: version + 2, name: "Robin" });
+});
+
+test("@tablet claiming a seat discards an unfinished token rename and preserves rejoin", async ({
+  createActor,
+}) => {
+  const host = await createActor();
+  const player = await createActor();
+  const { page } = host;
+  const { snapshot } = await createGameViaApi(host);
+  const { joinCode } = snapshot.game;
+  await page.goto(`/game/${joinCode}/storyteller`);
+  await page.getByRole("button", { name: "Rename Player 1" }).click();
+  const name = page.getByRole("textbox", { name: /^Rename / });
+  await name.fill("Local");
+
+  const joined = await joinGameViaApi(player, joinCode, "Avery");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(name).toHaveAccessibleName("Rename Avery");
+  await name.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Rename Avery" }),
+  ).toBeVisible();
+
+  const rejoined = await joinGameViaApi(player, joinCode, "Avery");
+  expect(rejoined.seatId).toBe(joined.seatId);
+  const saved = await getStorytellerSnapshot(host, joinCode);
+  expect(saved.seats.filter((seat) => seat.claimedByPlayer)).toMatchObject([
+    { id: joined.seatId, playerName: "Avery" },
+  ]);
+});
+
+test("a same-name claim resets the roster draft and allows a new rename", async ({
+  createActor,
+}) => {
+  const host = await createActor();
+  const player = await createActor();
+  const { page } = host;
+  const { snapshot } = await createGameViaApi(host);
+  const { joinCode } = snapshot.game;
+  await page.goto(`/game/${joinCode}/storyteller`);
+  await page.getByRole("button", { name: "Players", exact: true }).click();
+  const name = page.getByLabel("Name for seat 1", { exact: true });
+  await name.fill("Local");
+
+  await joinGameViaApi(player, joinCode, "Player 1");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(
+    page.getByRole("button", { name: "Seat 1, Online Player" }),
+  ).toBeVisible();
+  await expect(name).toHaveValue("Player 1");
+
+  await name.fill("Robin");
+  await name.press("Tab");
+  await expect
+    .poll(
+      async () =>
+        (await getStorytellerSnapshot(host, joinCode)).seats[0]!.playerName,
+    )
+    .toBe("Robin");
 });
 
 test("a game can drop below five players after creation", async ({

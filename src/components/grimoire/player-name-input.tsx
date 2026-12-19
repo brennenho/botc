@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import { Input } from "@/components/ui/input";
+import type { Seat } from "@/lib/game-data/types";
 
 type PlayerNameInputProps = Pick<
   ComponentProps<"input">,
@@ -11,19 +12,21 @@ type PlayerNameInputProps = Pick<
   | "onClick"
   | "onPointerDown"
 > & {
-  playerName: string;
+  seat: Pick<Seat, "playerName" | "claimedByPlayer">;
   onRename: (name: string) => void;
   onFinish?: () => void;
 };
 
 export function PlayerNameInput({
-  playerName,
+  seat: { playerName, claimedByPlayer },
   onRename,
   onFinish,
   ...props
 }: PlayerNameInputProps) {
+  // A player can claim the seat without changing its displayed name.
   return (
     <Input
+      key={`${claimedByPlayer}:${playerName}`}
       {...props}
       variant="inline"
       defaultValue={playerName}
