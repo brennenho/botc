@@ -1,48 +1,27 @@
-import {
-  BookOpenText,
-  Crown,
-  Megaphone,
-  Pointer,
-  ThumbsDown,
-  ThumbsUp,
-  UserRoundCheck,
-  UserRoundSearch,
-  UsersRound,
-  Vote,
-} from "lucide-react";
+import { Megaphone, ThumbsDown, ThumbsUp, Vote } from "lucide-react";
 
-import { cn } from "@/lib/utils";
-
-const gestureIcons = {
-  "you-are": Pointer,
-  "this-player-is": UserRoundSearch,
-  "selected-you": UserRoundCheck,
+const icons = {
+  "you-are": "you-are",
+  "this-player-is": "this-player-is",
+  "selected-you": "selected-you",
+  demon: "this-is-the-demon",
+  minions: "these-are-your-minions",
+  bluffs: "bluffs",
   "did-vote": Vote,
   "did-nominate": Megaphone,
-  demon: Crown,
-  minions: UsersRound,
-  bluffs: BookOpenText,
   good: ThumbsUp,
   evil: ThumbsDown,
 };
 
-export function InformationTokenIcon({
-  type,
-  className,
-}: {
-  type: keyof typeof gestureIcons;
-  className?: string;
-}) {
-  const Icon = gestureIcons[type];
+export function InformationTokenIcon({ type }: { type: keyof typeof icons }) {
+  const Icon = icons[type];
+  if (typeof Icon !== "string") return <Icon aria-hidden="true" />;
 
   return (
-    <Icon
+    <span
       aria-hidden="true"
-      className={cn(
-        "information-token-icon",
-        type === "you-are" && "is-you-are",
-        className,
-      )}
+      className="information-token-icon"
+      style={{ maskImage: `url(/assets/information-tokens/${Icon}.webp)` }}
     />
   );
 }

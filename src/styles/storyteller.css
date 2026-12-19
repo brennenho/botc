@@ -1054,8 +1054,14 @@
   stroke-width: 1.7;
 }
 
-.information-token-icon.is-you-are {
-  transform: rotate(180deg);
+.information-token-icon {
+  width: 75%;
+  height: 75%;
+  background-color: currentColor;
+  forced-color-adjust: preserve-parent-color;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
 }
 
 .player-reveal-action[data-tone="good"] .player-reveal-action-icon {
