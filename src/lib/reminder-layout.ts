@@ -20,7 +20,7 @@ type ReminderSlotOptions = {
   gap: number;
 };
 
-type ReminderSnapTarget = {
+export type ReminderSnapTarget = {
   seatId: string;
   order: number;
   position: CanvasPosition;
