@@ -1054,8 +1054,14 @@
   stroke-width: 1.7;
 }
 
-.information-token-icon.is-you-are {
-  transform: rotate(180deg);
+.information-token-icon {
+  width: 60%;
+  height: 60%;
+  background-color: currentColor;
+  forced-color-adjust: preserve-parent-color;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
 }
 
 .player-reveal-action[data-tone="good"] .player-reveal-action-icon {
@@ -1113,10 +1119,17 @@
   position: fixed;
   inset: 0;
   display: grid;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  /* Center the reveal until the return button needs more room below it. */
+  grid-template-rows: 1fr minmax(0, auto) 1fr;
   place-items: center;
+  padding-block: max(
+    clamp(22px, 5svh, 30px),
+    env(safe-area-inset-top),
+    env(safe-area-inset-bottom)
+  );
+  padding-inline: max(30px, env(safe-area-inset-left))
+    max(30px, env(safe-area-inset-right));
   outline: none;
 }
 
@@ -1130,57 +1143,77 @@
 }
 
 .player-reveal-content {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  width: min(920px, calc(100vw - 112px));
-  max-height: calc(100svh - 112px);
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 22px;
+  display: grid;
+  grid-row: 2;
+  container-type: inline-size;
+  width: min(920px, 100%);
+  max-height: 100%;
+  padding-block: 8px;
+  justify-items: center;
+  gap: clamp(16px, 3svh, 28px);
+  overflow: auto;
   text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .player-reveal-title {
   margin: 0;
   outline: none;
-  font-family: var(--font-display);
-  font-size: 42px;
-  font-weight: 610;
-  line-height: 1.05;
-  letter-spacing: 0;
-  text-wrap: balance;
+  font: 560 clamp(26px, 4.8svh, 40px) / 1.1 var(--font-display);
+}
+
+.player-reveal-title > :is(.information-token-icon, svg) {
+  display: block;
+  width: clamp(36px, 8.5svh, 60px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto clamp(6px, 1.4svh, 12px);
+  stroke-width: 1.4;
+}
+
+.player-reveal-content.is-role {
+  gap: clamp(16px, 3.5svh, 24px);
 }
 
 .player-reveal-primary-role {
   display: flex;
   align-items: center;
   flex-direction: column;
+  gap: inherit;
 }
 
 .player-reveal-primary-token {
-  width: 190px;
-  height: 190px;
+  width: clamp(124px, 23svh, 190px);
+  height: auto;
+  aspect-ratio: 1;
   border: 2px solid rgb(190 154 83 / 66%);
-  box-shadow: 0 13px 28px rgb(0 0 0 / 34%);
+  box-shadow: 0 8px 18px rgb(63 40 12 / 22%);
 }
 
-.player-reveal-primary-role h2 {
-  margin: 16px 0 1px;
-  font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 680;
-  line-height: 1.1;
+.player-reveal-role-copy h2 {
+  margin: 0;
+  font: 660 clamp(32px, 6svh, 48px) / 1.08 var(--font-display);
 }
 
 .player-reveal-team {
-  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 12px 0;
   color: var(--team-townsfolk-accent);
-  font-family: var(--font-utility);
-  font-size: 10px;
-  font-weight: 600;
+  font: 600 12px/1.4 var(--font-utility);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+.player-reveal-team::before,
+.player-reveal-team::after {
+  width: 38px;
+  height: 1px;
+  background: var(--border-brass-strong);
+  content: "";
 }
 
 .player-reveal-team.team-minion,
@@ -1189,191 +1222,136 @@
 }
 
 .player-reveal-ability {
-  max-width: 620px;
-  margin: 15px 0 0;
-  color: var(--ink-muted);
-  font-size: 15px;
-  line-height: 1.5;
+  max-width: 44ch;
+  margin: 0;
+  font-size: clamp(16px, 2.6svh, 20px);
+  line-height: 1.45;
 }
 
 .player-reveal-role-list {
   display: grid;
-  width: 100%;
+  width: min(100%, 680px);
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  justify-items: center;
-  gap: 28px;
+  gap: clamp(8px, 1.5vw, 24px);
 }
 
 .player-reveal-role-item {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  flex-direction: column;
+  display: grid;
+  justify-items: center;
+  align-content: start;
   gap: 10px;
 }
 
 .player-reveal-role-token {
-  width: 150px;
-  height: 150px;
+  width: min(100%, 23svh, 150px);
+  height: auto;
+  aspect-ratio: 1;
   border: 1px solid rgb(190 154 83 / 54%);
-  box-shadow: 0 10px 22px rgb(0 0 0 / 30%);
+  box-shadow: 0 6px 14px rgb(63 40 12 / 18%);
 }
 
 .player-reveal-role-item > strong {
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 620;
-  line-height: 1.1;
-}
-
-.player-reveal-empty {
-  margin: 8px 0 0;
-  color: var(--ink-muted);
-  font-family: var(--font-utility);
-  font-size: 11px;
-}
-
-.player-reveal-player-name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 66px;
-  font-weight: 680;
-  line-height: 1;
-  text-wrap: balance;
-}
-
-.player-reveal-alignment {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.player-reveal-alignment > svg {
-  width: 112px;
-  height: 112px;
-  stroke-width: 1.3;
-}
-
-.player-reveal-alignment > strong {
-  font-family: var(--font-display);
-  font-size: 66px;
-  line-height: 1;
-}
-
-.player-reveal-alignment.is-good {
-  color: var(--team-townsfolk-accent);
-}
-
-.player-reveal-alignment.is-evil {
-  color: var(--team-demon-accent);
-}
-
-.player-reveal-content.is-question {
-  gap: 18px;
-}
-
-.player-reveal-question-icon {
-  display: grid;
-  width: 104px;
-  height: 104px;
-  place-items: center;
-  border: 1px solid var(--control-border);
-  border-radius: 50%;
-  color: var(--team-traveller-accent);
-  background: var(--control-secondary-bg);
-}
-
-.player-reveal-question-icon > svg {
-  width: 48px;
-  height: 48px;
-  stroke-width: 1.35;
-}
-
-.player-reveal-content.is-question .player-reveal-title {
-  font-size: 54px;
-}
-
-.player-reveal-question-response {
-  margin: 0;
-  color: var(--ink-muted);
-  font-family: var(--font-utility);
-  font-size: 12px;
-  line-height: 1.4;
+  font: 620 clamp(14px, 4cqi, 19px) / 1.15 var(--font-display);
 }
 
 .player-reveal-content.is-group-information {
-  width: min(1020px, calc(100vw - 112px));
-  flex-direction: row;
-  gap: 54px;
+  width: min(1020px, 100%);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0;
 }
 
 .player-reveal-information-section {
   display: flex;
-  min-width: 0;
-  flex: 1;
+  container-type: inline-size;
+  width: 100%;
   align-items: center;
   flex-direction: column;
-  gap: 24px;
+  gap: clamp(12px, 3svh, 28px);
+  padding-inline: clamp(16px, 2.5vw, 36px);
 }
 
 .player-reveal-information-section + .player-reveal-information-section {
-  padding-left: 54px;
-  border-left: 1px solid rgb(194 157 84 / 24%);
+  border-left: 1px solid var(--border-brass-strong);
 }
 
-.player-reveal-content.is-group-information .player-reveal-title {
-  font-size: 32px;
+.player-reveal-information-section .player-reveal-title {
+  font-size: clamp(22px, 3vw, 32px);
 }
 
-.player-reveal-content.is-group-information .player-reveal-role-list {
-  gap: 13px;
+.player-reveal-information-section .player-reveal-role-token {
+  max-width: 112px;
 }
 
-.player-reveal-content.is-group-information .player-reveal-role-token {
-  width: 112px;
-  height: 112px;
-}
+@container (max-width: 335px) {
+  .player-reveal-role-list {
+    width: fit-content;
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
 
-.player-reveal-content.is-group-information .player-reveal-role-item > strong {
-  font-size: 15px;
-}
+  .player-reveal-role-item {
+    display: flex;
+    align-items: center;
+    text-align: left;
+  }
 
-.player-reveal-content.is-group-information .player-reveal-player-name {
-  font-size: 46px;
+  .player-reveal-role-token {
+    width: clamp(30px, 9.5svh, 56px);
+    box-shadow: var(--shadow-control-rest);
+  }
 }
 
 .player-reveal-player-list {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 9px;
+  display: grid;
+  gap: 8px;
+  margin-block: auto;
 }
 
+.player-reveal-player-name,
 .player-reveal-player-list > strong {
-  padding: 9px 13px 10px;
-  border-top: 1px solid rgb(194 157 84 / 28%);
-  border-bottom: 1px solid rgb(194 157 84 / 18%);
-  background: var(--control-secondary-bg);
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 610;
+  margin: 0;
+  font: 660 clamp(32px, 5vw, 48px) / 1.1 var(--font-display);
 }
 
-.player-reveal-player-list > span {
+.player-reveal-player-list > strong:not(:only-child) {
+  font-size: clamp(24px, 3.6vw, 34px);
+}
+
+.player-reveal-content.is-alignment {
+  gap: 8px;
+}
+
+.player-reveal-content.is-alignment > strong {
+  font: 660 clamp(48px, 9svh, 72px) / 1 var(--font-display);
+}
+
+.player-reveal-content.is-good :is(svg, strong) {
+  color: var(--team-townsfolk-accent);
+}
+
+.player-reveal-content.is-evil :is(svg, strong) {
+  color: var(--team-demon-accent);
+}
+
+.player-reveal-content.is-question .player-reveal-title {
+  font-size: clamp(32px, 6svh, 54px);
+}
+
+.player-reveal-question-response,
+.player-reveal-player-list > span,
+.player-reveal-empty {
+  margin: 0;
   color: var(--ink-muted);
-  font-family: var(--font-utility);
-  font-size: 11px;
+  font-size: clamp(15px, 2.3svh, 18px);
+  line-height: 1.4;
 }
 
 .player-reveal-return {
-  position: fixed;
-  right: max(30px, env(safe-area-inset-right));
-  bottom: max(30px, env(safe-area-inset-bottom));
-  z-index: 2;
+  grid-row: 3;
+  place-self: end;
   min-width: 170px;
-  justify-content: center;
+  margin-top: 10px;
 }
 
 .player-reveal-return.is-confirming {
@@ -1386,78 +1364,57 @@
   height: 15px;
 }
 
-@media (max-width: 900px), (max-height: 680px) {
-  .player-reveal-content {
-    width: min(820px, calc(100vw - 88px));
-    max-height: calc(100svh - 88px);
-    gap: 16px;
-  }
-
-  .player-reveal-title {
-    font-size: 34px;
+@media (max-height: 600px) {
+  .player-reveal-primary-role {
+    flex-direction: row;
+    gap: 26px;
   }
 
   .player-reveal-primary-token {
-    width: 142px;
-    height: 142px;
+    width: clamp(96px, 32svh, 150px);
   }
 
-  .player-reveal-primary-role h2 {
-    margin-top: 10px;
-    font-size: 26px;
+  .player-reveal-role-copy {
+    display: flex;
+    max-width: 42ch;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 14px;
+    text-align: left;
+    text-wrap: pretty;
+  }
+
+  .player-reveal-team {
+    margin: 0;
+  }
+
+  .player-reveal-team::before {
+    width: 22px;
+  }
+
+  .player-reveal-team::after {
+    content: none;
   }
 
   .player-reveal-ability {
-    max-width: 560px;
-    margin-top: 10px;
-    font-size: 13px;
+    flex-basis: 100%;
+    margin-top: 8px;
   }
+}
 
-  .player-reveal-role-token {
-    width: 116px;
-    height: 116px;
-  }
-
-  .player-reveal-player-name,
-  .player-reveal-alignment > strong {
-    font-size: 52px;
-  }
-
-  .player-reveal-alignment > svg {
-    width: 86px;
-    height: 86px;
-  }
-
-  .player-reveal-question-icon {
-    width: 84px;
-    height: 84px;
-  }
-
-  .player-reveal-question-icon > svg {
-    width: 38px;
-    height: 38px;
-  }
-
-  .player-reveal-content.is-question .player-reveal-title {
-    font-size: 42px;
-  }
-
+@media (max-width: 540px) {
   .player-reveal-content.is-group-information {
-    width: min(880px, calc(100vw - 88px));
-    gap: 28px;
+    grid-auto-flow: row;
+    gap: 20px;
+  }
+
+  .player-reveal-information-section {
+    padding: 0;
   }
 
   .player-reveal-information-section + .player-reveal-information-section {
-    padding-left: 28px;
-  }
-
-  .player-reveal-content.is-group-information .player-reveal-role-token {
-    width: 84px;
-    height: 84px;
-  }
-
-  .player-reveal-return {
-    right: max(22px, env(safe-area-inset-right));
-    bottom: max(22px, env(safe-area-inset-bottom));
+    padding-top: 20px;
+    border-top: 1px solid var(--border-brass-strong);
+    border-left: 0;
   }
 }

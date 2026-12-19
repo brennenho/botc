@@ -11,14 +11,21 @@ import {
 export const DEMON_BLUFF_COUNT = DEMON_BLUFF_SLOTS.length;
 
 export type InformationQuestion =
-  "Did You Vote Today?" | "Did You Nominate Today?";
+  "Did you vote today?" | "Did you nominate today?";
+
+const ROLE_INFO_TOKENS = [
+  "This character selected you",
+  "This player is",
+] as const;
+
+export type RoleRevealHeading = "You are" | (typeof ROLE_INFO_TOKENS)[number];
 
 export type PlayerReveal =
   | { type: "demon-bluffs" }
   | { type: "demon-information" }
   | { type: "minion-information" }
   | { type: "traveller-information" }
-  | { type: "role"; heading: string; roleId: string }
+  | { type: "role"; heading: RoleRevealHeading; roleId: string }
   | { type: "alignment"; alignment: Alignment }
   | { type: "question"; question: InformationQuestion };
 
@@ -33,7 +40,7 @@ export type NightRevealAction =
       kind: "choose-role";
       id: string;
       label: string;
-      chooseRoleHeading: string;
+      chooseRoleHeading: RoleRevealHeading;
     };
 
 export function getDemonBluffCount(gameTokens: GameToken[]) {
@@ -53,13 +60,8 @@ export function canShowPlayerReveal(
   return getDemonBluffCount(gameTokens) === DEMON_BLUFF_COUNT;
 }
 
-const ROLE_INFO_TOKENS = [
-  "THIS CHARACTER SELECTED YOU",
-  "THIS PLAYER IS",
-] as const;
-
 function hasInfoToken(entry: NightOrderEntry, token: string) {
-  return entry.reminder.includes(`*${token}*`);
+  return entry.reminder.includes(`*${token.toUpperCase()}*`);
 }
 
 export function getNightRevealActions(
@@ -81,7 +83,7 @@ export function getNightRevealActions(
       {
         kind: "reveal",
         id: "show-demon-information",
-        label: "Show Demon Information",
+        label: "Show Demon information",
         reveal: { type: "demon-information" },
       },
     ];
@@ -91,39 +93,33 @@ export function getNightRevealActions(
 
   const actions: NightRevealAction[] = [];
 
-  if (hasInfoToken(entry, "YOU ARE")) {
+  if (hasInfoToken(entry, "You are")) {
     actions.push({
       kind: "choose-role",
       id: "show-you-are",
-      label: "Show Their Character",
-      chooseRoleHeading: "You Are",
+      label: "Show their character",
+      chooseRoleHeading: "You are",
     });
   }
 
-  for (const token of ROLE_INFO_TOKENS) {
-    if (!hasInfoToken(entry, token)) continue;
+  for (const heading of ROLE_INFO_TOKENS) {
+    if (!hasInfoToken(entry, heading)) continue;
     actions.push({
       kind: "reveal",
-      id: `show-${token.toLowerCase().replaceAll(" ", "-")}`,
+      id: `show-${heading.toLowerCase().replaceAll(" ", "-")}`,
       label:
-        token === "THIS CHARACTER SELECTED YOU"
-          ? "Show Who Selected Them"
-          : "Show Player Information",
-      reveal: {
-        type: "role",
-        heading: token
-          .toLowerCase()
-          .replace(/\b\w/g, (letter) => letter.toUpperCase()),
-        roleId: entry.role.id,
-      },
+        heading === "This character selected you"
+          ? "Show who selected them"
+          : "Show player information",
+      reveal: { type: "role", heading, roleId: entry.role.id },
     });
   }
 
-  if (hasInfoToken(entry, "THESE CHARACTERS ARE NOT IN PLAY")) {
+  if (hasInfoToken(entry, "These characters are not in play")) {
     actions.push({
       kind: "reveal",
       id: "show-not-in-play",
-      label: "Show Demon Bluffs",
+      label: "Show Demon bluffs",
       reveal: { type: "demon-bluffs" },
     });
   }

@@ -17,11 +17,11 @@ const systemNightEntries: Record<
 > = {
   dusk: { name: "Dusk", reminder: "The night begins." },
   minioninfo: {
-    name: "Minion Information",
+    name: "Minion information",
     reminder: "Show the Minions the Demon and each other.",
   },
   demoninfo: {
-    name: "Demon Information",
+    name: "Demon information",
     reminder: "Show the Demon the Minions and three not-in-play characters.",
   },
   dawn: { name: "Dawn", reminder: "The night ends." },

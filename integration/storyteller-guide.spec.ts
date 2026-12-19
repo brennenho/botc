@@ -357,13 +357,13 @@ test("@smoke Storytellers can use the live controls as they follow the guide", a
 
   await button("Info").click();
   await expect(guide).toHaveAccessibleName("Share information in person");
-  await expectOrbit(button("You Are"));
-  await button("You Are").click();
+  await expectOrbit(button("You are"));
+  await button("You are").click();
   await button("Monk").click();
   await expect(button("Return to Grimoire")).toBeVisible();
   await expect(guide).toBeHidden();
   await button("Return to Grimoire").click();
-  await button("Tap Again to Show the Grimoire").click();
+  await button("Tap again to show the Grimoire").click();
   await guide.getByRole("button", { name: "Next" }).click();
   await expect(guide).toHaveAccessibleName("Run the first night");
   await expectOrbit(button("Begin Night 1"));

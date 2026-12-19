@@ -55,7 +55,7 @@ test("storyteller shortcuts cover common grimoire controls without firing while 
   for (const [key, heading] of [
     ["p", "Players"],
     ["g", "Game"],
-    ["i", "Player Information"],
+    ["i", "Player information"],
     ["r", "Character Reference"],
   ] as const) {
     await storyteller.page.keyboard.press(key);

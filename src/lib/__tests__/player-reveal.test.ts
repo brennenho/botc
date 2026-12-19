@@ -41,19 +41,19 @@ describe("night player reveals", () => {
     ]);
     expect(getNightRevealActions(entry("tb", "first", "demoninfo"))).toEqual([
       expect.objectContaining({
-        label: "Show Demon Information",
+        label: "Show Demon information",
         reveal: { type: "demon-information" },
       }),
     ]);
   });
 
-  it("asks the Storyteller to choose a role for You Are prompts", () => {
+  it("asks the Storyteller to choose a role for “You are” prompts", () => {
     expect(
       getNightRevealActions(entry("tb", "other", "scarletwoman")),
     ).toContainEqual(
       expect.objectContaining({
-        label: "Show Their Character",
-        chooseRoleHeading: "You Are",
+        label: "Show their character",
+        chooseRoleHeading: "You are",
       }),
     );
   });
@@ -63,10 +63,10 @@ describe("night player reveals", () => {
       getNightRevealActions(entry("bmr", "other", "exorcist")),
     ).toContainEqual(
       expect.objectContaining({
-        label: "Show Who Selected Them",
+        label: "Show who selected them",
         reveal: {
           type: "role",
-          heading: "This Character Selected You",
+          heading: "This character selected you",
           roleId: "exorcist",
         },
       }),
@@ -119,7 +119,7 @@ describe("Demon Bluff reveals", () => {
     ).toBe(false);
   });
 
-  it("also protects the combined Demon Information reveal", () => {
+  it("also protects the combined Demon information reveal", () => {
     expect(
       canShowPlayerReveal({ type: "demon-information" }, [
         bluff(0, "chef"),

@@ -44,7 +44,7 @@ it("keeps the reveal private if the picker reports its close after selection", (
     }),
   );
   const step = { viewKey: "2:other:alive", entryKey: "scarletwoman" } as const;
-  act(() => result.current.openRevealPicker("You Are", step));
+  act(() => result.current.openRevealPicker("You are", step));
   const picker = result.current.picker;
   act(() => picker.onSelect("imp"));
   act(() => picker.onOpenChange(false));
@@ -52,7 +52,7 @@ it("keeps the reveal private if the picker reports its close after selection", (
   expect(result.current.picker.open).toBe(false);
   expect(result.current.reveal).toEqual({
     type: "role",
-    heading: "You Are",
+    heading: "You are",
     roleId: "imp",
   });
   expect(completeNightStep).not.toHaveBeenCalled();

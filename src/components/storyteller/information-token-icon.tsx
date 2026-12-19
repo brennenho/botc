@@ -1,48 +1,36 @@
-import {
-  BookOpenText,
-  Crown,
-  Megaphone,
-  Pointer,
-  ThumbsDown,
-  ThumbsUp,
-  UserRoundCheck,
-  UserRoundSearch,
-  UsersRound,
-  Vote,
-} from "lucide-react";
+import { Megaphone, ThumbsDown, ThumbsUp, Vote } from "lucide-react";
 
-import { cn } from "@/lib/utils";
-
-const gestureIcons = {
-  "you-are": Pointer,
-  "this-player-is": UserRoundSearch,
-  "selected-you": UserRoundCheck,
+const lucideIcons = {
   "did-vote": Vote,
   "did-nominate": Megaphone,
-  demon: Crown,
-  minions: UsersRound,
-  bluffs: BookOpenText,
   good: ThumbsUp,
   evil: ThumbsDown,
 };
 
-export function InformationTokenIcon({
-  type,
-  className,
-}: {
-  type: keyof typeof gestureIcons;
-  className?: string;
-}) {
-  const Icon = gestureIcons[type];
+type TokenType =
+  | "you-are"
+  | "this-player-is"
+  | "selected-you"
+  | "demon"
+  | "minions"
+  | "bluffs"
+  | keyof typeof lucideIcons;
+
+function isLucideToken(type: TokenType): type is keyof typeof lucideIcons {
+  return Object.hasOwn(lucideIcons, type);
+}
+
+export function InformationTokenIcon({ type }: { type: TokenType }) {
+  if (isLucideToken(type)) {
+    const Icon = lucideIcons[type];
+    return <Icon aria-hidden="true" />;
+  }
 
   return (
-    <Icon
+    <span
       aria-hidden="true"
-      className={cn(
-        "information-token-icon",
-        type === "you-are" && "is-you-are",
-        className,
-      )}
+      className="information-token-icon"
+      style={{ maskImage: `url(/assets/information-tokens/${type}.webp)` }}
     />
   );
 }

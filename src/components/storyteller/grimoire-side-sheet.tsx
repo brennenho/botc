@@ -24,13 +24,17 @@ import type {
   Seat,
 } from "@/lib/game-data/types";
 import type { NightOrderState, NightOrderStep } from "@/lib/night-order-state";
-import type { NightRevealAction, PlayerReveal } from "@/lib/player-reveal";
+import type {
+  NightRevealAction,
+  PlayerReveal,
+  RoleRevealHeading,
+} from "@/lib/player-reveal";
 import { cn } from "@/lib/utils";
 
 const panelTitles = {
   players: "Players",
   game: "Game",
-  info: "Player Information",
+  info: "Player information",
   script: "Character Reference",
 };
 export type GrimoirePanel = keyof typeof panelTitles | null;
@@ -102,7 +106,7 @@ export function GrimoireSideSheet({
   onCancelReminderPlacement: () => void;
   onNightReveal: (action: NightRevealAction, step: NightOrderStep) => void;
   onReveal: (reveal: PlayerReveal) => void;
-  onChooseRevealRole: (heading: string) => void;
+  onChooseRevealRole: (heading: RoleRevealHeading) => void;
 }) {
   const nightOrderScrollTop = useRef(0);
 

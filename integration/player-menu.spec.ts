@@ -65,7 +65,7 @@ test("@smoke player controls expose character info and in-play reminders", async
   await expect(menu.locator(".shortcut-key")).toHaveCount(0);
   await expect(storyteller.page.locator("[title]")).toHaveCount(0);
 
-  const showCharacter = menu.getByRole("button", { name: "Show Character" });
+  const showCharacter = menu.getByRole("button", { name: "Show character" });
   const supportsHover = await storyteller.page.evaluate(
     () => window.matchMedia("(hover: hover)").matches,
   );
@@ -73,7 +73,7 @@ test("@smoke player controls expose character info and in-play reminders", async
     await showCharacter.hover();
     const shortcutTooltip = storyteller.page
       .locator(".site-tooltip-popup")
-      .filter({ hasText: "Show Character" });
+      .filter({ hasText: "Show character" });
     await expect(shortcutTooltip).toBeVisible();
     await expect(shortcutTooltip.locator("kbd")).toHaveText("S");
   }
@@ -92,17 +92,17 @@ test("@smoke player controls expose character info and in-play reminders", async
 
   await showCharacter.click();
   await expect(
-    storyteller.page.getByRole("heading", { name: "You Are" }),
+    storyteller.page.getByRole("heading", { name: "You are" }),
   ).toBeFocused();
   await storyteller.page.keyboard.press("Escape");
-  const reveal = storyteller.page.getByRole("dialog", { name: "You Are" });
+  const reveal = storyteller.page.getByRole("dialog", { name: "You are" });
   await expect(
     reveal.getByRole("heading", { name: "Washerwoman" }),
   ).toBeVisible();
 
   await reveal.getByRole("button", { name: "Return to Grimoire" }).click();
   await reveal
-    .getByRole("button", { name: "Tap Again to Show the Grimoire" })
+    .getByRole("button", { name: "Tap again to show the Grimoire" })
     .click();
   await expect(reveal).toBeHidden();
   await expect(menu).toBeVisible();

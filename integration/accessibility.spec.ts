@@ -74,6 +74,31 @@ test("@tablet assigned roles and Night Order keep readable labels after a step i
   await expectNoAxeViolations(page);
 });
 
+test("information token artwork stays visible in forced colors", async ({
+  createActor,
+}) => {
+  const storyteller = await createActor();
+  const { page } = storyteller;
+  const { snapshot } = await createGameViaApi(storyteller);
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto(`/game/${snapshot.game.joinCode}/storyteller`);
+  await page.getByRole("button", { name: "Info", exact: true }).click();
+
+  for (const [name, artwork] of [
+    ["This player is", /\/this-player-is\.webp/],
+    ["Demon information:", /\/demon\.webp/],
+    ["Minion information:", /\/minions\.webp/],
+  ] as const) {
+    const action = page.getByRole("button", { name });
+    const icon = action.locator(".information-token-icon");
+    await expect(icon).toHaveCSS("mask-image", artwork);
+    const foreground = await action.evaluate(
+      (el) => getComputedStyle(el).color,
+    );
+    await expect(icon).toHaveCSS("background-color", foreground);
+  }
+});
+
 test("@tablet players can identify seat tokens and scroll Reference with the keyboard", async ({
   createActor,
 }) => {

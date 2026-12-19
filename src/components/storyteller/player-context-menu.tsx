@@ -176,7 +176,7 @@ export function PlayerContextMenu({
                 <p>{role.ability}</p>
                 <div className="player-role-actions">
                   <Tooltip
-                    content="Show Character"
+                    content="Show character"
                     shortcuts={["S"]}
                     shortcutSize="sm"
                   >
@@ -186,10 +186,10 @@ export function PlayerContextMenu({
                       variant="secondary"
                       onClick={onShowCharacter}
                       aria-keyshortcuts="S"
-                      aria-label="Show Character"
+                      aria-label="Show character"
                     >
                       <Eye className="size-4" />
-                      Show Character
+                      Show character
                     </Button>
                   </Tooltip>
                   <Tooltip

@@ -30,10 +30,10 @@ test("@smoke @tablet the Demon bluff rack saves a set only on confirmation", asy
     await saved;
   };
 
-  await button("Demon Bluffs").click();
+  await button("Demon bluffs").click();
   await button("Chef").click();
   await button("Cancel").click();
-  await button("Demon Bluffs").click();
+  await button("Demon bluffs").click();
   await expect(button("Chef")).toHaveAttribute("aria-pressed", "false");
   for (const name of ["Chef", "Monk", "Mayor"]) await button(name).click();
   await expect(page.getByText("3 of 3 selected")).toBeVisible();
@@ -44,13 +44,13 @@ test("@smoke @tablet the Demon bluff rack saves a set only on confirmation", asy
   await confirm();
   expect(writes).toBe(1);
   await page.reload();
-  await button("Demon Bluffs, Chef, Empath, Mayor").click();
+  await button("Demon bluffs, Chef, Empath, Mayor").click();
   for (const name of ["Chef", "Empath", "Mayor"]) {
     await expect(button(name)).toHaveAttribute("aria-pressed", "true");
     await button(name).click();
   }
   await confirm();
-  await expect(button("Demon Bluffs")).toBeVisible();
+  await expect(button("Demon bluffs")).toBeVisible();
   expect(writes).toBe(2);
   expect((await getStorytellerSnapshot(host, joinCode)).gameTokens).toEqual([]);
 });
@@ -86,7 +86,7 @@ test("retrying a contested Demon bluff replaces the other choice in that slot", 
     },
     { times: 1 },
   );
-  await button("Demon Bluffs").click();
+  await button("Demon bluffs").click();
   await button("Washerwoman").click();
   const patchResponse = (status: number) =>
     page.waitForResponse(
@@ -103,7 +103,7 @@ test("retrying a contested Demon bluff replaces the other choice in that slot", 
     [1, "monk"],
   ]);
   await page.reload();
-  await expect(button("Demon Bluffs, Washerwoman, Monk")).toBeVisible();
+  await expect(button("Demon bluffs, Washerwoman, Monk")).toBeVisible();
   await button("Info").click();
-  await expect(button("Demon Bluffs: 2 of 3 Bluffs Set")).toBeDisabled();
+  await expect(button("Demon bluffs: 2 of 3 bluffs set")).toBeDisabled();
 });
