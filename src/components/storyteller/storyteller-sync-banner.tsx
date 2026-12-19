@@ -15,8 +15,7 @@ function syncMessage({
 }: StorytellerGame) {
   if (saveState === "player_not_added")
     return {
-      title: "Player wasn’t added",
-      detail: "The game was full.",
+      title: "The game filled up before we could add the new player.",
       icon: <CircleAlert aria-hidden="true" />,
     };
   if (saveState === "synced")
