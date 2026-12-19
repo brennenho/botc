@@ -69,14 +69,22 @@ test("storyteller shortcuts cover common grimoire controls without firing while 
   }
 
   await storyteller.page.keyboard.press("p");
+  const distribution = storyteller.page.getByRole("dialog", {
+    name: "Distribute Roles",
+  });
+  const chef = distribution.getByRole("button", { name: "Chef", exact: true });
   await storyteller.page.keyboard.press("d");
-  await expect(
-    storyteller.page.getByRole("heading", { name: "Distribute Roles" }),
-  ).toBeVisible();
+  await chef.click();
+  await expect(chef).toHaveAttribute("aria-pressed", "true");
   await storyteller.page.keyboard.press("d");
-  await expect(
-    storyteller.page.getByRole("heading", { name: "Distribute Roles" }),
-  ).toBeHidden();
+  await expect(distribution).toBeHidden();
+  const distribute = storyteller.page.getByRole("button", {
+    name: "Distribute Roles",
+  });
+  await distribute.click();
+  await expect(chef).toHaveAttribute("aria-pressed", "false");
+  await storyteller.page.keyboard.press("Escape");
+  await expect(distribute).toBeFocused();
   await storyteller.page.keyboard.press("p");
 
   await storyteller.page.keyboard.press("]");

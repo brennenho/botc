@@ -223,7 +223,6 @@ export function RosterPanel({
       </footer>
       {distributionOpen && (
         <RoleDistributionDialog
-          open
           editionId={editionId}
           seats={seats}
           gameTokens={gameTokens}

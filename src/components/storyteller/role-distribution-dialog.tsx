@@ -17,14 +17,12 @@ const teams = [
 ] as const;
 
 export function RoleDistributionDialog({
-  open,
   editionId,
   seats,
   gameTokens,
   onOpenChange,
   onDistribute,
 }: {
-  open: boolean;
   editionId: GameScript;
   seats: Seat[];
   gameTokens: GameToken[];
@@ -53,13 +51,12 @@ export function RoleDistributionDialog({
 
   return (
     <CharacterSelectionDialog
-      open={open}
+      open
       title="Distribute Roles"
       closeLabel="Close Role Distribution"
       editionId={editionId}
       teams={teams}
       selectionMode="multiple"
-      selectedRoleIds={selectedRoleIds}
       seats={seats}
       distribution={pool}
       onOpenChange={onOpenChange}

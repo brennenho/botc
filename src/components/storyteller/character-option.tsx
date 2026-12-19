@@ -3,16 +3,16 @@ import { Check, LockKeyhole, Minus, Plus } from "lucide-react";
 import { CharacterToken } from "@/components/grimoire/character-token";
 import { RoleInfoButton } from "@/components/storyteller/role-info-button";
 import { Button } from "@/components/ui/button";
-import { getSetupRoleCopyLimit, type Role } from "@/lib/game-data";
+import type { Role } from "@/lib/game-data";
 
 export type ChangeCopies = (roleId: string, action: "add" | "remove") => void;
 
 export function CharacterOption({
   role,
-  count,
-  fixedCount,
+  selected,
+  totalCount,
   assignmentLabel,
-  cannotAdd,
+  cannotAdd = false,
   selectionMode,
   inPlay,
   bluff,
@@ -20,18 +20,16 @@ export function CharacterOption({
   onChangeCopies,
 }: {
   role: Role;
-  count: number;
-  fixedCount: number;
+  selected: boolean;
+  totalCount?: number;
   assignmentLabel?: string;
-  cannotAdd: boolean;
+  cannotAdd?: boolean;
   selectionMode: "single" | "multiple";
-  inPlay: boolean;
-  bluff: boolean;
+  inPlay?: boolean;
+  bluff?: boolean;
   onSelect: (roleId: string) => void;
   onChangeCopies?: ChangeCopies;
 }) {
-  const copyLimit = getSetupRoleCopyLimit(role.id);
-  const selected = count > 0;
   const status = [assignmentLabel, inPlay && "In play", bluff && "Demon bluff"]
     .filter(Boolean)
     .join(" · ");
@@ -39,7 +37,7 @@ export function CharacterOption({
     <div
       className="character-option"
       data-selected={selected || undefined}
-      data-assigned={fixedCount > 0 || undefined}
+      data-assigned={assignmentLabel ? true : undefined}
     >
       <Button
         type="button"
@@ -52,7 +50,7 @@ export function CharacterOption({
       >
         <span className="character-option-token">
           <CharacterToken role={role} size="sm" />
-          {fixedCount > 0 ? (
+          {assignmentLabel ? (
             <LockKeyhole aria-hidden="true" />
           ) : (
             selected && <Check aria-hidden="true" />
@@ -62,7 +60,7 @@ export function CharacterOption({
           {role.name} {status && <small>{status}</small>}
         </span>
       </Button>
-      {copyLimit > 1 && onChangeCopies && (
+      {onChangeCopies && (
         <div
           className="role-copy-stepper"
           role="group"
@@ -78,9 +76,7 @@ export function CharacterOption({
           >
             <Minus aria-hidden="true" />
           </Button>
-          <output aria-label={`${role.name} count`}>
-            {fixedCount + count}
-          </output>
+          <output aria-label={`${role.name} count`}>{totalCount}</output>
           <Button
             type="button"
             variant="quiet"
