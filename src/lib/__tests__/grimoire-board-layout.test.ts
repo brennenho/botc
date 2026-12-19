@@ -9,6 +9,10 @@ import {
 } from "@/lib/grimoire-board-layout";
 import { PLAYER_POSITION_KIND } from "@/lib/grimoire-canvas";
 import { updateReminderPlacement } from "@/lib/reminders";
+import {
+  getTownCircleLayout,
+  STORYTELLER_BOARD_INSETS,
+} from "@/lib/town-circle-layout";
 
 const desktop = {
   seats: [
@@ -16,7 +20,8 @@ const desktop = {
     createSeat(1, { createId: () => "south" }),
   ],
   boardSize: { width: 1200, height: 800 },
-  compactLayout: null,
+  compact: false,
+  fittedLayout: null,
   redacted: false,
 };
 
@@ -50,24 +55,64 @@ describe("grimoire board layout", () => {
     expect(board.reminderPositions.get("free")).toEqual({ x: 20, y: 40 });
     expect(board.reminderPositions.get("anchored")?.y).toBeCloseTo(50);
 
+    const fittedLayout = {
+      positions: [
+        { x: 50, y: 20 },
+        { x: 50, y: 80 },
+      ],
+      tokenSize: 60,
+      density: "compact" as const,
+    };
+    const fitted = getGrimoireBoardLayout({
+      ...desktop,
+      gameTokens,
+      fittedLayout,
+    });
+    expect(fitted.players.map(({ position }) => position)).toEqual([
+      { x: 20, y: 50 },
+      { x: 50, y: 80 },
+    ]);
+    expect(fitted.reminderPositions.get("free")).toEqual({ x: 20, y: 40 });
+
     const compact = getGrimoireBoardLayout({
       ...desktop,
       seats: [...desktop.seats].reverse(),
       gameTokens,
       boardSize: { width: 390, height: 660 },
-      compactLayout: {
-        positions: [
-          { x: 50, y: 20 },
-          { x: 50, y: 80 },
-        ],
-        tokenSize: 60,
-        density: "compact",
-      },
+      compact: true,
+      fittedLayout,
     });
     expect(compact.players.map(({ position }) => position.y)).toEqual([80, 20]);
     expect(compact.reminderPositions.get("free")?.x).toBeGreaterThan(50);
     expect(compact.reminderPositions.get("anchored")?.x).toBeLessThan(50);
     expect(free.metadata.canvasPosition).toEqual({ x: 20, y: 40 });
+  });
+
+  it("leaves room for reminders on opposite sides of a short board", () => {
+    const boardSize = { width: 844, height: 390 };
+    const seats = Array.from({ length: 20 }, (_, i) =>
+      createSeat(i, { createId: () => String(i) }),
+    );
+    const board = getGrimoireBoardLayout({
+      seats,
+      gameTokens: [reminder("north", "0", 0), reminder("south", "10", 0)],
+      redacted: false,
+      compact: true,
+      boardSize,
+      fittedLayout: getTownCircleLayout({
+        boardSize,
+        seatCount: seats.length,
+        insets: STORYTELLER_BOARD_INSETS,
+      }),
+    });
+    const north = board.reminderPositions.get("north")!;
+    const south = board.reminderPositions.get("south")!;
+    expect(
+      Math.hypot(
+        ((north.x - south.x) * boardSize.width) / 100,
+        ((north.y - south.y) * boardSize.height) / 100,
+      ),
+    ).toBeGreaterThanOrEqual(board.geometry.reminderSize);
   });
 
   it("breaks tied anchor orders by token position without changing render order", () => {

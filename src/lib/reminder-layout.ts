@@ -12,6 +12,7 @@ type CircularReminderLayoutOptions = {
 
 export type ReminderLayoutOptions = {
   boardSize: { width: number; height: number };
+  staggerRows?: boolean;
   playerSize: number;
   reminderSize: number;
   clearance: number;
@@ -102,6 +103,7 @@ export function getReminderSlotPositions({
   playerPosition,
   count,
   boardSize,
+  staggerRows,
   playerSize,
   reminderSize,
   clearance,
@@ -111,7 +113,14 @@ export function getReminderSlotPositions({
 
   const deltaX = ((playerPosition.x - 50) / 100) * boardSize.width;
   const deltaY = ((playerPosition.y - 50) / 100) * boardSize.height;
-  const outwardAngle = (Math.atan2(deltaY, deltaX) * 180) / Math.PI;
+  // On a shallow oval, point into the gap between rows and stagger opposing
+  // reminders by half a slot each. The two ends still point toward the center.
+  let outwardAngle = (Math.atan2(deltaY, deltaX) * 180) / Math.PI;
+  if (staggerRows && Math.abs(deltaY) > playerSize / 2) {
+    const radius = playerSize / 2 + clearance + reminderSize / 2;
+    const offset = Math.asin((reminderSize + gap) / (2 * radius));
+    outwardAngle = Math.sign(deltaY) * 90 - (offset * 180) / Math.PI;
+  }
 
   return Array.from({ length: count }, (_, index) => {
     const offset = getCircularReminderOffset({
@@ -134,6 +143,7 @@ export function findReminderSnapTarget({
   dropPosition,
   players,
   boardSize,
+  staggerRows,
   playerSize,
   reminderSize,
   clearance,
@@ -175,6 +185,7 @@ export function findReminderSnapTarget({
     playerPosition: nearestPlayer.position,
     count: nearestPlayer.anchoredReminderCount + 1,
     boardSize,
+    staggerRows,
     playerSize,
     reminderSize,
     clearance,

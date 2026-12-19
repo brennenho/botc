@@ -32,9 +32,11 @@ import type { ReminderDefinition } from "@/lib/reminders";
 import { getPlayerMenuPlacement } from "@/lib/player-menu-layout";
 import type { GuideStep } from "@/hooks/use-grimoire-view";
 import { useTownCircleLayout } from "@/hooks/use-town-circle-layout";
+import {
+  isDefaultTownCrowded,
+  STORYTELLER_BOARD_INSETS,
+} from "@/lib/town-circle-layout";
 import { cn } from "@/lib/utils";
-
-const STORYTELLER_BOARD_INSETS = { top: 94, right: 36, bottom: 20, left: 0 };
 
 export function GrimoireBoard({
   editionId,
@@ -110,6 +112,11 @@ export function GrimoireBoard({
     }),
   );
 
+  const fittedLayout = useMemo(
+    () =>
+      compact || isDefaultTownCrowded(boardSize, seats.length) ? layout : null,
+    [boardSize, compact, layout, seats.length],
+  );
   const board = useMemo(
     () =>
       getGrimoireBoardLayout({
@@ -117,9 +124,10 @@ export function GrimoireBoard({
         gameTokens,
         redacted,
         boardSize,
-        compactLayout: compact ? layout : null,
+        compact,
+        fittedLayout,
       }),
-    [seats, gameTokens, redacted, boardSize, compact, layout],
+    [seats, gameTokens, redacted, boardSize, compact, fittedLayout],
   );
   const { playerSize: tokenSize, reminderSize } = board.geometry;
   const drop = activeId ? getBoardDrop(board, activeId, dragDelta) : null;
@@ -197,7 +205,7 @@ export function GrimoireBoard({
           ref={boardRef}
           className={cn("grimoire-board", compact && "is-compact-layout")}
           data-dragging={activeId ? "" : undefined}
-          data-layout-density={compact ? layout.density : undefined}
+          data-layout-density={fittedLayout?.density}
           onClick={(event) => {
             if (event.target === event.currentTarget) onClearSelection();
           }}

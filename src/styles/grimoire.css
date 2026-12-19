@@ -279,20 +279,27 @@
     top 180ms var(--ease-out);
 }
 
-.grimoire-board.is-compact-layout .player-name-label {
+.grimoire-board[data-layout-density] .player-name-label {
   width: max-content;
   min-width: 0;
-  max-width: clamp(66px, calc(var(--player-token-size) * 1.35), 104px);
+  max-width: clamp(56px, calc(var(--player-token-size) * 1.25), 104px);
 }
 
-.grimoire-board.is-compact-layout
+.grimoire-board[data-layout-density] .player-name-line,
+.grimoire-board[data-layout-density] .player-name-label small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grimoire-board[data-layout-density]
   .player-name-label
   :is(button, .player-name-static, input) {
-  max-width: inherit;
+  max-width: 100%;
   font-size: clamp(9px, calc(var(--player-token-size) * 0.15), 12px);
 }
 
-.grimoire-board.is-compact-layout .player-name-label small {
+.grimoire-board[data-layout-density] .player-name-label small {
   font-size: clamp(8px, calc(var(--player-token-size) * 0.13), 11px);
 }
 
@@ -300,14 +307,9 @@
   gap: 0;
 }
 
-.grimoire-board[data-layout-density="dense"]
-  .player-name-label
-  :is(button, .player-name-static, input) {
-  font-size: 9px;
-}
-
-.grimoire-board[data-layout-density="dense"] .player-name-label small {
-  font-size: 8px;
+.grimoire-board.is-compact-layout[data-layout-density="dense"]
+  .empty-character-state > span:last-child {
+  display: none;
 }
 
 .canvas-player-position.is-dragging,

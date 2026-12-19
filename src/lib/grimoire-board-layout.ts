@@ -2,7 +2,8 @@ import type { GameToken, Seat } from "@/lib/game-data/types";
 import {
   clampCanvasPosition,
   getGrimoirePlayerTokenSize,
-  getPlayerPosition,
+  getDefaultPlayerPosition,
+  getStoredPlayerPosition,
   readReminderPlacement,
   type CanvasPosition,
 } from "@/lib/grimoire-canvas";
@@ -54,38 +55,48 @@ export function getGrimoireBoardLayout({
   gameTokens,
   redacted,
   boardSize,
-  compactLayout,
+  compact,
+  fittedLayout,
 }: {
   seats: Seat[];
   gameTokens: GameToken[];
   redacted: boolean;
   boardSize: TownCircleBoardSize;
-  compactLayout: TownCircleLayout | null;
+  compact: boolean;
+  fittedLayout: TownCircleLayout | null;
 }) {
-  const playerSize =
-    compactLayout?.tokenSize ?? getGrimoirePlayerTokenSize(seats.length);
-  const reminderSize = compactLayout
+  const defaultSize = getGrimoirePlayerTokenSize(seats.length);
+  const playerSize = fittedLayout
+    ? Math.min(fittedLayout.tokenSize, defaultSize)
+    : defaultSize;
+  const reminderSize = compact
     ? Math.max(38, Math.min(54, playerSize * 0.72))
     : Math.max(60, Math.min(72, playerSize * 0.64));
   const geometry = {
     boardSize,
+    // Only even seat counts have reminders directly opposite one another.
+    staggerRows:
+      fittedLayout?.density === "dense" &&
+      boardSize.width > boardSize.height &&
+      seats.length % 2 === 0,
     playerSize,
     reminderSize,
     clearance: Math.max(10, playerSize * 0.1),
     gap: Math.max(6, reminderSize * 0.1),
   };
-  const compactPositions =
-    compactLayout &&
+  const fittedPositions =
+    fittedLayout &&
     new Map(
       [...seats]
         .sort((a, b) => a.seatIndex - b.seatIndex)
-        .map((seat, index) => [seat.id, compactLayout.positions[index]]),
+        .map((seat, index) => [seat.id, fittedLayout.positions[index]]),
     );
   const players: BoardPlayer[] = seats.map((seat, index) => ({
     seat,
     position:
-      compactPositions?.get(seat.id) ??
-      getPlayerPosition(gameTokens, seat.id, index, seats.length),
+      (compact ? null : getStoredPlayerPosition(gameTokens, seat.id)) ??
+      fittedPositions?.get(seat.id) ??
+      getDefaultPlayerPosition(index, seats.length),
     stack: [],
   }));
   const bySeat = new Map(players.map((player) => [player.seat.id, player]));
@@ -104,7 +115,7 @@ export function getGrimoireBoardLayout({
       anchoredOrder: placement.mode === "anchored" ? placement.order : null,
     };
     reminders.push(reminder);
-    if (!compactLayout && placement.mode === "free") {
+    if (!compact && placement.mode === "free") {
       reminderPositions.set(token.id, placement.canvasPosition);
     } else {
       player.stack.push(reminder);

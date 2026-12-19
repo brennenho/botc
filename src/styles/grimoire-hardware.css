@@ -215,44 +215,45 @@
   }
 }
 
-.storyteller-shell.is-sheet-pinned .board-setup-warning {
-  width: 172px;
-  min-height: 44px;
-  gap: 0;
-  padding: 0;
-}
+.storyteller-shell:is(.is-sheet-pinned, :has(.grimoire-board[data-layout-density])) {
+  .board-setup-warning {
+    width: 172px;
+    min-height: 44px;
+    gap: 0;
+    padding: 0;
+  }
 
-.storyteller-shell.is-sheet-pinned .board-setup-warning-summary {
-  display: flex;
-}
+  .board-setup-warning-summary {
+    display: flex;
+  }
 
-.storyteller-shell.is-sheet-pinned .board-setup-warning-header {
-  display: none;
-}
+  .board-setup-warning-header {
+    display: none;
+  }
 
-.storyteller-shell.is-sheet-pinned .board-setup-warning-tokens {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: -1px;
-  display: none;
-  width: 230px;
-  padding: 9px 10px 10px;
-  border: 1px solid var(--grimoire-hardware-border);
-  border-radius: var(--grimoire-hardware-radius);
-  background-color: var(--grimoire-hardware-surface);
-  background-image: linear-gradient(
-    rgb(255 251 237 / 10%),
-    rgb(198 175 126 / 8%)
-  );
-  box-shadow: var(--grimoire-hardware-shadow);
-  backdrop-filter: blur(8px) saturate(0.82);
-  -webkit-backdrop-filter: blur(8px) saturate(0.82);
-}
-
-.storyteller-shell.is-sheet-pinned
-  .board-setup-warning[data-compact-open]:not(.is-placing)
   .board-setup-warning-tokens {
-  display: grid;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: -1px;
+    display: none;
+    width: 230px;
+    padding: 9px 10px 10px;
+    border: 1px solid var(--grimoire-hardware-border);
+    border-radius: var(--grimoire-hardware-radius);
+    background-color: var(--grimoire-hardware-surface);
+    background-image: linear-gradient(
+      rgb(255 251 237 / 10%),
+      rgb(198 175 126 / 8%)
+    );
+    box-shadow: var(--grimoire-hardware-shadow);
+    backdrop-filter: blur(8px) saturate(0.82);
+    -webkit-backdrop-filter: blur(8px) saturate(0.82);
+  }
+
+  .board-setup-warning[data-compact-open]:not(.is-placing)
+    .board-setup-warning-tokens {
+    display: grid;
+  }
 }
 
 .board-bluff-rack .bluff-rack-label {
