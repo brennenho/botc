@@ -5,6 +5,41 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
+test("@tablet role reveals keep the ability clear of the return button on short screens", async ({
+  createActor,
+}) => {
+  const storyteller = await createActor({
+    viewport: { width: 844, height: 390 },
+  });
+  const { page } = storyteller;
+  const { snapshot } = await createGameViaApi(storyteller);
+  await page.goto(`/game/${snapshot.game.joinCode}/storyteller`);
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Info").click();
+  await button("This Player Is").click();
+  await button(/^Fortune Teller\b/).click();
+
+  const reveal = page.getByRole("dialog", { name: "This Player Is" });
+  const heading = reveal.getByRole("heading", { name: "This Player Is" });
+  await expect(heading.locator(".information-token-icon")).toHaveCSS(
+    "mask-image",
+    /this-player-is\.webp/,
+  );
+  const ability = reveal.getByText(/Each night, choose 2 players/);
+  await expect(ability).toBeInViewport({ ratio: 1 });
+  await button("Return to Grimoire").click();
+  const confirm = button("Tap Again to Show the Grimoire");
+  const bottom = await ability.evaluate(
+    (el) => el.getBoundingClientRect().bottom,
+  );
+  expect(bottom).toBeLessThan(
+    await confirm.evaluate((el) => el.getBoundingClientRect().top),
+  );
+  await confirm.click();
+  await expect(reveal).toBeHidden();
+});
+
 test("@tablet night reveals complete only the originating step on return to the grimoire", async ({
   createActor,
 }) => {
@@ -44,7 +79,15 @@ test("@tablet night reveals complete only the originating step on return to the 
   await button("Game").click();
   await button("Begin Night 1").click();
   await button("Info").click();
+  await button(/^Evil Traveller Information:/).click();
+  const traveller = page.getByRole("dialog", { name: "This Is the Demon" });
+  await expect(traveller).toContainText("Player 1");
+  await expect(traveller).not.toContainText(/Player 2|Chef|Monk|Soldier/);
+  await returnToGrimoire();
   await button(/^Minion Information:/).click();
+  await expect(
+    page.getByRole("dialog", { name: "This Is the Demon" }),
+  ).toContainText("Player 2");
   await returnToGrimoire();
   await button("Game").click();
   await expect(minion).toHaveAttribute("aria-pressed", "false");

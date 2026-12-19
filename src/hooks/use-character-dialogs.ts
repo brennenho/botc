@@ -8,11 +8,16 @@ import {
   canShowPlayerReveal,
   type NightRevealAction,
   type PlayerReveal,
+  type RoleRevealHeading,
 } from "@/lib/player-reveal";
 
 type CharacterDialog =
   | { type: "assign"; seatId: string }
-  | { type: "choose-reveal"; heading: string; nightStep?: NightOrderStep }
+  | {
+      type: "choose-reveal";
+      heading: RoleRevealHeading;
+      nightStep?: NightOrderStep;
+    }
   | { type: "reveal"; reveal: PlayerReveal; nightStep?: NightOrderStep };
 
 export function useCharacterDialogs({
@@ -44,7 +49,10 @@ export function useCharacterDialogs({
     setDialog(null);
   }
 
-  function openRevealPicker(heading: string, nightStep?: NightOrderStep) {
+  function openRevealPicker(
+    heading: RoleRevealHeading,
+    nightStep?: NightOrderStep,
+  ) {
     setDialog({ type: "choose-reveal", heading, nightStep });
   }
 

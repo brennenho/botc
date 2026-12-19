@@ -8,6 +8,7 @@ import {
   DEMON_BLUFF_COUNT,
   getDemonBluffCount,
   type PlayerReveal,
+  type RoleRevealHeading,
 } from "@/lib/player-reveal";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ export function PlayerRevealPanel({
   seats: Seat[];
   gameTokens: GameToken[];
   onReveal: (reveal: PlayerReveal) => void;
-  onChooseRole: (heading: string) => void;
+  onChooseRole: (heading: RoleRevealHeading) => void;
 }) {
   const minionCount = seats.filter(
     (seat) => seat.roleId && roleById.get(seat.roleId)?.team === "minion",

@@ -12,6 +12,12 @@ import type { GameToken, Seat } from "@/lib/game-data/types";
 import type { PlayerReveal } from "@/lib/player-reveal";
 import { cn } from "@/lib/utils";
 
+const roleIcons = {
+  "You Are": "you-are",
+  "This Player Is": "this-player-is",
+  "This Character Selected You": "selected-you",
+} as const;
+
 export function PlayerRevealScreen({
   reveal,
   seats,
@@ -60,30 +66,19 @@ function RevealContent({
   gameTokens: GameToken[];
   titleRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
-  const bluffs = gameTokens
-    .filter((token) => token.tokenType === "bluff" && token.roleId)
-    .sort((a, b) => a.position - b.position)
-    .flatMap((token) => {
-      const role = token.roleId ? roleById.get(token.roleId) : null;
-      return role ? [role] : [];
-    });
-  const minions = seats.filter(
-    (seat) => seat.roleId && roleById.get(seat.roleId)?.team === "minion",
-  );
-  const demon = seats.find(
-    (seat) => seat.roleId && roleById.get(seat.roleId)?.team === "demon",
-  );
+  const titleProps = {
+    ref: titleRef,
+    tabIndex: -1,
+    className: "player-reveal-title",
+  };
 
   if (reveal.type === "role") {
     const role = roleById.get(reveal.roleId);
     if (!role) return null;
     return (
       <main className="player-reveal-content is-role">
-        <ModalTitle
-          ref={titleRef}
-          tabIndex={-1}
-          className="player-reveal-title"
-        >
+        <ModalTitle {...titleProps}>
+          <InformationTokenIcon type={roleIcons[reveal.heading]} />
           {reveal.heading}
         </ModalTitle>
         <div className="player-reveal-primary-role">
@@ -95,11 +90,13 @@ function RevealContent({
             priority
             imageSizes="190px"
           />
-          <h2>{role.name}</h2>
-          <p className={cn("player-reveal-team", `team-${role.team}`)}>
-            {teamLabel(role.team)}
-          </p>
-          <p className="player-reveal-ability">{role.ability}</p>
+          <div className="player-reveal-role-copy">
+            <h2>{role.name}</h2>
+            <p className={cn("player-reveal-team", `team-${role.team}`)}>
+              {teamLabel(role.team)}
+            </p>
+            <p className="player-reveal-ability">{role.ability}</p>
+          </div>
         </div>
       </main>
     );
@@ -108,23 +105,17 @@ function RevealContent({
   if (reveal.type === "alignment") {
     const good = reveal.alignment === "good";
     return (
-      <main className="player-reveal-content is-alignment">
-        <ModalTitle
-          ref={titleRef}
-          tabIndex={-1}
-          className="player-reveal-title"
-        >
+      <main
+        className={cn(
+          "player-reveal-content is-alignment",
+          good ? "is-good" : "is-evil",
+        )}
+      >
+        <ModalTitle {...titleProps}>
+          <InformationTokenIcon type={reveal.alignment} />
           You Are
         </ModalTitle>
-        <div
-          className={cn(
-            "player-reveal-alignment",
-            good ? "is-good" : "is-evil",
-          )}
-        >
-          <InformationTokenIcon type={good ? "good" : "evil"} />
-          <strong>{good ? "Good" : "Evil"}</strong>
-        </div>
+        <strong>{good ? "Good" : "Evil"}</strong>
       </main>
     );
   }
@@ -133,16 +124,10 @@ function RevealContent({
     const isVoteQuestion = reveal.question === "Did You Vote Today?";
     return (
       <main className="player-reveal-content is-question">
-        <span className="player-reveal-question-icon" aria-hidden="true">
+        <ModalTitle {...titleProps}>
           <InformationTokenIcon
             type={isVoteQuestion ? "did-vote" : "did-nominate"}
           />
-        </span>
-        <ModalTitle
-          ref={titleRef}
-          tabIndex={-1}
-          className="player-reveal-title"
-        >
           {reveal.question}
         </ModalTitle>
         <p className="player-reveal-question-response">
@@ -152,62 +137,53 @@ function RevealContent({
     );
   }
 
-  if (reveal.type === "minion-information") {
+  if (
+    reveal.type === "minion-information" ||
+    reveal.type === "traveller-information"
+  ) {
+    const demon = seats.find(
+      (seat) => seat.roleId && roleById.get(seat.roleId)?.team === "demon",
+    );
     return (
       <main className="player-reveal-content is-group-information">
         <section className="player-reveal-information-section">
-          <ModalTitle
-            ref={titleRef}
-            tabIndex={-1}
-            className="player-reveal-title"
-          >
+          <ModalTitle {...titleProps}>
+            <InformationTokenIcon type="demon" />
             This Is the Demon
           </ModalTitle>
           <p className="player-reveal-player-name">
             {demon?.playerName ?? "No Demon Assigned"}
           </p>
+          {reveal.type === "traveller-information" && (
+            <p className="player-reveal-empty">
+              You do not learn the Minions or Demon bluffs.
+            </p>
+          )}
         </section>
-        <section className="player-reveal-information-section">
-          <h2 className="player-reveal-title">These Are the Minions</h2>
-          <RevealPlayerList seats={minions} emptyLabel="No Minions Assigned" />
-        </section>
+        {reveal.type === "minion-information" && (
+          <section className="player-reveal-information-section">
+            <h2 className="player-reveal-title">
+              <InformationTokenIcon type="minions" />
+              These Are the Minions
+            </h2>
+            <RevealMinions seats={seats} />
+          </section>
+        )}
       </main>
     );
   }
 
-  if (reveal.type === "traveller-information") {
-    return (
-      <main className="player-reveal-content is-group-information">
-        <section className="player-reveal-information-section">
-          <ModalTitle
-            ref={titleRef}
-            tabIndex={-1}
-            className="player-reveal-title"
-          >
-            This Is the Demon
-          </ModalTitle>
-          <p className="player-reveal-player-name">
-            {demon?.playerName ?? "No Demon Assigned"}
-          </p>
-          <p className="player-reveal-empty">
-            You do not learn the Minions or Demon bluffs.
-          </p>
-        </section>
-      </main>
-    );
-  }
-
+  const bluffTitle = (
+    <>
+      <InformationTokenIcon type="bluffs" />
+      These Characters Are Not in Play
+    </>
+  );
   if (reveal.type === "demon-bluffs") {
     return (
       <main className="player-reveal-content is-bluffs">
-        <ModalTitle
-          ref={titleRef}
-          tabIndex={-1}
-          className="player-reveal-title"
-        >
-          These Characters Are Not in Play
-        </ModalTitle>
-        <RevealRoleList roles={bluffs} emptyLabel="No Demon Bluffs Set" />
+        <ModalTitle {...titleProps}>{bluffTitle}</ModalTitle>
+        <RevealBluffs gameTokens={gameTokens} />
       </main>
     );
   }
@@ -215,52 +191,45 @@ function RevealContent({
   return (
     <main className="player-reveal-content is-group-information">
       <section className="player-reveal-information-section">
-        <ModalTitle
-          ref={titleRef}
-          tabIndex={-1}
-          className="player-reveal-title"
-        >
+        <ModalTitle {...titleProps}>
+          <InformationTokenIcon type="minions" />
           Your Minions
         </ModalTitle>
-        <RevealPlayerList seats={minions} emptyLabel="No Minions Assigned" />
+        <RevealMinions seats={seats} />
       </section>
       <section className="player-reveal-information-section">
-        <h2 className="player-reveal-title">
-          These Characters Are Not in Play
-        </h2>
-        <RevealRoleList roles={bluffs} emptyLabel="No Demon Bluffs Set" />
+        <h2 className="player-reveal-title">{bluffTitle}</h2>
+        <RevealBluffs gameTokens={gameTokens} />
       </section>
     </main>
   );
 }
 
-function RevealPlayerList({
-  seats,
-  emptyLabel,
-}: {
-  seats: Seat[];
-  emptyLabel: string;
-}) {
+function RevealMinions({ seats }: { seats: Seat[] }) {
+  const minions = seats.filter(
+    (seat) => seat.roleId && roleById.get(seat.roleId)?.team === "minion",
+  );
   return (
     <div className="player-reveal-player-list">
-      {seats.length > 0 ? (
-        seats.map((seat) => <strong key={seat.id}>{seat.playerName}</strong>)
+      {minions.length > 0 ? (
+        minions.map((seat) => <strong key={seat.id}>{seat.playerName}</strong>)
       ) : (
-        <span>{emptyLabel}</span>
+        <span>No Minions Assigned</span>
       )}
     </div>
   );
 }
 
-function RevealRoleList({
-  roles,
-  emptyLabel,
-}: {
-  roles: NonNullable<ReturnType<typeof roleById.get>>[];
-  emptyLabel: string;
-}) {
+function RevealBluffs({ gameTokens }: { gameTokens: GameToken[] }) {
+  const roles = gameTokens
+    .filter((token) => token.tokenType === "bluff" && token.roleId)
+    .sort((a, b) => a.position - b.position)
+    .flatMap((token) => {
+      const role = token.roleId ? roleById.get(token.roleId) : null;
+      return role ? [role] : [];
+    });
   if (roles.length === 0) {
-    return <p className="player-reveal-empty">{emptyLabel}</p>;
+    return <p className="player-reveal-empty">No Demon Bluffs Set</p>;
   }
 
   return (
