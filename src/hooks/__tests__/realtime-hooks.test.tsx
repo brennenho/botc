@@ -27,10 +27,14 @@ describe("Realtime hooks", () => {
   it("reconciles on broadcasts, focus, visibility, and the fallback interval", async () => {
     vi.useFakeTimers();
     const onInvalidate = vi.fn();
-    let broadcast: (() => void) | undefined;
+    let broadcast!: (message?: unknown) => void;
     const channel = {
       on: vi.fn(
-        (_type: string, _filter: { event: string }, callback: () => void) => {
+        (
+          _type: string,
+          _filter: { event: string },
+          callback: typeof broadcast,
+        ) => {
           broadcast = callback;
           return channel;
         },
@@ -47,7 +51,12 @@ describe("Realtime hooks", () => {
       useGameInvalidation({ gameCode: "abc234", onInvalidate }),
     );
 
-    await act(async () => broadcast?.());
+    broadcast({ payload: { gameCode: "ABC234", version: 7 } });
+    expect(onInvalidate).toHaveBeenCalledWith(7);
+    onInvalidate.mockClear();
+
+    broadcast();
+    broadcast({ payload: { gameCode: "ABC234", version: "7" } });
     await act(async () => window.dispatchEvent(new Event("focus")));
     Object.defineProperty(document, "visibilityState", {
       configurable: true,
@@ -58,7 +67,8 @@ describe("Realtime hooks", () => {
     );
     await act(async () => vi.advanceTimersByTime(15_000));
 
-    expect(onInvalidate).toHaveBeenCalledTimes(4);
+    expect(onInvalidate).toHaveBeenCalledTimes(5);
+    for (const args of onInvalidate.mock.calls) expect(args).toEqual([]);
     unmount();
     expect(removeChannel).toHaveBeenCalledWith(channel);
   });

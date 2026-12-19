@@ -10,9 +10,7 @@ type CircularReminderLayoutOptions = {
   gap: number;
 };
 
-type ReminderSlotOptions = {
-  playerPosition: CanvasPosition;
-  count: number;
+export type ReminderLayoutOptions = {
   boardSize: { width: number; height: number };
   playerSize: number;
   reminderSize: number;
@@ -20,10 +18,16 @@ type ReminderSlotOptions = {
   gap: number;
 };
 
+type ReminderSlotOptions = ReminderLayoutOptions & {
+  playerPosition: CanvasPosition;
+  count: number;
+};
+
 export type ReminderSnapTarget = {
   seatId: string;
   order: number;
   position: CanvasPosition;
+  slots: CanvasPosition[];
 };
 
 export type ReminderLabelSide = "top" | "right" | "bottom" | "left";
@@ -134,18 +138,13 @@ export function findReminderSnapTarget({
   reminderSize,
   clearance,
   gap,
-}: {
+}: ReminderLayoutOptions & {
   dropPosition: CanvasPosition;
   players: {
     seatId: string;
     position: CanvasPosition;
     anchoredReminderCount: number;
   }[];
-  boardSize: { width: number; height: number };
-  playerSize: number;
-  reminderSize: number;
-  clearance: number;
-  gap: number;
 }): ReminderSnapTarget | null {
   const dropPixels = {
     x: (dropPosition.x / 100) * boardSize.width,
@@ -199,5 +198,6 @@ export function findReminderSnapTarget({
     seatId: nearestPlayer.seatId,
     order,
     position: slots[order] ?? nearestPlayer.position,
+    slots,
   };
 }

@@ -16,6 +16,7 @@ import {
 
 const guideSteps = ["players", "token", "arrange", "info", "game"] as const;
 export type GuideStep = (typeof guideSteps)[number];
+export type GuideTarget = GuideStep | "history" | "start";
 
 export type PendingReminder = ReminderDefinition & {
   nightStep?: NightOrderStep;
@@ -57,6 +58,31 @@ export function useGrimoireView(
   const canArrange = !compact && seats.length > 0;
   const guideStep =
     guide?.step === "arrange" && !canArrange ? "token" : guide?.step;
+  // Reference can cover the guide's panel without replacing it.
+  const activePanel = guide?.referenceOpen ? "script" : openPanel;
+  const activeSeatId =
+    guide?.referenceOpen || guideStep === "arrange" ? null : selectedSeatId;
+  const selectedReminder =
+    selectedReminderId === null
+      ? null
+      : (gameTokens.find(
+          (token) =>
+            token.tokenType === "reminder" && token.id === selectedReminderId,
+        ) ?? null);
+  const dockReminder = activePanel === null ? selectedReminder : null;
+  const sheetSuspended =
+    activePanel === "game" && pendingReminder !== null && !pinned;
+  const sheetVisible = activePanel !== null && !sheetSuspended;
+
+  function getGuideTarget(): GuideTarget | null {
+    if (activePanel === "script" || pendingReminder || selectedReminder)
+      return null;
+    if (guideStep === "game" && sheetVisible) {
+      if (view.gameView.tab === "history") return "history";
+      if (view.gameView.showStartForm && game.phase === "setup") return "start";
+    }
+    return guideStep ?? null;
+  }
 
   useLayoutEffect(() => {
     if (!guiding) return;
@@ -200,9 +226,20 @@ export function useGrimoireView(
 
   return {
     ...view,
-    openPanel: guide?.referenceOpen ? ("script" as const) : openPanel,
-    selectedSeatId:
-      guide?.referenceOpen || guideStep === "arrange" ? null : selectedSeatId,
+    openPanel: activePanel,
+    selectedSeatId: activeSeatId,
+    hasSelection:
+      activeSeatId !== null ||
+      selectedReminderId !== null ||
+      pendingReminder !== null,
+    dockReminder,
+    reminderOwner: dockReminder?.seatId
+      ? (seats.find((seat) => seat.id === dockReminder.seatId) ?? null)
+      : null,
+    sheetSuspended,
+    sheetVisible,
+    keepGameMounted: guideStep === "game" && activePanel === "script",
+    guideTarget: getGuideTarget(),
     guideStep,
     guideSteps: guideSteps.filter((step) => step !== "arrange" || canArrange),
     showStep,

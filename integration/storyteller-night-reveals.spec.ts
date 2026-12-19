@@ -75,8 +75,21 @@ test("@ipad night reveals complete only the originating step on return to the gr
   await button("Close Character Picker").click();
   await expect(scarletWoman).toHaveAttribute("aria-pressed", "false");
 
+  // An Info reveal must not inherit the cancelled night picker's step.
+  await button("Info").click();
+  await button("This Player Is").click();
+  await page.keyboard.press("c");
+  await button("Imp In play").click();
+  const reveal = page.getByRole("dialog", { name: "This Player Is" });
+  await expect(reveal.getByRole("heading", { name: "Imp" })).toBeVisible();
+  await returnToGrimoire();
+  await expect(button("Info")).toHaveAttribute("aria-pressed", "true");
+  await button("Game").click();
+  await expect(scarletWoman).toHaveAttribute("aria-pressed", "false");
+
   await showCharacter.click();
   await button("Imp In play").click();
+  await expect(scarletWoman).toHaveAttribute("aria-pressed", "false");
   await returnToGrimoire();
   await expect(scarletWoman).toHaveAttribute("aria-pressed", "true");
   await expect(step("The Imp chooses")).toHaveAttribute(
