@@ -85,9 +85,9 @@ test("information token artwork stays visible in forced colors", async ({
   await page.getByRole("button", { name: "Info", exact: true }).click();
 
   for (const [name, artwork] of [
-    ["This Player Is", /\/this-player-is\.webp/],
-    ["Demon Information:", /\/demon\.webp/],
-    ["Minion Information:", /\/minions\.webp/],
+    ["This player is", /\/this-player-is\.webp/],
+    ["Demon information:", /\/demon\.webp/],
+    ["Minion information:", /\/minions\.webp/],
   ] as const) {
     const action = page.getByRole("button", { name });
     const icon = action.locator(".information-token-icon");

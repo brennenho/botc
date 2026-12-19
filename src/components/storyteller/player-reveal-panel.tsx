@@ -34,70 +34,70 @@ export function PlayerRevealPanel({
 
   return (
     <div className="player-reveal-panel">
-      <RevealSection title="Information Tokens" className="is-token-board">
+      <RevealSection title="Information tokens" className="is-token-board">
         <RevealAction
           icon={<InformationTokenIcon type="you-are" />}
-          title="You Are"
+          title="You are"
           guideTarget
           layout="tile"
-          onClick={() => onChooseRole("You Are")}
+          onClick={() => onChooseRole("You are")}
         />
         <RevealAction
           icon={<InformationTokenIcon type="this-player-is" />}
-          title="This Player Is"
+          title="This player is"
           layout="tile"
-          onClick={() => onChooseRole("This Player Is")}
+          onClick={() => onChooseRole("This player is")}
         />
         <RevealAction
           icon={<InformationTokenIcon type="selected-you" />}
-          title="Selected You"
+          title="Selected you"
           layout="tile"
           wide
-          onClick={() => onChooseRole("This Character Selected You")}
+          onClick={() => onChooseRole("This character selected you")}
         />
         <RevealAction
           icon={<InformationTokenIcon type="did-vote" />}
-          title="Did You Vote Today?"
+          title="Did you vote today?"
           layout="tile"
           onClick={() =>
-            onReveal({ type: "question", question: "Did You Vote Today?" })
+            onReveal({ type: "question", question: "Did you vote today?" })
           }
         />
         <RevealAction
           icon={<InformationTokenIcon type="did-nominate" />}
-          title="Did You Nominate Today?"
+          title="Did you nominate today?"
           layout="tile"
           onClick={() =>
             onReveal({
               type: "question",
-              question: "Did You Nominate Today?",
+              question: "Did you nominate today?",
             })
           }
         />
         <RevealAction
           icon={<InformationTokenIcon type="good" />}
-          title="You Are Good"
+          title="You are good"
           layout="tile"
           tone="good"
           onClick={() => onReveal({ type: "alignment", alignment: "good" })}
         />
         <RevealAction
           icon={<InformationTokenIcon type="evil" />}
-          title="You Are Evil"
+          title="You are evil"
           layout="tile"
           tone="evil"
           onClick={() => onReveal({ type: "alignment", alignment: "evil" })}
         />
       </RevealSection>
 
-      <RevealSection title="Setup Info" className="is-setup-board">
+      <RevealSection title="Setup info" className="is-setup-board">
         <RevealAction
           icon={<InformationTokenIcon type="demon" />}
-          title="Evil Traveller Information"
+          title="Evil Traveller information"
           description={
             demon
-              ? `Demon: ${demon.playerName} · No Minions or Bluffs`
-              : "Assign a Demon to Enable"
+              ? `Demon: ${demon.playerName} · No Minions or bluffs`
+              : "Assign a Demon to enable"
           }
           disabled={!demon}
           layout="tile"
@@ -105,11 +105,11 @@ export function PlayerRevealPanel({
         />
         <RevealAction
           icon={<InformationTokenIcon type="demon" />}
-          title="Demon Information"
+          title="Demon information"
           description={
             demon
-              ? `${minionCount} ${minionCount === 1 ? "Minion" : "Minions"} · ${bluffCount} of ${DEMON_BLUFF_COUNT} Bluffs Set`
-              : "Assign a Demon to Enable"
+              ? `${minionCount} ${minionCount === 1 ? "Minion" : "Minions"} · ${bluffCount} of ${DEMON_BLUFF_COUNT} bluffs set`
+              : "Assign a Demon to enable"
           }
           disabled={!demon || !bluffsReady}
           layout="tile"
@@ -117,12 +117,12 @@ export function PlayerRevealPanel({
         />
         <RevealAction
           icon={<InformationTokenIcon type="minions" />}
-          title="Minion Information"
+          title="Minion information"
           description={
             !demon
-              ? "Assign a Demon to Enable"
+              ? "Assign a Demon to enable"
               : minionCount === 0
-                ? "Assign a Minion to Enable"
+                ? "Assign a Minion to enable"
                 : `${minionCount} ${minionCount === 1 ? "Minion" : "Minions"} · Demon: ${demon.playerName}`
           }
           disabled={!demon || minionCount === 0}
@@ -131,8 +131,8 @@ export function PlayerRevealPanel({
         />
         <RevealAction
           icon={<InformationTokenIcon type="bluffs" />}
-          title="Demon Bluffs"
-          description={`${bluffCount} of ${DEMON_BLUFF_COUNT} Bluffs Set`}
+          title="Demon bluffs"
+          description={`${bluffCount} of ${DEMON_BLUFF_COUNT} bluffs set`}
           disabled={!bluffsReady}
           layout="tile"
           onClick={() => onReveal({ type: "demon-bluffs" })}

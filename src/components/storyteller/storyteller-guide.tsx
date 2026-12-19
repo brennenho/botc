@@ -141,8 +141,8 @@ function guideContent(
         ) : (
           <>
             Choose what to share, then show your screen to one player.{" "}
-            <strong>You Are</strong> displays a character without changing their
-            role.
+            <strong>“You are”</strong> displays a character without changing
+            their role.
           </>
         ),
       };

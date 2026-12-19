@@ -17,11 +17,11 @@ test("@tablet role reveals keep the ability clear of the return button on short 
   const button = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: true });
   await button("Info").click();
-  await button("This Player Is").click();
+  await button("This player is").click();
   await button(/^Fortune Teller\b/).click();
 
-  const reveal = page.getByRole("dialog", { name: "This Player Is" });
-  const heading = reveal.getByRole("heading", { name: "This Player Is" });
+  const reveal = page.getByRole("dialog", { name: "This player is" });
+  const heading = reveal.getByRole("heading", { name: "This player is" });
   await expect(heading.locator(".information-token-icon")).toHaveCSS(
     "mask-image",
     /this-player-is\.webp/,
@@ -29,7 +29,7 @@ test("@tablet role reveals keep the ability clear of the return button on short 
   const ability = reveal.getByText(/Each night, choose 2 players/);
   await expect(ability).toBeInViewport({ ratio: 1 });
   await button("Return to Grimoire").click();
-  const confirm = button("Tap Again to Show the Grimoire");
+  const confirm = button("Tap again to show the Grimoire");
   const bottom = await ability.evaluate(
     (el) => el.getBoundingClientRect().bottom,
   );
@@ -69,24 +69,24 @@ test("@tablet night reveals complete only the originating step on return to the 
     page.getByRole("button", { name, exact: true });
   const step = (name: string) =>
     page.locator(".night-order-row-main").filter({ hasText: name });
-  const minion = step("Minion Information");
-  const demon = step("Demon Information");
+  const minion = step("Minion information");
+  const demon = step("Demon information");
   const returnToGrimoire = async () => {
     await button("Return to Grimoire").click();
-    await button("Tap Again to Show the Grimoire").click();
+    await button("Tap again to show the Grimoire").click();
   };
 
   await button("Game").click();
   await button("Begin Night 1").click();
   await button("Info").click();
-  await button(/^Evil Traveller Information:/).click();
-  const traveller = page.getByRole("dialog", { name: "This Is the Demon" });
+  await button(/^Evil Traveller information:/).click();
+  const traveller = page.getByRole("dialog", { name: "This is the Demon" });
   await expect(traveller).toContainText("Player 1");
   await expect(traveller).not.toContainText(/Player 2|Chef|Monk|Soldier/);
   await returnToGrimoire();
-  await button(/^Minion Information:/).click();
+  await button(/^Minion information:/).click();
   await expect(
-    page.getByRole("dialog", { name: "This Is the Demon" }),
+    page.getByRole("dialog", { name: "This is the Demon" }),
   ).toContainText("Player 2");
   await returnToGrimoire();
   await button("Game").click();
@@ -94,15 +94,15 @@ test("@tablet night reveals complete only the originating step on return to the 
 
   await button(/^Show the Demon\b/).click();
   await expect(
-    page.getByRole("heading", { name: "This Is the Demon" }),
+    page.getByRole("heading", { name: "This is the Demon" }),
   ).toBeVisible();
   await button("Return to Grimoire").click();
   await expect(minion).toHaveAttribute("aria-pressed", "false");
-  await button("Tap Again to Show the Grimoire").click();
+  await button("Tap again to show the Grimoire").click();
   await expect(minion).toHaveAttribute("aria-pressed", "true");
   await expect(demon).toHaveAttribute("aria-pressed", "false");
 
-  await button(/^Show Demon Information/).click();
+  await button(/^Show Demon information/).click();
   await returnToGrimoire();
   await expect(demon).toHaveAttribute("aria-pressed", "true");
   await expect(minion).toHaveAttribute("aria-pressed", "true");
@@ -113,17 +113,17 @@ test("@tablet night reveals complete only the originating step on return to the 
   const showCharacter = page
     .locator(".night-order-row")
     .filter({ has: scarletWoman })
-    .getByRole("button", { name: /Show Their Character/ });
+    .getByRole("button", { name: /Show their character/ });
   await showCharacter.click();
   await button("Close Character Picker").click();
   await expect(scarletWoman).toHaveAttribute("aria-pressed", "false");
 
   // An Info reveal must not inherit the cancelled night picker's step.
   await button("Info").click();
-  await button("This Player Is").click();
+  await button("This player is").click();
   await page.keyboard.press("c");
   await button("Imp In play").click();
-  const reveal = page.getByRole("dialog", { name: "This Player Is" });
+  const reveal = page.getByRole("dialog", { name: "This player is" });
   await expect(reveal.getByRole("heading", { name: "Imp" })).toBeVisible();
   await returnToGrimoire();
   await expect(button("Info")).toHaveAttribute("aria-pressed", "true");

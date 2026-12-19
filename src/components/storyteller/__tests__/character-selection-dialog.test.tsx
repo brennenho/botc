@@ -26,7 +26,7 @@ describe("character selection", () => {
     };
     const { rerender } = render(<DemonBluffRack {...props} bluffs={[]} />);
     const button = (name: string) => screen.getByRole("button", { name });
-    const rack = button("Demon Bluffs");
+    const rack = button("Demon bluffs");
     await user.click(rack);
     expect(button("Confirm")).toBeDisabled();
     await user.click(button("Imp"));

@@ -11,14 +11,14 @@ import {
 export const DEMON_BLUFF_COUNT = DEMON_BLUFF_SLOTS.length;
 
 export type InformationQuestion =
-  "Did You Vote Today?" | "Did You Nominate Today?";
+  "Did you vote today?" | "Did you nominate today?";
 
 const ROLE_INFO_TOKENS = [
-  "This Character Selected You",
-  "This Player Is",
+  "This character selected you",
+  "This player is",
 ] as const;
 
-export type RoleRevealHeading = "You Are" | (typeof ROLE_INFO_TOKENS)[number];
+export type RoleRevealHeading = "You are" | (typeof ROLE_INFO_TOKENS)[number];
 
 export type PlayerReveal =
   | { type: "demon-bluffs" }
@@ -83,7 +83,7 @@ export function getNightRevealActions(
       {
         kind: "reveal",
         id: "show-demon-information",
-        label: "Show Demon Information",
+        label: "Show Demon information",
         reveal: { type: "demon-information" },
       },
     ];
@@ -93,12 +93,12 @@ export function getNightRevealActions(
 
   const actions: NightRevealAction[] = [];
 
-  if (hasInfoToken(entry, "You Are")) {
+  if (hasInfoToken(entry, "You are")) {
     actions.push({
       kind: "choose-role",
       id: "show-you-are",
-      label: "Show Their Character",
-      chooseRoleHeading: "You Are",
+      label: "Show their character",
+      chooseRoleHeading: "You are",
     });
   }
 
@@ -108,18 +108,18 @@ export function getNightRevealActions(
       kind: "reveal",
       id: `show-${heading.toLowerCase().replaceAll(" ", "-")}`,
       label:
-        heading === "This Character Selected You"
-          ? "Show Who Selected Them"
-          : "Show Player Information",
+        heading === "This character selected you"
+          ? "Show who selected them"
+          : "Show player information",
       reveal: { type: "role", heading, roleId: entry.role.id },
     });
   }
 
-  if (hasInfoToken(entry, "These Characters Are Not in Play")) {
+  if (hasInfoToken(entry, "These characters are not in play")) {
     actions.push({
       kind: "reveal",
       id: "show-not-in-play",
-      label: "Show Demon Bluffs",
+      label: "Show Demon bluffs",
       reveal: { type: "demon-bluffs" },
     });
   }

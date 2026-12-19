@@ -43,9 +43,9 @@ it("uses resident count for first-night information and honors the override in b
   const user = userEvent.setup();
   const { rerender } = render(<NightOrder residents={6} />);
   const minionInfo = () =>
-    screen.queryByText("Minion Information", { exact: true });
+    screen.queryByText("Minion information", { exact: true });
   const demonInfo = () =>
-    screen.queryByText("Demon Information", { exact: true });
+    screen.queryByText("Demon information", { exact: true });
   const toggle = () =>
     screen.getByRole("switch", { name: "Minion and Demon info" });
   expect(minionInfo()).not.toBeInTheDocument();

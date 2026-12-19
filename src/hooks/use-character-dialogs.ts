@@ -41,7 +41,7 @@ export function useCharacterDialogs({
     if (assigning)
       return `Choose a Character for ${seat?.playerName ?? "Player"}`;
     if (dialog?.type === "choose-reveal")
-      return `Choose a Character to Show with “${dialog.heading}”`;
+      return `Choose a character to show with “${dialog.heading}”`;
     return "Choose a Character";
   }
 
@@ -69,7 +69,7 @@ export function useCharacterDialogs({
 
   function showSeatCharacter(seatId: string) {
     const roleId = seats.find((candidate) => candidate.id === seatId)?.roleId;
-    if (roleId) showReveal({ type: "role", heading: "You Are", roleId });
+    if (roleId) showReveal({ type: "role", heading: "You are", roleId });
   }
 
   function selectRole(roleId: string) {

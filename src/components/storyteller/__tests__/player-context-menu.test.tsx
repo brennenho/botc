@@ -89,7 +89,7 @@ describe("PlayerContextMenu", () => {
       screen.getByText(roleById.get("washerwoman")!.ability, { exact: true }),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Show Character" }),
+      screen.getByRole("button", { name: "Show character" }),
     ).toBeVisible();
     expect(
       screen.getByRole("button", {
@@ -109,7 +109,7 @@ describe("PlayerContextMenu", () => {
     ).not.toBeInTheDocument();
     expect(menu.querySelector(".shortcut-key")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Show Character" }),
+      screen.getByRole("button", { name: "Show character" }),
     ).toHaveAttribute("aria-keyshortcuts", "S");
   });
 
@@ -117,7 +117,7 @@ describe("PlayerContextMenu", () => {
     const user = userEvent.setup();
     const { callbacks, selectedSeat } = renderMenu();
 
-    await user.click(screen.getByRole("button", { name: "Show Character" }));
+    await user.click(screen.getByRole("button", { name: "Show character" }));
     await user.click(
       screen.getByRole("button", {
         name: `Add Poisoned reminder to ${selectedSeat.playerName}`,

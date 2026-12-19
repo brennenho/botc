@@ -13,9 +13,9 @@ import type { PlayerReveal } from "@/lib/player-reveal";
 import { cn } from "@/lib/utils";
 
 const roleIcons = {
-  "You Are": "you-are",
-  "This Player Is": "this-player-is",
-  "This Character Selected You": "selected-you",
+  "You are": "you-are",
+  "This player is": "this-player-is",
+  "This character selected you": "selected-you",
 } as const;
 
 export function PlayerRevealScreen({
@@ -103,25 +103,21 @@ function RevealContent({
   }
 
   if (reveal.type === "alignment") {
-    const good = reveal.alignment === "good";
     return (
       <main
-        className={cn(
-          "player-reveal-content is-alignment",
-          good ? "is-good" : "is-evil",
-        )}
+        className={`player-reveal-content is-alignment is-${reveal.alignment}`}
       >
         <ModalTitle {...titleProps}>
           <InformationTokenIcon type={reveal.alignment} />
-          You Are
+          You are
         </ModalTitle>
-        <strong>{good ? "Good" : "Evil"}</strong>
+        <strong>{reveal.alignment}</strong>
       </main>
     );
   }
 
   if (reveal.type === "question") {
-    const isVoteQuestion = reveal.question === "Did You Vote Today?";
+    const isVoteQuestion = reveal.question === "Did you vote today?";
     return (
       <main className="player-reveal-content is-question">
         <ModalTitle {...titleProps}>
@@ -131,7 +127,7 @@ function RevealContent({
           {reveal.question}
         </ModalTitle>
         <p className="player-reveal-question-response">
-          Nod for Yes <span aria-hidden="true">·</span> Shake Your Head for No
+          Nod for yes <span aria-hidden="true">·</span> Shake your head for no
         </p>
       </main>
     );
@@ -149,10 +145,10 @@ function RevealContent({
         <section className="player-reveal-information-section">
           <ModalTitle {...titleProps}>
             <InformationTokenIcon type="demon" />
-            This Is the Demon
+            This is the Demon
           </ModalTitle>
           <p className="player-reveal-player-name">
-            {demon?.playerName ?? "No Demon Assigned"}
+            {demon?.playerName ?? "No Demon assigned"}
           </p>
           {reveal.type === "traveller-information" && (
             <p className="player-reveal-empty">
@@ -164,7 +160,7 @@ function RevealContent({
           <section className="player-reveal-information-section">
             <h2 className="player-reveal-title">
               <InformationTokenIcon type="minions" />
-              These Are the Minions
+              These are the Minions
             </h2>
             <RevealMinions seats={seats} />
           </section>
@@ -176,7 +172,7 @@ function RevealContent({
   const bluffTitle = (
     <>
       <InformationTokenIcon type="bluffs" />
-      These Characters Are Not in Play
+      These characters are not in play
     </>
   );
   if (reveal.type === "demon-bluffs") {
@@ -214,7 +210,7 @@ function RevealMinions({ seats }: { seats: Seat[] }) {
       {minions.length > 0 ? (
         minions.map((seat) => <strong key={seat.id}>{seat.playerName}</strong>)
       ) : (
-        <span>No Minions Assigned</span>
+        <span>No Minions assigned</span>
       )}
     </div>
   );
@@ -229,7 +225,7 @@ function RevealBluffs({ gameTokens }: { gameTokens: GameToken[] }) {
       return role ? [role] : [];
     });
   if (roles.length === 0) {
-    return <p className="player-reveal-empty">No Demon Bluffs Set</p>;
+    return <p className="player-reveal-empty">No Demon bluffs set</p>;
   }
 
   return (
@@ -283,7 +279,7 @@ function SafeReturnButton({ onReturn }: { onReturn: () => void }) {
       onClick={handleClick}
     >
       <Undo2 />
-      {confirming ? "Tap Again to Show the Grimoire" : "Return to Grimoire"}
+      {confirming ? "Tap again to show the Grimoire" : "Return to Grimoire"}
     </Button>
   );
 }

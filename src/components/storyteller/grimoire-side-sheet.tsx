@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 const panelTitles = {
   players: "Players",
   game: "Game",
-  info: "Player Information",
+  info: "Player information",
   script: "Character Reference",
 };
 export type GrimoirePanel = keyof typeof panelTitles | null;

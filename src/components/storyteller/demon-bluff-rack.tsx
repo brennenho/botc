@@ -56,12 +56,12 @@ export function DemonBluffRack({
       <button
         type="button"
         className="board-bluff-rack"
-        aria-label={names ? `Demon Bluffs, ${names}` : "Demon Bluffs"}
+        aria-label={names ? `Demon bluffs, ${names}` : "Demon bluffs"}
         aria-haspopup="dialog"
         onClick={() => setDraft({ initial: saved, slots: saved })}
       >
         <span className="bluff-rack-header">
-          <span className="bluff-rack-label">Demon Bluffs</span>
+          <span className="bluff-rack-label">Demon bluffs</span>
           <EditIcon className="size-3.5" aria-hidden="true" />
         </span>
         <span className="bluff-slots">
@@ -77,8 +77,8 @@ export function DemonBluffRack({
       </button>
       <CharacterSelectionDialog
         open={draft !== null}
-        title="Choose Demon Bluffs"
-        closeLabel="Close Demon Bluffs"
+        title="Choose Demon bluffs"
+        closeLabel="Close Demon bluffs"
         editionId={editionId}
         teams={characterSheetTeams}
         selectionMode="bluffs"
