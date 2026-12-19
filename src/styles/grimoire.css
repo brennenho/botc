@@ -308,7 +308,7 @@
 }
 
 .grimoire-board.is-compact-layout[data-layout-density="dense"]
-  .empty-character-state > span:last-child {
+  .empty-character-state.is-unassigned > span {
   display: none;
 }
 
@@ -536,9 +536,13 @@
   border-radius: 50%;
   color: rgb(40 35 27 / 48%);
   background: rgb(239 228 199 / 84%);
-  font-size: var(--text-caption);
-  font-weight: 700;
-  text-transform: uppercase;
+}
+
+.empty-character-state.is-assignable {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 0.9;
 }
 
 .empty-character-state.is-unassigned {
@@ -546,20 +550,13 @@
   color: rgb(40 35 27 / 34%);
   font-size: 8px;
   font-weight: 650;
+  text-transform: uppercase;
 }
 
 .empty-character-state.is-unassigned svg {
   width: 20px;
   height: 20px;
   stroke-width: 1.35;
-}
-
-.empty-character-plus {
-  margin-bottom: 2px;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 0.9;
 }
 
 .redacted-role-token {
