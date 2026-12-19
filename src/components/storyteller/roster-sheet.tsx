@@ -123,8 +123,7 @@ export function RosterPanel({
                 </button>
               </Tooltip>
               <PlayerNameInput
-                key={seat.playerName}
-                playerName={seat.playerName}
+                seat={seat}
                 aria-label={`Name for seat ${index + 1}`}
                 className="h-9 min-w-0"
                 onRename={(name) => onRename(seat.id, name)}
