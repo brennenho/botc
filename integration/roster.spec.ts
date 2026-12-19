@@ -167,7 +167,7 @@ test("Add Player and its shortcut stop at 20 seats", async ({
     .toBe(version + 3);
 });
 
-test("@smoke the Drunk needs an Outsider slot even with a full bag", async ({
+test("@smoke the Drunk counts as an Outsider even with a full bag", async ({
   createActor,
 }) => {
   const actor = await createActor();
@@ -195,12 +195,13 @@ test("@smoke the Drunk needs an Outsider slot even with a full bag", async ({
   await expect(deal).toBeEnabled();
   await button("Drunk").click();
   await expect(deal).toBeDisabled();
-  const warning = dialog.getByText(
-    "The Drunk needs an Outsider slot. This setup has none.",
-  );
-  await expect(warning).toBeVisible();
+  const warning =
+    "This setup allows no Outsiders. The Drunk counts as one, even with a Townsfolk token.";
+  await expect(dialog.getByText(warning)).toBeVisible();
+  await expect(deal).toHaveAccessibleDescription(warning);
   await button("Drunk").click();
-  await expect(warning).toBeHidden();
+  await expect(dialog.getByText(warning)).toBeHidden();
+  await expect(deal).toHaveAccessibleDescription("");
   await expect(deal).toBeEnabled();
 });
 

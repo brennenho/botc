@@ -1,7 +1,7 @@
 "use client";
 
-import { Shuffle } from "lucide-react";
-import { useState } from "react";
+import { Shuffle, TriangleAlert } from "lucide-react";
+import { useId, useState } from "react";
 
 import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ export function RoleDistributionDialog({
   onOpenChange: (open: boolean) => void;
   onDistribute: (roleIds: string[]) => void;
 }) {
+  const issueId = useId();
   const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
   const pool = getRoleDistribution(
     editionId,
@@ -58,6 +59,12 @@ export function RoleDistributionDialog({
       footer={
         <>
           <div className="pool-summary" aria-live="polite">
+            {pool.issue && (
+              <p className="pool-issue" id={issueId}>
+                <TriangleAlert aria-hidden="true" size={16} />
+                {pool.issue}
+              </p>
+            )}
             <div className="pool-summary-line">
               <strong>
                 {pool.unassignedCount === 0
@@ -76,9 +83,9 @@ export function RoleDistributionDialog({
                 </Button>
               )}
             </div>
-            {pool.issue && <p>{pool.issue}</p>}
           </div>
           <Button
+            aria-describedby={pool.issue ? issueId : undefined}
             disabled={!pool.ready}
             onClick={() => {
               onDistribute(selectedRoleIds);

@@ -43,7 +43,7 @@ function getTeamCountIssue(
   }
 
   if (target.outsider === 0 && roles.includes(DRUNK_ROLE_ID))
-    return "The Drunk needs an Outsider slot. This setup has none.";
+    return "This setup allows no Outsiders. The Drunk counts as one, even with a Townsfolk token.";
 
   return `Reduce the ${teamLabel(excess)} count from ${actual[excess]} to ${target[excess]}.`;
 }
