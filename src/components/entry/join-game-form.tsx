@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { joinGame } from "@/lib/api";
 import { toAppError } from "@/lib/app-error";
-import { normalizeGameCode } from "@/lib/game-code";
+import {
+  formatGameCodeInput,
+  GAME_CODE_LENGTH,
+  isValidGameCode,
+} from "@/lib/game-code";
 import { notify } from "@/lib/notifications";
 import { trackEvent } from "@/lib/observability/client";
 
@@ -54,8 +58,9 @@ export function JoinGameForm({
   if (!active) return null;
 
   const isInvitation = Boolean(initialJoinCode || invitationUnavailable);
-  const codeError =
-    joinCode.length === 6 ? undefined : "Enter a six-character game code.";
+  const codeError = isValidGameCode(joinCode)
+    ? undefined
+    : "Enter a six-character game code.";
   const nameError = playerName.trim() ? undefined : "Enter your name.";
   const canJoin = !codeError && !nameError;
 
@@ -141,11 +146,7 @@ export function JoinGameForm({
                 value={joinCode}
                 onChange={(event) => {
                   setErrors({ name: errors.name });
-                  setJoinCode(
-                    normalizeGameCode(event.target.value)
-                      .replace(/[^A-HJ-NP-Z2-9]/g, "")
-                      .slice(0, 6),
-                  );
+                  setJoinCode(formatGameCodeInput(event.target.value));
                 }}
                 onBlur={() =>
                   setErrors({
@@ -153,11 +154,10 @@ export function JoinGameForm({
                     code: joinCode ? codeError : undefined,
                   })
                 }
-                placeholder="ABC123"
+                placeholder="ABC234"
                 className="entry-code-input"
                 disabled={pending || isInvitation}
-                minLength={6}
-                maxLength={6}
+                minLength={GAME_CODE_LENGTH}
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
