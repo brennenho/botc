@@ -71,21 +71,6 @@ function routeErrorContext(
   };
 }
 
-function logExpectedError(
-  level: LogLevel,
-  message: string,
-  error: unknown,
-  context: GameRouteContext,
-  code: AppErrorCode,
-  status: number,
-) {
-  logger[level](message, {
-    ...routeErrorContext(context, code, status),
-    ...errorLogContext(error),
-    outcome: "expected_error",
-  });
-}
-
 function scheduleException(
   error: unknown,
   context: GameRouteContext,
@@ -144,19 +129,14 @@ export function gameRouteError(
   context: GameRouteContext,
 ) {
   if (error instanceof ZodError) {
-    logExpectedError(
-      "info",
-      "Game API request contained invalid input",
-      error,
-      context,
-      "invalid_input",
-      400,
-    );
-    return errorResponse(
-      "invalid_input",
-      error.issues[0]?.message ?? "The request is invalid.",
-      400,
-    );
+    const message = error.issues[0]?.message ?? "The request is invalid.";
+    logger.info("Game API request contained invalid input", {
+      ...routeErrorContext(context, "invalid_input", 400),
+      "exception.message": message,
+      "exception.type": error.name,
+      outcome: "expected_error",
+    });
+    return errorResponse("invalid_input", message, 400);
   }
 
   if (error instanceof GameStoreError) {
@@ -173,14 +153,17 @@ export function gameRouteError(
         : error.code === "unauthorized"
           ? "warn"
           : "info";
-    logExpectedError(
-      level,
-      "Game API request completed with an expected error",
-      error,
-      context,
-      error.code,
-      status,
-    );
+    logger[level]("Game API request completed with an expected error", {
+      ...routeErrorContext(context, error.code, status),
+      ...(level === "error"
+        ? errorLogContext(error)
+        : {
+            "exception.code": error.code,
+            "exception.message": error.message,
+            "exception.type": error.name,
+          }),
+      outcome: "expected_error",
+    });
 
     return errorResponse(error.code, error.message, status);
   }

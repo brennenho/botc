@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as NextServer from "next/server";
+import { ZodError } from "zod";
+
+import type { logger } from "@/lib/observability/logger";
 
 const mocks = vi.hoisted(() => ({
   after: vi.fn(),
   callbacks: [] as Array<() => unknown>,
   captureException: vi.fn(),
-  loggerError: vi.fn(),
-  loggerInfo: vi.fn(),
-  loggerWarn: vi.fn(),
+  loggerError: vi.fn<typeof logger.error>(),
+  loggerInfo: vi.fn<typeof logger.info>(),
+  loggerWarn: vi.fn<typeof logger.warn>(),
 }));
 
 vi.mock("next/server", async (importOriginal) => {
@@ -85,7 +88,9 @@ describe("game route error observability", () => {
     expect(mocks.loggerInfo).toHaveBeenCalledWith(
       "Game API request completed with an expected error",
       expect.objectContaining({
+        "exception.code": "not_found",
         "exception.message": "Game not found.",
+        "exception.type": "GameStoreError",
         "http.response.status_code": 404,
         "url.full": "https://botc.town/api/games?source=home",
         app_error_code: "not_found",
@@ -93,6 +98,9 @@ describe("game route error observability", () => {
         outcome: "expected_error",
       }),
     );
+    const log = mocks.loggerInfo.mock.calls[0]?.[1];
+    expect(log).not.toHaveProperty(["exception.details"]);
+    expect(log).not.toHaveProperty(["exception.stacktrace"]);
     expect(mocks.after).not.toHaveBeenCalled();
     expect(mocks.captureException).not.toHaveBeenCalled();
     await expect(response.json()).resolves.toEqual({
@@ -102,6 +110,52 @@ describe("game route error observability", () => {
         retryable: false,
       },
     });
+  });
+
+  it("logs only the first validation message returned to the client", async () => {
+    const error = new ZodError([
+      { code: "custom", path: ["edition"], message: "Invalid edition." },
+      { code: "custom", path: ["playerCount"], message: "Invalid count." },
+    ]);
+
+    const response = gameRouteError(
+      error,
+      "Unable to create game.",
+      routeContext,
+    );
+
+    const log = mocks.loggerInfo.mock.calls[0]?.[1];
+    expect(log).toMatchObject({
+      "exception.message": "Invalid edition.",
+      "exception.type": "ZodError",
+      "http.response.status_code": 400,
+      app_error_code: "invalid_input",
+      operation: "create_game",
+      outcome: "expected_error",
+    });
+    expect(log).not.toHaveProperty(["exception.details"]);
+    expect(log).not.toHaveProperty(["exception.stacktrace"]);
+    expect(mocks.after).not.toHaveBeenCalled();
+    await expect(response.json()).resolves.toMatchObject({
+      error: { message: "Invalid edition." },
+    });
+  });
+
+  it("keeps full diagnostics for log-only service failures", () => {
+    const error = new GameStoreError("unavailable", "Unable to create game.", {
+      cause: new Error("Service timed out"),
+    });
+
+    gameRouteError(error, "Unable to create game.", routeContext);
+
+    const log = mocks.loggerError.mock.calls[0]?.[1];
+    expect(log?.["exception.details"]).toContain("Service timed out");
+    expect(log).toMatchObject({
+      "exception.stacktrace": error.stack,
+      "http.response.status_code": 503,
+      app_error_code: "unavailable",
+    });
+    expect(mocks.after).not.toHaveBeenCalled();
   });
 
   it("captures storage contract failures that need developer attention", async () => {
@@ -128,6 +182,7 @@ describe("game route error observability", () => {
 
     await mocks.callbacks[0]?.();
 
+    expect(mocks.captureException.mock.calls[0]?.[0]).toBe(error);
     expect(mocks.captureException).toHaveBeenCalledWith(
       error,
       expect.objectContaining({
