@@ -35,7 +35,11 @@ import {
   resolveGameStateFactories,
   type GameStateFactoryOverrides,
 } from "./factories";
-import { normalizeReminderOrders, normalizeSeatIndexes } from "./normalization";
+import {
+  normalizeReminderOrders,
+  normalizeSeatIndexes,
+  reconcilePlayerPositions,
+} from "./normalization";
 
 type GameState = Pick<StorytellerSnapshot, "game" | "seats" | "gameTokens">;
 
@@ -342,7 +346,8 @@ export function setPlayerPosition(
   factories?: GameStateFactoryOverrides,
 ): StorytellerPatch {
   if (!current.seats.some((seat) => seat.id === seatId)) return {};
-  const existing = current.gameTokens.find(
+  const gameTokens = reconcilePlayerPositions(current.gameTokens);
+  const existing = gameTokens.find(
     (token) => isPlayerPositionToken(token) && token.seatId === seatId,
   );
   const { createId } = resolveGameStateFactories(factories);
@@ -352,7 +357,7 @@ export function setPlayerPosition(
     tokenType: "custom",
     roleId: null,
     label: "Player Position",
-    position: existing?.position ?? current.gameTokens.length,
+    position: existing?.position ?? gameTokens.length,
     metadata: {
       kind: PLAYER_POSITION_KIND,
       canvasPosition: position,
@@ -360,10 +365,10 @@ export function setPlayerPosition(
   };
   return {
     gameTokens: existing
-      ? current.gameTokens.map((token) =>
+      ? gameTokens.map((token) =>
           token.id === existing.id ? positionToken : token,
         )
-      : [...current.gameTokens, positionToken],
+      : [...gameTokens, positionToken],
   };
 }
 

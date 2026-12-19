@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
+import { getReminderDefinition } from "@/lib/reminders";
 import {
   assignSeatRole,
   createSeat,
   deletePlayer,
   patchSeat,
+  placeReminder,
+  resetTokenPositions,
   setDemonBluff,
   setDemonBluffs,
   setPlayerPosition,
@@ -136,6 +139,32 @@ describe("offline storyteller edits", () => {
     const removed = applyEdit(before, remove);
     expect(removed.gameTokens).toEqual([]);
     expect(removed.seats.map((s) => s.seatIndex)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("replays competing first drags by seat and keeps later moves and resets working", () => {
+    const before = game();
+    const seatId = before.seats[0]!.id;
+    before.gameTokens = setDemonBluff(before, 0, "chef").gameTokens!;
+    before.gameTokens = placeReminder(
+      before,
+      seatId,
+      getReminderDefinition(null, "Custom"),
+    ).gameTokens!;
+    const drag = (id: string, x: number) =>
+      setPlayerPosition(before, seatId, { x, y: 30 }, { createId: () => id });
+    const first = drag("queued", 20);
+    const local = { ...before, ...first };
+    const move = setPlayerPosition(local, seatId, { x: 40, y: 60 });
+    const reset = createEdit(local, resetTokenPositions(local));
+    const other = { ...before, ...drag("competing", 80) };
+
+    const retry = createEdit(before, first);
+    const saved = applyEdit(other, retry);
+    expect(saved.gameTokens).toEqual(first.gameTokens);
+    expect(patchForEdit(saved, retry)).toEqual({});
+    const moved = applyEdit(saved, createEdit(local, move));
+    expect(moved.gameTokens).toEqual(move.gameTokens);
+    expect(applyEdit(moved, reset).gameTokens).toEqual(before.gameTokens);
   });
 
   it("replays a confirmed set as one edit and preserves unrelated tokens", () => {
