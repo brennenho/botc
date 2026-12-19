@@ -21,7 +21,10 @@ import type {
   StorytellerSnapshot,
 } from "@/lib/game-data/types";
 import { reconcileDemonBluffs } from "@/lib/game-state/demon-bluffs";
-import { normalizeReminderOrders } from "@/lib/game-state/normalization";
+import {
+  normalizeReminderOrders,
+  reconcilePlayerPositions,
+} from "@/lib/game-state/normalization";
 import { createPlayerSeatViews } from "@/lib/player-seat-view";
 import { reconcileReminderInventory } from "@/lib/reminders";
 import { databaseError, GameStoreError } from "@/lib/server/errors";
@@ -145,6 +148,11 @@ function toToken(row: TokenRow): GameToken {
     position: row.position,
     metadata: row.metadata ?? {},
   };
+}
+
+function normalizeGameTokens(tokens: GameToken[]) {
+  const reconciled = reconcilePlayerPositions(tokens);
+  return normalizeReminderOrders(reconcileReminderInventory(reconciled));
 }
 
 function assertCredential(
@@ -349,7 +357,7 @@ export async function getStorytellerSnapshotByCode(
     },
     events: row.game_events ?? [],
     seats: row.seats.map(toSeat),
-    gameTokens: normalizeReminderOrders(reconcileReminderInventory(gameTokens)),
+    gameTokens: normalizeGameTokens(gameTokens),
   };
 }
 
@@ -368,7 +376,7 @@ export async function getPlayerSnapshotByCode(
     seat: toSeat(seat),
     seats: createPlayerSeatViews(
       row.seats.map(toSeat),
-      row.game_tokens.map(toToken),
+      reconcilePlayerPositions(row.game_tokens.map(toToken)),
     ),
   };
 }
@@ -391,9 +399,7 @@ export async function updateStorytellerGameByCode(
   );
   assertSupportedRoleIds(gameScript(storedGame), patch.seats, patch.gameTokens);
   const seats = patch.seats ? normalizeUpdatedSeats(patch.seats) : undefined;
-  const gameTokens = patch.gameTokens
-    ? normalizeReminderOrders(reconcileReminderInventory(patch.gameTokens))
-    : undefined;
+  const gameTokens = patch.gameTokens && normalizeGameTokens(patch.gameTokens);
   const seatPayload = seats?.map((seat) => ({
     id: seat.id,
     seatIndex: seat.seatIndex,

@@ -29,6 +29,7 @@ import {
   patchSeat,
   placeReminder,
   setDemonBluff,
+  setPlayerPosition,
   setReminderPlacement,
 } from "../index";
 
@@ -218,6 +219,23 @@ describe("seat mutations", () => {
       isTraveller: false,
       alignment: "good",
     });
+  });
+
+  it("collapses older duplicate positions on a drag without moving another seat", () => {
+    const current = state();
+    const first = setPlayerPosition(current, "seat-a", { x: 5, y: 10 })
+      .gameTokens![0]!;
+    const other = setPlayerPosition(current, "seat-b", { x: 35, y: 50 })
+      .gameTokens![0]!;
+    const duplicate = { ...first, id: "older", position: 1 };
+    current.gameTokens = [duplicate, first, other];
+
+    const position = { x: 60, y: 70 };
+    const patch = setPlayerPosition(current, "seat-a", position);
+    expect(patch.gameTokens).toEqual([
+      { ...first, metadata: { ...first.metadata, canvasPosition: position } },
+      other,
+    ]);
   });
 
   it("removes every token attached to a player and reindexes seats", () => {

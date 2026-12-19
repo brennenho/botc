@@ -13,7 +13,11 @@ import type {
   StorytellerSnapshot,
 } from "@/lib/game-data/types";
 import { isDisplacedBluff } from "./demon-bluffs";
-import { normalizeReminderOrders, normalizeSeatIndexes } from "./normalization";
+import {
+  normalizeReminderOrders,
+  normalizeSeatIndexes,
+  reconcilePlayerPositions,
+} from "./normalization";
 
 const seatFields = mutableSeat
   .omit({ id: true, seatIndex: true, joinedAt: true, claimedByPlayer: true })
@@ -170,7 +174,7 @@ export function patchForEdit(
       (patch.seats ?? current.seats).map((seat) => seat.id),
     );
     const next = normalizeReminderOrders(
-      [...inventory.values()].filter(
+      reconcilePlayerPositions([...inventory.values()], changed).filter(
         (token) =>
           (!token.seatId || seatIds.has(token.seatId)) &&
           !isDisplacedBluff(token, changed),

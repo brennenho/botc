@@ -124,6 +124,22 @@ describe("game snapshot consistency", () => {
     expect(query.has("game_tokens.token_type")).toBe(false);
   });
 
+  it("chooses the same legacy position in both views regardless of row order", async () => {
+    const duplicate = {
+      ...position,
+      id: "token-2",
+      metadata: { ...position.metadata, canvasPosition: { x: 80, y: 40 } },
+    };
+    const later = { ...duplicate, id: "token-0", position: 1 };
+    mockConcurrentMove([duplicate, position, later]);
+    const host = await getStorytellerSnapshotByCode("ABC234", "storyteller");
+    mockConcurrentMove([later, position, duplicate]);
+    const player = await getPlayerSnapshotByCode("ABC234", seat.id, "player");
+
+    expect(host.gameTokens).toMatchObject([{ id: position.id }]);
+    expect(player.seats[0]?.position).toEqual(position.metadata.canvasPosition);
+  });
+
   it("keeps the first visible bluff when an older game has duplicate slots or characters", async () => {
     const chef = {
       id: "first",

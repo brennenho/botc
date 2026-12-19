@@ -1,5 +1,6 @@
 import type { GameToken, Seat } from "@/lib/game-data/types";
 import {
+  isPlayerPositionToken,
   readReminderPlacement,
   withReminderPlacement,
 } from "@/lib/grimoire-canvas";
@@ -7,6 +8,35 @@ import {
 export function normalizeSeatIndexes(seats: readonly Seat[]): Seat[] {
   return seats.map((seat, seatIndex) =>
     seat.seatIndex === seatIndex ? seat : { ...seat, seatIndex },
+  );
+}
+
+export function reconcilePlayerPositions(
+  tokens: readonly GameToken[],
+  changed: readonly GameToken[] = [],
+) {
+  const bySeat = new Map<GameToken["seatId"], GameToken>();
+  for (const token of tokens) {
+    if (!isPlayerPositionToken(token)) continue;
+    // Older games can have multiple first drags with the same position index.
+    const saved = bySeat.get(token.seatId);
+    if (
+      !saved ||
+      token.position < saved.position ||
+      (token.position === saved.position && token.id < saved.id)
+    ) {
+      bySeat.set(token.seatId, token);
+    }
+  }
+
+  // Keep the queued drag's ID so subsequent moves and resets still target it.
+  for (const token of changed) {
+    if (isPlayerPositionToken(token)) bySeat.set(token.seatId, token);
+  }
+  return tokens.filter(
+    (token) =>
+      !isPlayerPositionToken(token) ||
+      bySeat.get(token.seatId)?.id === token.id,
   );
 }
 
