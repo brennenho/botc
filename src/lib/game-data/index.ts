@@ -24,7 +24,6 @@ export {
   getSetupAssessment,
   getSetupCountOptions,
   getSetupReminderWarnings,
-  getSetupSelectionTargetCounts,
 } from "./setup";
 export type {
   EditionId,

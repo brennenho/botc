@@ -42,6 +42,7 @@ export function CharacterOption({
       <Button
         type="button"
         variant="quiet"
+        focusStyle="surface"
         className="character-option-button"
         aria-pressed={selectionMode === "multiple" ? selected : undefined}
         aria-current={selectionMode === "single" && selected ? true : undefined}

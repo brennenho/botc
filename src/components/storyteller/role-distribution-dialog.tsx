@@ -1,7 +1,7 @@
 "use client";
 
-import { Shuffle } from "lucide-react";
-import { useState } from "react";
+import { Info, Shuffle, TriangleAlert } from "lucide-react";
+import { useId, useState } from "react";
 
 import { CharacterSelectionDialog } from "@/components/storyteller/character-selection-dialog";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ export function RoleDistributionDialog({
   onOpenChange: (open: boolean) => void;
   onDistribute: (roleIds: string[]) => void;
 }) {
+  const messageId = useId();
   const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
   const pool = getRoleDistribution(
     editionId,
@@ -29,6 +30,11 @@ export function RoleDistributionDialog({
     gameTokens,
     selectedRoleIds,
   );
+  const message = pool.issue ?? pool.hint;
+  const MessageIcon = pool.issue ? TriangleAlert : Info;
+  const count = pool.dealtRoles.length;
+  const total = pool.unassignedCount;
+
   function changeSelection(
     roleId: string,
     action: "toggle" | "add" | "remove",
@@ -56,39 +62,60 @@ export function RoleDistributionDialog({
       onSelect={(id) => changeSelection(id, "toggle")}
       onChangeCopies={changeSelection}
       footer={
-        <>
-          <div className="pool-summary">
-            <div className="pool-summary-line">
-              <strong aria-live="polite">
-                {pool.unassignedCount === 0
-                  ? "All players have a role."
-                  : `${pool.dealtRoles.length} selected for ${pool.unassignedCount} unassigned ${pool.unassignedCount === 1 ? "player" : "players"}`}
-              </strong>
-              {selectedRoleIds.length > 0 && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="quiet"
-                  className="pool-clear-button"
-                  onClick={() => setSelectedRoleIds([])}
-                >
-                  Clear selection
-                </Button>
+        <div className="pool-footer">
+          <div className="pool-summary" aria-live="polite" aria-atomic="true">
+            <strong>
+              {total === 0 ? (
+                "All players have a role."
+              ) : (
+                <>
+                  <span aria-hidden="true">
+                    {count} / {total} {total === 1 ? "token" : "tokens"}
+                  </span>
+                  <span className="sr-only">
+                    {count} {count === 1 ? "token" : "tokens"} selected for{" "}
+                    {total} unassigned {total === 1 ? "player" : "players"}
+                  </span>
+                </>
               )}
-            </div>
-            {pool.issue && <p>{pool.issue}</p>}
+            </strong>
+            {message && (
+              <p
+                className="pool-message"
+                id={messageId}
+                data-warning={pool.issue ? true : undefined}
+              >
+                <MessageIcon aria-hidden="true" size={15} />
+                {message}
+              </p>
+            )}
           </div>
-          <Button
-            disabled={!pool.ready}
-            onClick={() => {
-              onDistribute(selectedRoleIds);
-              onOpenChange(false);
-            }}
-          >
-            <Shuffle className="size-4" />
-            Distribute Roles
-          </Button>
-        </>
+          <div className="flex items-center justify-between gap-3">
+            {selectedRoleIds.length > 0 && (
+              <Button
+                type="button"
+                variant="quiet"
+                aria-label="Clear selection"
+                className="px-2 text-[13px]"
+                onClick={() => setSelectedRoleIds([])}
+              >
+                Clear
+              </Button>
+            )}
+            <Button
+              className="ml-auto"
+              aria-describedby={message ? messageId : undefined}
+              disabled={!pool.ready}
+              onClick={() => {
+                onDistribute(selectedRoleIds);
+                onOpenChange(false);
+              }}
+            >
+              <Shuffle className="size-4" />
+              Distribute Roles
+            </Button>
+          </div>
+        </div>
       }
     />
   );

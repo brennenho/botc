@@ -6,14 +6,47 @@ import {
   isResidentTeam,
   isTravellerRole,
   roleById,
+  teamLabel,
 } from "./catalog";
+import { RESIDENT_TEAMS } from "./constants";
 import {
   countRoleCopies,
+  getClosestTeamCounts,
   getLegionSetupIssue,
+  getSetupCountOptions,
   getSetupRoleCopyLimit,
-  getSetupSelectionTargetCounts,
 } from "./setup";
 import type { GameScript, GameToken, Seat, TeamCounts } from "./types";
+
+function hasUnknownSetupRules(edition: GameScript, roles: readonly string[]) {
+  if (typeof edition !== "object") return false;
+  if (edition.bootlegger?.length || edition.roleIds.includes("sentinel"))
+    return true;
+  return roles.some((id) => {
+    const role = roleById.get(id);
+    return (
+      role?.setup &&
+      role.edition === "carousel" &&
+      !["huntsman", "legion", "villageidiot"].includes(id)
+    );
+  });
+}
+
+function getTeamCountWarning(
+  roles: readonly string[],
+  actual: TeamCounts,
+  target: TeamCounts | null,
+) {
+  if (!target) return null;
+  const excess = RESIDENT_TEAMS.find((team) => actual[team] > target[team]);
+  if (!excess) return null;
+
+  if (target.outsider === 0 && roles.includes(DRUNK_ROLE_ID))
+    return "The Drunk is an Outsider. This setup usually has none.";
+
+  const plural = excess !== "townsfolk" && actual[excess] !== 1;
+  return `${actual[excess]} ${teamLabel(excess)}${plural ? "s" : ""} (usually ${target[excess]})`;
+}
 
 export function getRoleDistribution(
   edition: GameScript,
@@ -41,11 +74,23 @@ export function getRoleDistribution(
     const role = roleById.get(id);
     if (role && isResidentTeam(role.team)) teamCounts[role.team]++;
   }
-  const targetTeamCounts = getSetupSelectionTargetCounts(
-    residents,
-    allRoles,
-    drunkMarker || selectedRoleIds.includes(DRUNK_ROLE_ID),
-  );
+
+  // The Drunk counts as an Outsider in the setup but draws a Townsfolk token.
+  const drunkSelected = selectedRoleIds.includes(DRUNK_ROLE_ID);
+  const setups = getSetupCountOptions(residents, allRoles);
+  const targets =
+    drunkMarker || drunkSelected
+      ? setups.map((mix) => ({ ...mix, townsfolk: mix.townsfolk + 1 }))
+      : setups;
+  const targetTeamCounts = getClosestTeamCounts(targets, teamCounts);
+  const standardTarget = hasUnknownSetupRules(edition, allRoles)
+    ? null
+    : targetTeamCounts;
+  const matchesSetup = (counts: TeamCounts) =>
+    setups.some((option) =>
+      RESIDENT_TEAMS.every((team) => counts[team] === option[team]),
+    );
+
   const allowed = new Set(
     [
       ...getEditionRoles(edition).filter((role) => isResidentTeam(role.team)),
@@ -57,14 +102,40 @@ export function getRoleDistribution(
     (id) =>
       !allowed.has(id) || (copies.get(id) ?? 0) > getSetupRoleCopyLimit(id),
   );
-  const complete = unassignedCount > 0 && dealtRoles.length === unassignedCount;
-  const issue = invalidRole
-    ? `Remove ${roleById.get(invalidRole)?.name ?? "the unavailable role"} from the selection.`
-    : dealtRoles.length > unassignedCount
-      ? "Remove roles to match the remaining seats."
-      : complete
-        ? getLegionSetupIssue(allRoles, residents)
-        : null;
+  const remaining = unassignedCount - dealtRoles.length;
+  const ready =
+    unassignedCount > 0 && remaining === 0 && invalidRole === undefined;
+
+  let issue = null;
+  let hint = null;
+  if (invalidRole !== undefined) {
+    issue = `Remove ${roleById.get(invalidRole)?.name ?? "the unavailable role"} from the selection.`;
+  } else if (remaining < 0) {
+    issue = "Remove roles to match the remaining seats.";
+  } else if (ready) {
+    issue =
+      getLegionSetupIssue(allRoles, residents) ??
+      getTeamCountWarning(allRoles, teamCounts, standardTarget);
+  } else if (
+    remaining === 1 &&
+    drunkSelected &&
+    standardTarget &&
+    matchesSetup(teamCounts)
+  ) {
+    hint = "Add a Townsfolk token for the Drunk.";
+  }
+
+  // In a full bag, one of the selected Townsfolk can be the Drunk.
+  const canAddDrunkToFullBag =
+    ready &&
+    allowed.has(DRUNK_ROLE_ID) &&
+    !copies.has(DRUNK_ROLE_ID) &&
+    (!standardTarget ||
+      matchesSetup({
+        ...teamCounts,
+        townsfolk: teamCounts.townsfolk - 1,
+        outsider: teamCounts.outsider + 1,
+      }));
 
   return {
     totalCopies: copies,
@@ -74,7 +145,9 @@ export function getRoleDistribution(
     targetTeamCounts,
     unassignedCount,
     dealtRoles,
+    canAddDrunkToFullBag,
     issue,
-    ready: complete && !issue,
+    hint,
+    ready,
   };
 }

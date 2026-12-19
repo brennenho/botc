@@ -167,6 +167,60 @@ test("Add Player and its shortcut stop at 20 seats", async ({
     .toBe(version + 3);
 });
 
+test("@smoke a full bag disables the extra Drunk but a nonstandard deal can go ahead", async ({
+  createActor,
+}) => {
+  const actor = await createActor();
+  const { page } = actor;
+  const { snapshot } = await createGameViaApi(actor, { playerCount: 7 });
+  await page.goto(`/game/${snapshot.game.joinCode}/storyteller`);
+  await rotateStorytellerIfPrompted(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Players").click();
+  await button("Distribute Roles").click();
+  const dialog = page.getByRole("dialog", { name: "Distribute Roles" });
+  const deal = dialog.getByRole("button", { name: "Distribute Roles" });
+  for (const role of [
+    "Washerwoman",
+    "Librarian",
+    "Undertaker",
+    "Monk",
+    "Mayor",
+    "Poisoner",
+    "Imp",
+  ]) {
+    await button(role).click();
+  }
+  await expect(deal).toBeEnabled();
+  await expect(button("Drunk")).toBeDisabled();
+  await button("Imp").click();
+  await expect(deal).toBeDisabled();
+  await button("Drunk").click();
+  await expect(deal).toBeDisabled();
+  await button("Imp").click();
+  const warning = "The Drunk is an Outsider. This setup usually has none.";
+  await expect(dialog.getByText(warning)).toBeVisible();
+  await expect(deal).toHaveAccessibleDescription(warning);
+  await expect(deal).toBeEnabled();
+  await button("Drunk").click();
+  await expect(dialog.getByText(warning)).toBeHidden();
+  await expect(deal).toHaveAccessibleDescription("");
+  await expect(button("Drunk")).toBeDisabled();
+
+  await button("Imp").click();
+  await button("Drunk").click();
+  await button("Imp").click();
+  await deal.click();
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(async () => {
+      const game = await getStorytellerSnapshot(actor, snapshot.game.joinCode);
+      return game.seats.filter((seat) => seat.roleId).length;
+    })
+    .toBe(7);
+});
+
 test("@smoke the Players panel keeps character names aligned during a partial deal", async ({
   createActor,
 }) => {
