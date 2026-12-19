@@ -13,11 +13,13 @@ export function EmptyCharacterState({
       aria-hidden="true"
     >
       {variant === "assignable" ? (
-        <span className="empty-character-plus">+</span>
+        "+"
       ) : (
-        <EyeOff />
+        <>
+          <EyeOff />
+          <span>Not Assigned</span>
+        </>
       )}
-      <span>{variant === "assignable" ? "Character" : "Not Assigned"}</span>
     </span>
   );
 }

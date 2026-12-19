@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { MAX_PLAYERS, MIN_STARTING_PLAYERS } from "@/lib/game-data/constants";
 import {
   getTownCircleLayout,
+  isDefaultTownCrowded,
   shouldUseCompactTownLayout,
+  STORYTELLER_BOARD_INSETS,
 } from "@/lib/town-circle-layout";
 
 const insets = { top: 86, right: 0, bottom: 10, left: 0 };
@@ -29,6 +32,55 @@ describe("responsive town circle", () => {
     expect(layout.positions[1]?.x).toBeGreaterThan(50);
     expect(layout.positions[0]?.y).toBeLessThan(layout.positions[1]?.y ?? 0);
   });
+
+  it("can fit crowded desktop seats without switching off dragging", () => {
+    const boardSize = { width: 1024, height: 600 };
+    expect(shouldUseCompactTownLayout(boardSize)).toBe(false);
+    expect(isDefaultTownCrowded(boardSize, 20)).toBe(true);
+    expect(isDefaultTownCrowded({ width: 1440, height: 900 }, 15)).toBe(false);
+  });
+
+  it.each([
+    { width: 740, height: 360 },
+    { width: 844, height: 390 },
+    { width: 1024, height: 600 },
+    { width: 1024, height: 768 },
+  ])(
+    "keeps all Storyteller seats distinct and clockwise at $width × $height",
+    (boardSize) => {
+      const insets = STORYTELLER_BOARD_INSETS;
+      const centerX = (boardSize.width + insets.left - insets.right) / 2;
+      const centerY = (boardSize.height + insets.top - insets.bottom) / 2;
+
+      for (
+        let seatCount = MIN_STARTING_PLAYERS;
+        seatCount <= MAX_PLAYERS;
+        seatCount++
+      ) {
+        const { positions, tokenSize } = getTownCircleLayout({
+          boardSize,
+          seatCount,
+          insets,
+        });
+        expect(positions).toHaveLength(seatCount);
+        expect(tokenSize).toBeGreaterThanOrEqual(44);
+        const seats = positions.map(({ x, y }) => ({
+          x: (x * boardSize.width) / 100 - centerX,
+          y: (y * boardSize.height) / 100 - centerY,
+        }));
+        for (const [index, seat] of seats.entries()) {
+          const next = seats[(index + 1) % seatCount]!;
+          expect(seat.x * next.y - seat.y * next.x).toBeGreaterThan(0);
+          for (const other of seats.slice(index + 1)) {
+            expect(
+              Math.hypot(seat.x - other.x, seat.y - other.y),
+              `${seatCount} seats`,
+            ).toBeGreaterThanOrEqual(tokenSize);
+          }
+        }
+      }
+    },
+  );
 
   it.each([
     { width: 390, height: 560, seatCount: 7 },

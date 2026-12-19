@@ -45,13 +45,6 @@
   }
 }
 
-.storyteller-shell[data-guide-step="token"]
-  .grimoire-board[data-layout-density="dense"]
-  .empty-character-state.is-assignable
-  > span:last-child {
-  display: none;
-}
-
 .storyteller-shell[data-guide-step] :is(.grimoire-workspace, .global-dock),
 body:has(.storyteller-guide[open]) .side-sheet {
   transition: none;

@@ -1,4 +1,8 @@
-import type { CanvasPosition } from "@/lib/grimoire-canvas";
+import {
+  getDefaultPlayerPosition,
+  getGrimoirePlayerTokenSize,
+  type CanvasPosition,
+} from "@/lib/grimoire-canvas";
 
 export type TownCircleBoardSize = {
   width: number;
@@ -23,6 +27,32 @@ const PORTRAIT_BOARD_MAX_WIDTH = 900;
 const MAX_COMPACT_TOKEN_SIZE = 84;
 const MIN_COMPACT_TOKEN_SIZE = 44;
 const TOKEN_SIZE_STEP = 2;
+const DESKTOP_LABEL_HEIGHT = 36;
+
+// Leave room for the toolbar, right-hand dock and Demon bluff rack.
+export const STORYTELLER_BOARD_INSETS = {
+  top: 86,
+  right: 36,
+  bottom: 96,
+  left: 0,
+};
+
+export function isDefaultTownCrowded(
+  boardSize: TownCircleBoardSize,
+  seatCount: number,
+) {
+  if (seatCount <= 0) return false;
+  const positions = Array.from({ length: seatCount }, (_, index) =>
+    getDefaultPlayerPosition(index, seatCount),
+  );
+  const size = getGrimoirePlayerTokenSize(seatCount);
+  return (
+    (positions[0]!.y / 100) * boardSize.height <
+      size / 2 + DESKTOP_LABEL_HEIGHT ||
+    getMinimumAdjacentDistance(positions, boardSize) <
+      size + DESKTOP_LABEL_HEIGHT
+  );
+}
 
 export function shouldUseCompactTownLayout({
   width,
@@ -114,12 +144,25 @@ function getPositions({
   const centerY = (top + bottom) / 2;
   const radiusX = Math.max(0, (right - left) / 2);
   const radiusY = Math.max(0, (bottom - top) / 2);
+  // The shortest chord on a wide oval is at its ends. When a token and
+  // its label no longer fit there, space each row evenly along the x-axis.
+  const spread =
+    radiusX > radiusY &&
+    2 * radiusY * Math.sin(Math.PI / seatCount) <
+      tokenSize + verticalLabelClearance;
 
   return Array.from({ length: seatCount }, (_, index) => {
-    const angle = -Math.PI / 2 + (Math.PI * 2 * index) / seatCount;
+    const angle = (Math.PI * 2 * index) / seatCount;
+    let x = Math.sin(angle);
+    let y = -Math.cos(angle);
+    if (spread) {
+      x = (2 / Math.PI) * Math.asin(x);
+      // Broaden the ends so seats just above and below the midpoint clear each other.
+      y = Math.sign(y) * Math.cbrt(1 - x * x);
+    }
     return {
-      x: toPercent(centerX + Math.cos(angle) * radiusX, boardSize.width),
-      y: toPercent(centerY + Math.sin(angle) * radiusY, boardSize.height),
+      x: toPercent(centerX + x * radiusX, boardSize.width),
+      y: toPercent(centerY + y * radiusY, boardSize.height),
     };
   });
 }
@@ -147,5 +190,5 @@ function roundDownToStep(value: number, step: number) {
 
 function toPercent(value: number, total: number) {
   if (total <= 0) return 50;
-  return (value / total) * 100;
+  return Number(((value / total) * 100).toFixed(5));
 }

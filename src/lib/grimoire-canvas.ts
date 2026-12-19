@@ -51,20 +51,12 @@ export function isPlayerPositionToken(token: GameToken) {
   );
 }
 
-export function getPlayerPosition(
-  tokens: GameToken[],
-  seatId: string,
-  index: number,
-  count: number,
-) {
+export function getStoredPlayerPosition(tokens: GameToken[], seatId: string) {
   const positionToken = tokens.find(
     (token) => isPlayerPositionToken(token) && token.seatId === seatId,
   );
 
-  return (
-    readCanvasPosition(positionToken?.metadata.canvasPosition) ??
-    getDefaultPlayerPosition(index, count)
-  );
+  return readCanvasPosition(positionToken?.metadata.canvasPosition);
 }
 
 export function getReminderPosition(token: GameToken) {

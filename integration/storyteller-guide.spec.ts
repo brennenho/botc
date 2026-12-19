@@ -235,7 +235,8 @@ test("dragging and canceling a drag keep the guide on the current step", async (
   await expect
     .poll(async () => (await token.boundingBox())!.y)
     .toBeGreaterThan(550);
-  await button("All Script Reminders").click();
+  // dnd-kit suppresses clicks for 50 ms after a drop. Release after that window.
+  await button("All Script Reminders").click({ delay: 60 });
   await button("Add Poisoned reminder to Player 1").click();
   await next.click();
 

@@ -1,6 +1,9 @@
 import { isTravellerRole } from "@/lib/game-data";
 import type { GameToken, PlayerSeatView, Seat } from "@/lib/game-data/types";
-import { getPlayerPosition } from "@/lib/grimoire-canvas";
+import {
+  getDefaultPlayerPosition,
+  getStoredPlayerPosition,
+} from "@/lib/grimoire-canvas";
 
 export function createPlayerSeatView(
   seat: Seat,
@@ -27,7 +30,8 @@ export function createPlayerSeatViews(
   return seats.map((seat, index) =>
     createPlayerSeatView(
       seat,
-      getPlayerPosition(gameTokens, seat.id, index, seats.length),
+      getStoredPlayerPosition(gameTokens, seat.id) ??
+        getDefaultPlayerPosition(index, seats.length),
     ),
   );
 }
