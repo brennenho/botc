@@ -5,6 +5,8 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 
+import { GAME_CODE_ALPHABET, GAME_CODE_LENGTH } from "@/lib/game-code";
+
 export function createSecretToken(prefix: "st" | "pl") {
   return `${prefix}_${randomBytes(24).toString("base64url")}`;
 }
@@ -21,11 +23,10 @@ export function tokenMatchesHash(token: string, expectedHash: string) {
 }
 
 export function createJoinCode() {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code = "";
 
-  for (let index = 0; index < 6; index += 1) {
-    code += alphabet[randomInt(alphabet.length)];
+  for (let index = 0; index < GAME_CODE_LENGTH; index += 1) {
+    code += GAME_CODE_ALPHABET[randomInt(GAME_CODE_ALPHABET.length)];
   }
 
   return code;

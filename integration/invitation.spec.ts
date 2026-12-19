@@ -7,6 +7,27 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
+test("@smoke manual entry accepts the example and a padded lowercase game code", async ({
+  createActor,
+}) => {
+  const { page } = await createActor();
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Player/ }).click();
+  const code = page.getByLabel("Game code");
+  const join = page.getByRole("button", { name: "Join game" });
+  await expect(code).toBeFocused();
+  await page.getByLabel("Your name").fill("Alex");
+
+  const example = (await code.getAttribute("placeholder")) ?? "";
+  await code.fill(example);
+  await expect(code).toHaveValue(example);
+  await expect(join).toBeEnabled();
+
+  await code.fill(" gptar2 ");
+  await expect(code).toHaveValue("GPTAR2");
+  await expect(join).toBeEnabled();
+});
+
 test("@smoke invitation surfaces fit the viewport", async ({ createActor }) => {
   const storyteller = await createActor({ stubClipboard: true });
   const player = await createActor();
