@@ -18,35 +18,21 @@ export {
   getCharacterSheetDefinition,
   getTravellerSheetDefinition,
 } from "./character-sheet";
-export { getNightOrder, getNightOrderEntries } from "./night-order";
+export { getNightOrderEntries } from "./night-order";
 export {
   countRoleCopies,
-  getLegionSetupIssue,
   getSetupRoleCopyLimit,
   getSetupAssessment,
   getSetupCountOptions,
   getSetupReminderWarnings,
   getSetupSelectionTargetCounts,
-  getSetupTargetCounts,
-  getSetupWarnings,
 } from "./setup";
 export type {
-  Alignment,
   EditionId,
   GameScript,
   CustomScript,
   NightOrderEntry,
-  Phase,
-  ResidentTeam,
   Role,
-  SetupAssessment,
-  SetupReminderWarning,
   Team,
   TeamCounts,
 } from "./types";
-export type {
-  CharacterSheetDefinition,
-  CharacterSheetGroup,
-  TravellerSheetDefinition,
-  TravellerSheetGroup,
-} from "./character-sheet";

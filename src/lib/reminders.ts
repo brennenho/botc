@@ -82,7 +82,7 @@ export function getReminderDefinition(
   );
 }
 
-export function getReminderDefinitionForToken(token: GameToken) {
+function getReminderDefinitionForToken(token: GameToken) {
   const role = token.roleId ? (roleById.get(token.roleId) ?? null) : null;
   if (role) return getReminderDefinition(role, token.label);
 

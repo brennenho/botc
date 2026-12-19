@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  errorLogContext,
-  serializeError,
-} from "@/lib/observability/error-details";
+import { errorLogContext } from "@/lib/observability/error-details";
 
 describe("observability error details", () => {
   it("preserves complete errors and their causes", () => {
@@ -16,7 +13,8 @@ describe("observability error details", () => {
       status: 503,
     });
 
-    expect(serializeError(error)).toMatchObject({
+    const context = errorLogContext(error);
+    expect(JSON.parse(String(context["exception.details"]))).toMatchObject({
       name: "Error",
       message: "Unable to create game",
       digest: "2262608298",
@@ -28,16 +26,12 @@ describe("observability error details", () => {
         details: "connection refused",
       },
     });
-    const context = errorLogContext(error);
     expect(context).toMatchObject({
       "exception.digest": "2262608298",
       "exception.message": "Unable to create game",
       "exception.status": 503,
       "exception.type": "Error",
     });
-    expect(context["exception.details"]).toEqual(
-      expect.stringContaining("database connection failed"),
-    );
   });
 
   it("handles non-Error values and circular data without throwing", () => {

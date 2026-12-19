@@ -28,5 +28,3 @@ export function Input({ className, variant, ...props }: InputProps) {
     <input className={cn(inputVariants({ variant }), className)} {...props} />
   );
 }
-
-export { inputVariants };

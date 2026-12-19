@@ -16,28 +16,24 @@ export const editions = [
     name: "Trouble Brewing",
     shortName: "TB",
     logoPath: "/assets/editions/tb.webp",
-    tone: "Foundational deduction with clean teaching rhythms.",
   },
   {
     id: "bmr",
     name: "Bad Moon Rising",
     shortName: "BMR",
     logoPath: "/assets/editions/bmr.webp",
-    tone: "Deaths, survivals, and timing puzzles in a stormier town.",
   },
   {
     id: "snv",
     name: "Sects & Violets",
     shortName: "S&V",
     logoPath: "/assets/editions/snv.webp",
-    tone: "Information volatility, madness pressure, and role swaps.",
   },
 ] as const satisfies readonly {
   id: EditionId;
   name: string;
   shortName: string;
   logoPath: string;
-  tone: string;
 }[];
 
 export const roles: readonly Role[] = (rolesRaw as RawRole[]).map((role) => ({

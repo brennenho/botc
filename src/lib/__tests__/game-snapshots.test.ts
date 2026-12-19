@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getPlayerSnapshotByCode,
   getStorytellerSnapshotByCode,
+  updateStorytellerGameByCode,
 } from "@/lib/server/store";
 import { hashToken } from "@/lib/server/tokens";
 
@@ -81,6 +82,22 @@ function mockConcurrentMove(gameTokens: unknown[] = [position]) {
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+it.each([
+  { status: 200, body: [], code: "not_found" },
+  { status: 400, body: { message: "Query failed" }, code: "unavailable" },
+])(
+  "rejects the Storyteller update with $code before writing",
+  async ({ status, body, code }) => {
+    const send = vi.fn(async () => Response.json(body, { status }));
+    vi.stubGlobal("fetch", send);
+
+    await expect(
+      updateStorytellerGameByCode("ABC234", "storyteller", 1, { phase: "day" }),
+    ).rejects.toMatchObject({ code });
+    expect(send).toHaveBeenCalledOnce();
+  },
+);
 
 describe("game snapshot consistency", () => {
   it("reads the Storyteller's roster, tokens and history at the game version", async () => {

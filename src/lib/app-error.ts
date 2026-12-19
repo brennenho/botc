@@ -1,4 +1,4 @@
-export const appErrorCodes = [
+const appErrorCodes = [
   "access_blocked",
   "conflict",
   "invalid_input",

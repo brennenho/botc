@@ -1,6 +1,6 @@
 import type { GameToken, Seat } from "@/lib/game-data/types";
 
-export const SETUP_ROLE_TOKEN_KIND = "setup-role";
+const SETUP_ROLE_TOKEN_KIND = "setup-role";
 export const DRUNK_ROLE_ID = "drunk";
 export const DRUNK_REMINDER_LABEL = "Is The Drunk";
 
@@ -22,7 +22,7 @@ export function getSetupRoleIds(gameTokens: readonly GameToken[]) {
   );
 }
 
-export function isDrunkReminder(token: GameToken) {
+function isDrunkReminder(token: GameToken) {
   return (
     token.tokenType === "reminder" &&
     token.roleId === DRUNK_ROLE_ID &&

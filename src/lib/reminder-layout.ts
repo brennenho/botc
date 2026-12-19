@@ -40,7 +40,7 @@ export function getPlayerLabelSide({
   return playerPosition.y < 50 ? "top" : "bottom";
 }
 
-export function getCircularReminderOffset({
+function getCircularReminderOffset({
   index,
   count,
   outwardAngle,

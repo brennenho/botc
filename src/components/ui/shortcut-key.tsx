@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { formatKeyboardShortcut } from "@/lib/keyboard-shortcuts";
 import { cn } from "@/lib/utils";
 
-export function ShortcutKey({
+function ShortcutKey({
   shortcut,
   className,
   size = "md",

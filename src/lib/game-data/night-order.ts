@@ -63,12 +63,6 @@ function getNightIds(
   return order;
 }
 
-export function getNightOrder(edition: GameScript, night: "first" | "other") {
-  return getNightOrderEntries(edition, night).flatMap((entry) =>
-    entry.role ? [entry.role] : [],
-  );
-}
-
 export function getNightOrderEntries(
   edition: GameScript,
   night: "first" | "other",

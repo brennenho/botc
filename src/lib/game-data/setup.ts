@@ -177,10 +177,7 @@ function countDistance(a: TeamCounts, b: TeamCounts) {
   );
 }
 
-export function getSetupTargetCounts(
-  playerCount: number,
-  roleIds: readonly string[],
-) {
+function getSetupTargetCounts(playerCount: number, roleIds: readonly string[]) {
   const actual = roleIds.reduce<TeamCounts>((counts, roleId) => {
     const role = roleById.get(roleId);
     if (role && isResidentTeam(role.team)) counts[role.team] += 1;
@@ -288,13 +285,6 @@ export function getSetupAssessment(
     actual,
     warnings,
   };
-}
-
-export function getSetupWarnings(
-  seats: readonly SetupSeat[],
-  gameTokens: readonly GameToken[] = [],
-) {
-  return getSetupAssessment(seats, gameTokens).warnings;
 }
 
 export function getSetupReminderWarnings(

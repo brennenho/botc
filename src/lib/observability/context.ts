@@ -1,6 +1,6 @@
 export type LogContext = Record<string, unknown>;
-export type LogAttribute = string | number | boolean;
-export type LogAttributes = Record<string, LogAttribute>;
+type LogAttribute = string | number | boolean;
+type LogAttributes = Record<string, LogAttribute>;
 
 type SerializedValue =
   | null
@@ -68,13 +68,9 @@ function serializeValue(
   return serialized;
 }
 
-export function serializeLogValue(value: unknown) {
-  return serializeValue(value, new WeakSet());
-}
-
 export function stringifyLogValue(value: unknown) {
   try {
-    return JSON.stringify(serializeLogValue(value));
+    return JSON.stringify(serializeValue(value, new WeakSet()));
   } catch (error) {
     return JSON.stringify({ serializationError: String(error) });
   }

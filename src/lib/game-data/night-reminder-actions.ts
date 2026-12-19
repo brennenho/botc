@@ -6,7 +6,7 @@ export type NightReminderAction = {
   count?: number;
 };
 
-export type NightReminderPlan = {
+type NightReminderPlan = {
   summary?: string;
   actions: NightReminderAction[];
 };
@@ -438,5 +438,3 @@ export function cleanNightReminderText(text: string) {
     .replace(/\s{2,}/g, " ")
     .trim();
 }
-
-export const nightReminderPlans = plans;
