@@ -1055,8 +1055,8 @@
 }
 
 .information-token-icon {
-  width: 65%;
-  height: 65%;
+  width: 60%;
+  height: 60%;
   background-color: currentColor;
   forced-color-adjust: preserve-parent-color;
   mask-position: center;
