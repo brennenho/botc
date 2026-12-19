@@ -13,6 +13,12 @@ function syncMessage({
   retrying,
   saveState,
 }: StorytellerGame) {
+  if (saveState === "player_not_added")
+    return {
+      title: "Couldn't add player.",
+      detail: "The game is full.",
+      icon: <CircleAlert aria-hidden="true" />,
+    };
   if (saveState === "synced")
     return { title: "All changes synced", icon: <Check aria-hidden="true" /> };
   if (!refreshError && saveState !== "pending") return null;
@@ -58,12 +64,12 @@ export function StorytellerSyncBanner({ game }: { game: StorytellerGame }) {
   const message = syncMessage(game);
   if (!message) return null;
   const { icon, title, detail, shortDetail } = message;
-  const { refreshError, memoryOnly, retrying } = game;
+  const { refreshError, memoryOnly, retrying, saveState } = game;
 
   return (
     <aside
       className="grimoire-sync"
-      role={memoryOnly ? "alert" : "status"}
+      role={memoryOnly || saveState === "player_not_added" ? "alert" : "status"}
       aria-atomic="true"
     >
       {icon}

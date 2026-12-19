@@ -1,5 +1,6 @@
 import { fetchStorytellerGame, updateStorytellerGame } from "@/lib/api";
 import { AppError, isTerminalGameError, toAppError } from "@/lib/app-error";
+import { MAX_PLAYERS } from "@/lib/game-data/constants";
 import type {
   StorytellerPatch,
   StorytellerSnapshot,
@@ -20,6 +21,7 @@ export type StorytellerCommit = (update: StorytellerUpdate) => boolean;
 const BLOCKED_RETRY_SECONDS = 60;
 const RETRY_SECONDS = 5;
 const CONFIRMATION_MS = 2_400;
+const WARNING_MS = 6_000;
 // Polls and explicit refreshes take priority over any queued broadcast.
 const FORCE_REFRESH = Infinity;
 
@@ -28,7 +30,7 @@ type QueuedEdit = PendingEdit & { retryAt?: number };
 type SyncState = {
   snapshot: StorytellerSnapshot;
   refreshError: AppError | null;
-  saveState: "idle" | "saving" | "pending" | "synced";
+  saveState: "idle" | "saving" | "pending" | "synced" | "player_not_added";
   pendingCount: number;
   memoryOnly: boolean;
   retrying: boolean;
@@ -50,7 +52,8 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
   let retryAt = 0;
   let active = false;
   let started = false;
-  let successTimer: ReturnType<typeof setTimeout> | undefined;
+  let playerNotAdded = false;
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
   let state: SyncState = {
     snapshot: initial,
@@ -107,15 +110,24 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
     );
     if (order === "wait") return order;
     const patch = patchForEdit(server, entry.edit);
-    if (!Object.keys(patch).length) return order;
-    if (entry.retryAt && Date.now() < entry.retryAt) return "wait";
-
     try {
-      const { snapshot } = await updateStorytellerGame(joinCode, {
-        ...patch,
-        expectedVersion: server.game.version,
-      });
-      server = snapshot;
+      if (Object.keys(patch).length) {
+        if (entry.retryAt && Date.now() < entry.retryAt) return "wait";
+        const { snapshot } = await updateStorytellerGame(joinCode, {
+          ...patch,
+          expectedVersion: server.game.version,
+        });
+        server = snapshot;
+      }
+      // A full roster is only a conflict if the added seat is missing.
+      if (
+        server.seats.length === MAX_PLAYERS &&
+        entry.edit.seats?.added.some(
+          ({ id }) => !server.seats.some((seat) => seat.id === id),
+        )
+      ) {
+        playerNotAdded = true;
+      }
       return order;
     } catch (cause) {
       if (!(cause instanceof AppError)) throw cause;
@@ -143,17 +155,25 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
     )
       return;
 
-    const synced = state.saveState === "pending" && !pending.length;
+    let saveState: SyncState["saveState"] = "idle";
+    if (pending.length) saveState = "pending";
+    else if (playerNotAdded) {
+      saveState = "player_not_added";
+      playerNotAdded = false;
+    } else if (state.saveState === "pending") saveState = "synced";
     publish({
       snapshot: projected(),
-      saveState: pending.length ? "pending" : synced ? "synced" : "idle",
+      saveState,
       refreshError: null,
       retrying: false,
     });
-    if (synced && active) {
-      successTimer = setTimeout(
+    if (
+      active &&
+      (saveState === "synced" || saveState === "player_not_added")
+    ) {
+      noticeTimer = setTimeout(
         () => publish({ saveState: "idle" }),
-        CONFIRMATION_MS,
+        saveState === "synced" ? CONFIRMATION_MS : WARNING_MS,
       );
     }
   }
@@ -191,7 +211,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
         error.code === "access_blocked" ? BLOCKED_RETRY_SECONDS : RETRY_SECONDS,
       );
       queuedVersion = 0;
-      clearTimeout(successTimer);
+      clearTimeout(noticeTimer);
       publish({
         refreshError: error,
         saveState: pending.length ? "pending" : "idle",
@@ -212,7 +232,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
       typeof update === "function" ? update(current) : update,
     );
     if (!Object.keys(edit).length) return false;
-    clearTimeout(successTimer);
+    clearTimeout(noticeTimer);
     pending.push(journal.append(edit));
     publish({
       snapshot: applyEdit(current, edit),
@@ -242,7 +262,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
     }
     function onOffline() {
       if (state.refreshError || running) return;
-      clearTimeout(successTimer);
+      clearTimeout(noticeTimer);
       publish({
         refreshError: new AppError("network", "Offline"),
         saveState: pending.length ? "pending" : "idle",
@@ -259,7 +279,7 @@ export function createStorytellerSync(initial: StorytellerSnapshot) {
       active = false;
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
-      clearTimeout(successTimer);
+      clearTimeout(noticeTimer);
     };
   }
 

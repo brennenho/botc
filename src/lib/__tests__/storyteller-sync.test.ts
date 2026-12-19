@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fetchStorytellerGame, updateStorytellerGame } from "@/lib/api";
 import { AppError } from "@/lib/app-error";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
-import { appendPlayer, createSeat } from "@/lib/game-state/mutations";
+import {
+  appendPlayer,
+  createSeat,
+  patchSeat,
+} from "@/lib/game-state/mutations";
 import { pendingEdits } from "@/lib/storyteller-pending";
 import { createStorytellerSync } from "@/lib/storyteller-sync";
 
@@ -69,7 +73,87 @@ describe("storyteller sync", () => {
     expect(sync.commit(appendPlayer)).toBe(true);
     await vi.waitFor(() => expect(sync.getState().pendingCount).toBe(0));
     expect(sync.getState().snapshot.seats).toEqual(full.seats);
+    expect(sync.getState().saveState).toBe("player_not_added");
     expect(write).toHaveBeenCalledOnce();
+  });
+
+  it("warns about a lost offline addition while saving an unrelated rename", async () => {
+    const initial = game(19);
+    const sync = start(initial);
+    window.dispatchEvent(new Event("offline"));
+    sync.commit(appendPlayer);
+    const added = sync.getState().snapshot.seats[19]!;
+    sync.commit((current) =>
+      patchSeat(current, added.id, { playerName: "Robin" }),
+    );
+    const other = initial.seats[1]!;
+    sync.commit((current) =>
+      patchSeat(current, other.id, { playerName: "Alex" }),
+    );
+
+    const full = {
+      ...initial,
+      game: { ...initial.game, version: 2 },
+      seats: [...initial.seats, { ...createSeat(19), playerName: "Mira" }],
+    };
+    const seats = full.seats.map((seat) =>
+      seat.id === other.id ? { ...seat, playerName: "Alex" } : seat,
+    );
+    read.mockResolvedValueOnce({ snapshot: full });
+    const saved = { ...full, game: { ...full.game, version: 3 }, seats };
+    write.mockResolvedValueOnce({ snapshot: saved });
+    await sync.refresh();
+
+    expect(write).toHaveBeenCalledExactlyOnceWith("ABC234", {
+      expectedVersion: 2,
+      seats,
+    });
+    expect(sync.getState()).toMatchObject({
+      pendingCount: 0,
+      saveState: "player_not_added",
+      snapshot: saved,
+    });
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("confirms a last seat already saved before the response was lost", async () => {
+    const sync = start(game(19));
+    write.mockRejectedValueOnce(new AppError("network", "Offline"));
+    sync.commit(appendPlayer);
+    await vi.waitFor(() => expect(sync.getState().saveState).toBe("pending"));
+    const full = sync.getState().snapshot;
+    read.mockResolvedValueOnce({
+      snapshot: { ...full, game: { ...full.game, version: 2 } },
+    });
+    await sync.refresh();
+
+    expect(sync.getState()).toMatchObject({
+      pendingCount: 0,
+      saveState: "synced",
+    });
+    expect(write).toHaveBeenCalledOnce();
+  });
+
+  it("does not warn if an acknowledged seat was later replaced", async () => {
+    const sync = start(game(19));
+    const journal = pendingEdits(sync.initial.game);
+    window.dispatchEvent(new Event("offline"));
+    sync.commit(appendPlayer);
+    journal.remove(journal.restore()[0]!);
+    const full = {
+      ...sync.initial,
+      game: { ...sync.initial.game, version: 4 },
+      seats: [...sync.initial.seats, createSeat(19)],
+    };
+    read.mockResolvedValue({ snapshot: full });
+    await sync.refresh();
+
+    expect(sync.getState()).toMatchObject({
+      pendingCount: 0,
+      saveState: "synced",
+      snapshot: full,
+    });
+    expect(write).not.toHaveBeenCalled();
   });
 
   it("keeps an unchanged background refresh silent", async () => {
