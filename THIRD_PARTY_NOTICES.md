@@ -17,6 +17,7 @@ official Blood on the Clocktower toolmaker resources:
 - `public/assets/community/`
 - `public/assets/data/`
 - `public/assets/editions/`
+- `public/assets/information-tokens/`
 - `public/assets/roles/`
 
 Those materials remain subject to the rights of their respective owners and to
