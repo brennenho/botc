@@ -39,6 +39,24 @@ describe("backend request validation", () => {
     ).toThrow();
   });
 
+  it.each([
+    [40, true],
+    [41, false],
+  ] as const)(
+    "checks %i-character names on both join and rename",
+    (length, accepted) => {
+      const playerName = "A".repeat(length);
+      const join = joinGameSchema.safeParse({ joinCode: "AB2CD3", playerName });
+      const rename = storytellerPatchSchema.safeParse({
+        code: "AB2CD3",
+        expectedVersion: 1,
+        seats: [{ ...seat, playerName }],
+      });
+      expect(join.success).toBe(accepted);
+      expect(rename.success).toBe(accepted);
+    },
+  );
+
   it("requires optimistic versioning and rejects unsupported roles", () => {
     expect(() =>
       storytellerPatchSchema.parse({ code: "AB2CD3", seats: [seat] }),

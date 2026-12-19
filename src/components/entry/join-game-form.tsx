@@ -12,6 +12,7 @@ import {
   GAME_CODE_LENGTH,
   isValidGameCode,
 } from "@/lib/game-code";
+import { MAX_PLAYER_NAME_LENGTH } from "@/lib/game-data/constants";
 import { notify } from "@/lib/notifications";
 import { trackEvent } from "@/lib/observability/client";
 
@@ -180,7 +181,7 @@ export function JoinGameForm({
                 }
                 placeholder="Player name"
                 disabled={pending}
-                maxLength={40}
+                maxLength={MAX_PLAYER_NAME_LENGTH}
                 autoComplete="name"
                 autoFocus={isInvitation}
               />

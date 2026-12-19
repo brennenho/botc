@@ -18,7 +18,7 @@ import {
   teamLabel,
   type TeamCounts,
 } from "@/lib/game-data";
-import { MAX_PLAYERS } from "@/lib/game-data/constants";
+import { MAX_PLAYERS, RESIDENT_TEAMS } from "@/lib/game-data/constants";
 import type { GameScript, GameToken, Seat } from "@/lib/game-data/types";
 import { isSetupRoleToken } from "@/lib/setup-effects";
 import { cn } from "@/lib/utils";
@@ -241,10 +241,9 @@ function RosterTeamCounts({
   actual: TeamCounts;
   expected: TeamCounts;
 }) {
-  const teams = ["townsfolk", "outsider", "minion", "demon"] as const;
   return (
     <dl className="roster-team-counts" aria-label="Characters assigned by team">
-      {teams.map((team) => {
+      {RESIDENT_TEAMS.map((team) => {
         const count = expected[team];
         if (!count) return null;
         const plural = team !== "townsfolk" && count !== 1;
