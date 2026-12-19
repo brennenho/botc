@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 
 import { EntryActionPage } from "@/components/entry/entry-action-page";
 import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/ui/input";
+import { FormField } from "@/components/ui/form-field";
 import { joinGame } from "@/lib/api";
 import { toAppError } from "@/lib/app-error";
 import { normalizeGameCode } from "@/lib/game-code";
