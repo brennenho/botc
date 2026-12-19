@@ -4,10 +4,11 @@ import {
   getSetupAssessment,
   getSetupCountOptions,
   getSetupReminderWarnings,
-  getSetupSelectionTargetCounts,
   type TeamCounts,
 } from "@/lib/game-data";
+import { getRoleDistribution } from "@/lib/game-data/distribution";
 import type { GameToken, Seat } from "@/lib/game-data/types";
+import { createSeat } from "@/lib/game-state";
 import {
   createSetupRoleMetadata,
   DRUNK_REMINDER_LABEL,
@@ -81,7 +82,9 @@ describe("setup modifiers", () => {
   });
 
   it("adds a Townsfolk token to a Drunk distribution pool", () => {
-    expect(getSetupSelectionTargetCounts(7, ["baron", DRUNK_ROLE_ID])).toEqual({
+    const seats = Array.from({ length: 7 }, (_, i) => createSeat(i));
+    const pool = getRoleDistribution("tb", seats, [], ["baron", DRUNK_ROLE_ID]);
+    expect(pool.targetTeamCounts).toEqual({
       townsfolk: 4,
       outsider: 2,
       minion: 1,
@@ -91,7 +94,13 @@ describe("setup modifiers", () => {
 
   it("includes the Drunk's cover when choosing among valid Legion mixes", () => {
     const roles = ["legion", "legion", "legion", "chef", "drunk", "saint"];
-    expect(getSetupSelectionTargetCounts(5, roles)).toEqual({
+    const seats = Array.from({ length: 5 }, (_, i) => createSeat(i));
+    const script = {
+      name: "Legion",
+      roleIds: ["legion", "chef", "drunk", "saint"],
+    };
+    const pool = getRoleDistribution(script, seats, [], roles);
+    expect(pool.targetTeamCounts).toEqual({
       townsfolk: 1,
       outsider: 2,
       minion: 0,

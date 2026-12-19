@@ -259,6 +259,48 @@ describe("character selection", () => {
     expect(remove).toBeDisabled();
   });
 
+  it("explains when the Drunk needs one more Townsfolk token", async () => {
+    const user = userEvent.setup();
+    render(
+      <RoleDistributionDialog
+        editionId="tb"
+        seats={Array.from({ length: 8 }, (_, i) => createSeat(i))}
+        gameTokens={[]}
+        onOpenChange={vi.fn()}
+        onDistribute={vi.fn()}
+      />,
+    );
+    const button = (name: string) => screen.getByRole("button", { name });
+    const deal = button("Distribute Roles");
+    for (const name of [
+      "Washerwoman",
+      "Librarian",
+      "Monk",
+      "Ravenkeeper",
+      "Mayor",
+      "Drunk",
+      "Poisoner",
+      "Imp",
+    ]) {
+      await user.click(button(name));
+    }
+
+    const hint =
+      "Select one more Townsfolk. The Drunk will secretly receive one of the Townsfolk tokens.";
+    expect(screen.getByText(hint)).toBeVisible();
+    expect(deal).toHaveAccessibleDescription(hint);
+    expect(deal).toBeDisabled();
+
+    await user.click(button("Chef"));
+    expect(screen.queryByText(hint)).toBeNull();
+    expect(deal).toHaveAccessibleDescription("");
+    expect(deal).toBeEnabled();
+
+    await user.click(button("Imp"));
+    expect(deal).toBeDisabled();
+    expect(deal).toHaveAccessibleDescription("");
+  });
+
   it("lets the Drunk be selected last when a Townsfolk token covers the missing Outsider", async () => {
     const user = userEvent.setup();
     const seats = ["chef", "empath", "monk", "mayor", "poisoner", null].map(

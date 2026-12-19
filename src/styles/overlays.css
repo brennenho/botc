@@ -740,30 +740,34 @@
   color: var(--ink);
 }
 
-.parchment-dialog-footer:has(.pool-issue) {
+.parchment-dialog-footer:has(.pool-message[data-warning]) {
   border-top-color: var(--border-brass-strong);
   background: color-mix(in srgb, var(--parchment) 45%, transparent);
 }
 
-.pool-issue {
+.pool-message {
   display: flex;
   gap: 8px;
   margin: 0 0 4px;
-  color: var(--oxblood);
+  color: var(--team-townsfolk-accent);
   font: 600 14px/1.35 var(--font-body);
   text-wrap: balance;
 }
 
-.pool-issue svg {
+.pool-message[data-warning] {
+  color: var(--oxblood);
+}
+
+.pool-message svg {
   flex: none;
   margin-top: 1px;
 }
 
-.pool-issue + .pool-summary-line {
+.pool-message + .pool-summary-line {
   padding-inline-start: 24px;
 }
 
-.pool-issue + .pool-summary-line strong {
+.pool-message + .pool-summary-line strong {
   color: var(--ink-muted);
   font-size: 13px;
   font-weight: 500;

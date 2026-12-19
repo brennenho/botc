@@ -178,24 +178,12 @@ function countDistance(a: TeamCounts, b: TeamCounts) {
   );
 }
 
-export function getSetupSelectionTargetCounts(
-  playerCount: number,
-  roleIds: readonly string[],
-  needsDrunkCover = roleIds.includes(DRUNK_ROLE_ID),
+export function getClosestTeamCounts(
+  options: readonly TeamCounts[],
+  actual: TeamCounts,
 ) {
-  const actual = roleIds.reduce<TeamCounts>((counts, roleId) => {
-    const role = roleById.get(roleId);
-    if (role && isResidentTeam(role.team)) counts[role.team] += 1;
-    return counts;
-  }, emptyTeamCounts());
-
-  const options = getSetupCountOptions(playerCount, roleIds);
-  // Include the cover token before comparing setups with multiple valid mixes.
-  if (needsDrunkCover) {
-    for (const option of options) option.townsfolk++;
-  }
   return (
-    options.sort(
+    [...options].sort(
       (a, b) => countDistance(a, actual) - countDistance(b, actual),
     )[0] ?? null
   );
@@ -240,7 +228,8 @@ export function getSetupAssessment(
     warnings.push("The Huntsman needs a Damsel in the starting setup.");
   }
 
-  if (options.length === 0) {
+  const expected = getClosestTeamCounts(options, actual);
+  if (!expected) {
     warnings.push("Base setup counts are defined for 5 to 15 non-Travellers.");
     return { legal: false, assignedCount, expected: null, actual, warnings };
   }
@@ -248,9 +237,6 @@ export function getSetupAssessment(
   const assignedRoles = residents
     .map((seat) => (seat.roleId ? roleById.get(seat.roleId) : undefined))
     .filter((role): role is Role => Boolean(role));
-  const expected = [...options].sort(
-    (a, b) => countDistance(a, actual) - countDistance(b, actual),
-  )[0]!;
   const missing = residents.length - assignedCount;
 
   if (missing > 0) {
