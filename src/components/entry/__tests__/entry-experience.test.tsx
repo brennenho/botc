@@ -66,6 +66,58 @@ describe("EntryExperience", () => {
     expect(screen.getByLabelText("Player Count")).toHaveValue(8);
   });
 
+  it("lets the Storyteller clear, retype and submit the player count", async () => {
+    vi.mocked(createGame).mockReturnValueOnce(pendingRequest().promise);
+    const user = userEvent.setup();
+    render(<EntryExperience />);
+    await user.click(button(/^Storyteller/));
+    const count = screen.getByLabelText("Player Count");
+    const open = button("Open grimoire");
+
+    await user.click(count);
+    await user.keyboard("{Control>}a{/Control}{Backspace}");
+    expect(count).toHaveValue(null);
+    expect(open).toBeDisabled();
+    await user.keyboard("12");
+    await user.tab();
+    expect(count).toHaveValue(12);
+    await user.click(open);
+    expect(createGame).toHaveBeenCalledWith("tb", 12);
+  });
+
+  it("restores the default count when left empty and respects the stepper bounds", async () => {
+    const user = userEvent.setup();
+    render(<EntryExperience />);
+    await user.click(button(/^Storyteller/));
+    const count = screen.getByLabelText("Player Count");
+    const open = button("Open grimoire");
+    const add = button("Add a Player");
+    const remove = button("Remove a Player");
+
+    await user.clear(count);
+    await user.tab();
+    expect(count).toHaveValue(7);
+    expect(open).toBeEnabled();
+
+    await user.clear(count);
+    await user.keyboard("4");
+    expect(open).toBeDisabled();
+    await user.tab();
+    expect(count).toHaveValue(5);
+    expect(remove).toBeDisabled();
+    await user.click(add);
+    expect(count).toHaveValue(6);
+
+    await user.clear(count);
+    await user.keyboard("21");
+    expect(open).toBeDisabled();
+    await user.tab();
+    expect(count).toHaveValue(20);
+    expect(add).toBeDisabled();
+    await user.click(remove);
+    expect(count).toHaveValue(19);
+  });
+
   it("restores keyboard focus after dismissing or choosing a custom script", async () => {
     const user = userEvent.setup();
     render(<EntryExperience />);

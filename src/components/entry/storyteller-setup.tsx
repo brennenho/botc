@@ -31,6 +31,8 @@ import { trackEvent } from "@/lib/observability/client";
 import { offerStorytellerGuide } from "@/lib/storyteller-guide";
 import { cn } from "@/lib/utils";
 
+const DEFAULT_PLAYER_COUNT = 7;
+
 export function StorytellerSetup({
   active,
   onBack,
@@ -40,7 +42,7 @@ export function StorytellerSetup({
 }) {
   const router = useRouter();
   const [edition, setEdition] = useState<GameScript>("tb");
-  const [playerCount, setPlayerCount] = useState(7);
+  const [countInput, setCountInput] = useState(String(DEFAULT_PLAYER_COUNT));
   const [pending, setPending] = useState(false);
   const [browsingScripts, setBrowsingScripts] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -68,11 +70,26 @@ export function StorytellerSetup({
     );
   }
 
+  const playerCount =
+    countInput === "" ? DEFAULT_PLAYER_COUNT : Number(countInput);
+  const validCount =
+    countInput !== "" &&
+    Number.isInteger(playerCount) &&
+    playerCount >= MIN_STARTING_PLAYERS &&
+    playerCount <= MAX_PLAYERS;
   const showPlayerHint =
     isTeensyvillePreset(customScript) && (playerCount < 5 || playerCount > 6);
 
+  function setPlayerCount(count: number) {
+    const bounded = Math.min(
+      MAX_PLAYERS,
+      Math.max(MIN_STARTING_PLAYERS, Math.round(count)),
+    );
+    setCountInput(String(bounded));
+  }
+
   async function handleCreate() {
-    if (pending) return;
+    if (pending || !validCount) return;
     setPending(true);
     try {
       const { snapshot } = await createGame(edition, playerCount);
@@ -189,11 +206,7 @@ export function StorytellerSetup({
                 size="sm"
                 variant="quiet"
                 disabled={pending || playerCount <= MIN_STARTING_PLAYERS}
-                onClick={() =>
-                  setPlayerCount((count) =>
-                    Math.max(MIN_STARTING_PLAYERS, count - 1),
-                  )
-                }
+                onClick={() => setPlayerCount(playerCount - 1)}
               >
                 <Minus aria-hidden="true" />
               </IconButton>
@@ -207,31 +220,18 @@ export function StorytellerSetup({
                   showPlayerHint ? "teensyville-count" : undefined
                 }
                 className="entry-player-count-input"
-                value={playerCount}
+                value={countInput}
                 disabled={pending}
                 onFocus={(event) => event.currentTarget.select()}
-                onChange={(event) => {
-                  const count = event.currentTarget.valueAsNumber;
-                  if (Number.isNaN(count)) return;
-                  setPlayerCount(Math.round(count));
-                }}
-                onBlur={() =>
-                  setPlayerCount((count) =>
-                    Math.min(
-                      MAX_PLAYERS,
-                      Math.max(MIN_STARTING_PLAYERS, count),
-                    ),
-                  )
-                }
+                onChange={(event) => setCountInput(event.currentTarget.value)}
+                onBlur={() => setPlayerCount(playerCount)}
               />
               <IconButton
                 label="Add a Player"
                 size="sm"
                 variant="quiet"
                 disabled={pending || playerCount >= MAX_PLAYERS}
-                onClick={() =>
-                  setPlayerCount((count) => Math.min(MAX_PLAYERS, count + 1))
-                }
+                onClick={() => setPlayerCount(playerCount + 1)}
               >
                 <Plus aria-hidden="true" />
               </IconButton>
@@ -254,9 +254,7 @@ export function StorytellerSetup({
             className="entry-open-button"
             onClick={handleCreate}
             pending={pending}
-            disabled={
-              playerCount < MIN_STARTING_PLAYERS || playerCount > MAX_PLAYERS
-            }
+            disabled={!validCount}
           >
             <span>Open grimoire</span>
             <ArrowRight aria-hidden="true" />
