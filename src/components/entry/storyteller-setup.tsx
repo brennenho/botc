@@ -25,13 +25,15 @@ import { Sheet } from "@/components/ui/sheet";
 import { createGame } from "@/lib/api";
 import { toAppError } from "@/lib/app-error";
 import { editions, type GameScript } from "@/lib/game-data";
-import { MAX_PLAYERS, MIN_STARTING_PLAYERS } from "@/lib/game-data/constants";
+import {
+  DEFAULT_PLAYER_COUNT,
+  MAX_PLAYERS,
+  MIN_STARTING_PLAYERS,
+} from "@/lib/game-data/constants";
 import { notify } from "@/lib/notifications";
 import { trackEvent } from "@/lib/observability/client";
 import { offerStorytellerGuide } from "@/lib/storyteller-guide";
 import { cn } from "@/lib/utils";
-
-const DEFAULT_PLAYER_COUNT = 7;
 
 export function StorytellerSetup({
   active,

@@ -1,6 +1,10 @@
 import { normalizeGameCode } from "@/lib/game-code";
 import { isTravellerRole, roleById } from "@/lib/game-data";
-import { MAX_PLAYERS, MIN_STARTING_PLAYERS } from "@/lib/game-data/constants";
+import {
+  DEFAULT_PLAYER_COUNT,
+  MAX_PLAYERS,
+  MIN_STARTING_PLAYERS,
+} from "@/lib/game-data/constants";
 import type {
   Alignment,
   EditionId,
@@ -226,7 +230,7 @@ async function loadSnapshot(gameCode: string, view: "storyteller" | "player") {
 
 export async function createGame(
   edition: GameScript,
-  playerCount = 7,
+  playerCount = DEFAULT_PLAYER_COUNT,
 ): Promise<CreatedGame> {
   if (
     !Number.isInteger(playerCount) ||
