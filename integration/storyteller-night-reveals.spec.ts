@@ -5,12 +5,10 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
-test("@tablet role reveals keep the ability clear of the return button on short screens", async ({
+test("@tablet role reveals center the content, balance token spacing and keep the return button clear", async ({
   createActor,
 }) => {
-  const storyteller = await createActor({
-    viewport: { width: 844, height: 390 },
-  });
+  const storyteller = await createActor();
   const { page } = storyteller;
   const { snapshot } = await createGameViaApi(storyteller);
   await page.goto(`/game/${snapshot.game.joinCode}/storyteller`);
@@ -27,6 +25,26 @@ test("@tablet role reveals keep the ability clear of the return button on short 
     /this-player-is\.webp/,
   );
   const ability = reveal.getByText(/Each night, choose 2 players/);
+  await expect(ability).toBeVisible();
+  const { centerOffset, gapAbove, gapBelow } = await reveal.evaluate(
+    (dialog) => {
+      const rect = (selector: string) =>
+        dialog.querySelector(selector)!.getBoundingClientRect();
+      const title = rect(".player-reveal-title");
+      const token = rect(".player-reveal-primary-token");
+      const name = rect(".player-reveal-role-copy h2");
+      const ability = rect(".player-reveal-ability");
+      return {
+        centerOffset: (title.top + ability.bottom - window.innerHeight) / 2,
+        gapAbove: token.top - title.bottom,
+        gapBelow: name.top - token.bottom,
+      };
+    },
+  );
+  expect(Math.abs(centerOffset)).toBeLessThan(1);
+  expect(Math.abs(gapAbove - gapBelow)).toBeLessThan(1);
+
+  await page.setViewportSize({ width: 844, height: 390 });
   await expect(ability).toBeInViewport({ ratio: 1 });
   await button("Return to Grimoire").click();
   const confirm = button("Tap again to show the Grimoire");

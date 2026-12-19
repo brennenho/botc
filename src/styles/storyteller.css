@@ -1120,11 +1120,16 @@
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* Center the reveal until the return button needs more room below it. */
+  grid-template-rows: 1fr minmax(0, auto) 1fr;
   place-items: center;
-  gap: 10px;
-  padding: clamp(26px, 7svh, 70px) max(30px, env(safe-area-inset-right))
-    max(30px, env(safe-area-inset-bottom)) max(30px, env(safe-area-inset-left));
+  padding-block: max(
+    clamp(22px, 5svh, 30px),
+    env(safe-area-inset-top),
+    env(safe-area-inset-bottom)
+  );
+  padding-inline: max(30px, env(safe-area-inset-left))
+    max(30px, env(safe-area-inset-right));
   outline: none;
 }
 
@@ -1139,6 +1144,7 @@
 
 .player-reveal-content {
   display: grid;
+  grid-row: 2;
   container-type: inline-size;
   width: min(920px, 100%);
   max-height: 100%;
@@ -1166,11 +1172,15 @@
   stroke-width: 1.4;
 }
 
+.player-reveal-content.is-role {
+  gap: clamp(16px, 3.5svh, 24px);
+}
+
 .player-reveal-primary-role {
   display: flex;
   align-items: center;
   flex-direction: column;
-  gap: 18px;
+  gap: inherit;
 }
 
 .player-reveal-primary-token {
@@ -1213,7 +1223,7 @@
 
 .player-reveal-ability {
   max-width: 44ch;
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   font-size: clamp(16px, 2.6svh, 20px);
   line-height: 1.45;
 }
@@ -1338,8 +1348,10 @@
 }
 
 .player-reveal-return {
-  justify-self: end;
+  grid-row: 3;
+  place-self: end;
   min-width: 170px;
+  margin-top: 10px;
 }
 
 .player-reveal-return.is-confirming {
@@ -1353,10 +1365,6 @@
 }
 
 @media (max-height: 600px) {
-  .player-reveal-screen {
-    padding-bottom: max(22px, env(safe-area-inset-bottom));
-  }
-
   .player-reveal-primary-role {
     flex-direction: row;
     gap: 26px;
