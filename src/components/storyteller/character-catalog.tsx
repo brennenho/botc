@@ -116,11 +116,10 @@ export function CharacterCatalog({
         ? `Assigned to ${names.join(", ")}`
         : "In setup";
     }
-    const cannotAdd =
-      distribution.unassignedCount === 0 ||
-      totalCount >= copyLimit ||
-      (distribution.dealtRoles.length >= distribution.unassignedCount &&
-        role.id !== DRUNK_ROLE_ID);
+    const full = distribution.dealtRoles.length >= distribution.unassignedCount;
+    const canAddDrunk =
+      role.id === DRUNK_ROLE_ID && distribution.canAddDrunkToFullBag;
+    const cannotAdd = totalCount >= copyLimit || (full && !canAddDrunk);
     return (
       <CharacterOption
         key={role.id}

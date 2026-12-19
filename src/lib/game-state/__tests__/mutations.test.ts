@@ -432,16 +432,22 @@ describe("role distribution", () => {
     expect(deal(0.99)).toEqual(["imp", "chef"]);
   });
 
-  it("checks the team mix across assigned and newly dealt roles", () => {
+  it("lets the Storyteller deal a nonstandard team mix across assigned and open seats", () => {
     const current = state([
       seat("demon", 0, { roleId: "imp" }),
       ...Array.from({ length: 6 }, (_, i) => seat(`seat-${i + 1}`, i + 1)),
     ]);
     const townsfolk = ["chef", "empath", "monk", "mayor"];
     const pool = [...townsfolk, "washerwoman", "poisoner"];
-    expect(dealRoles(current, [...pool, "drunk"])).toEqual({});
-    expect(dealRoles(current, [...townsfolk, "saint", "poisoner"])).toEqual({});
-    expect(dealRoles(current, [...townsfolk, "spy", "poisoner"])).toEqual({});
+    const nonstandard = dealRoles(current, [...pool, "drunk"]);
+    expect(nonstandard.seats?.[0]).toEqual(current.seats[0]);
+    expect(nonstandard.gameTokens).toMatchObject([{ roleId: "drunk" }]);
+    expect(
+      dealRoles(current, [...townsfolk, "saint", "poisoner"]).seats,
+    ).toHaveLength(7);
+    expect(
+      dealRoles(current, [...townsfolk, "spy", "poisoner"]).seats,
+    ).toHaveLength(7);
 
     const valid = dealRoles(current, [...townsfolk, "saint", "baron", "drunk"]);
     expect(valid.seats).toHaveLength(7);
@@ -532,16 +538,13 @@ describe("role distribution", () => {
       legal: true,
       actual: { townsfolk: 1, outsider: 1, minion: 0, demon: 3 },
     });
-    for (const invalid of [
+    for (const unusual of [
       ["legion", "legion", "knight", "ogre", "imp"],
       ["legion", "legion", "legion", "knight", "spy"],
     ]) {
-      expect(dealRoles(current, invalid)).toEqual({});
-      expect(
-        getSetupAssessment(
-          invalid.map((roleId, i) => seat(`seat-${i}`, i, { roleId })),
-        ).legal,
-      ).toBe(false);
+      const seats = dealRoles(current, unusual).seats!;
+      expect(seats).toHaveLength(5);
+      expect(getSetupAssessment(seats).legal).toBe(false);
     }
   });
 

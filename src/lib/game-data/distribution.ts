@@ -17,7 +17,7 @@ import {
 } from "./setup";
 import type { GameScript, GameToken, Seat, TeamCounts } from "./types";
 
-function getTeamCountIssue(
+function getTeamCountWarning(
   edition: GameScript,
   roles: readonly string[],
   actual: TeamCounts,
@@ -43,9 +43,9 @@ function getTeamCountIssue(
   }
 
   if (target.outsider === 0 && roles.includes(DRUNK_ROLE_ID))
-    return "This setup allows no Outsiders. The Drunk counts as one, even with a Townsfolk token.";
+    return "This setup normally has no Outsiders. The Drunk counts as one, even with a Townsfolk token.";
 
-  return `Reduce the ${teamLabel(excess)} count from ${actual[excess]} to ${target[excess]}.`;
+  return `The usual ${teamLabel(excess)} count is ${target[excess]}. You have ${actual[excess]}.`;
 }
 
 export function getRoleDistribution(
@@ -91,6 +91,7 @@ export function getRoleDistribution(
       !allowed.has(id) || (copies.get(id) ?? 0) > getSetupRoleCopyLimit(id),
   );
   const complete = unassignedCount > 0 && dealtRoles.length === unassignedCount;
+  const ready = complete && invalidRole === undefined;
   let issue = null;
   if (invalidRole) {
     issue = `Remove ${roleById.get(invalidRole)?.name ?? "the unavailable role"} from the selection.`;
@@ -99,7 +100,19 @@ export function getRoleDistribution(
   } else if (complete) {
     issue =
       getLegionSetupIssue(allRoles, residents) ??
-      getTeamCountIssue(edition, allRoles, teamCounts, targetTeamCounts);
+      getTeamCountWarning(edition, allRoles, teamCounts, targetTeamCounts);
+  }
+
+  // A full bag can still contain the Townsfolk token that the Drunk draws.
+  let canAddDrunkToFullBag = false;
+  if (ready && allowed.has(DRUNK_ROLE_ID) && !copies.has(DRUNK_ROLE_ID)) {
+    const withDrunk = [...allRoles, DRUNK_ROLE_ID];
+    canAddDrunkToFullBag = !getTeamCountWarning(
+      edition,
+      withDrunk,
+      { ...teamCounts, outsider: teamCounts.outsider + 1 },
+      getSetupSelectionTargetCounts(residents, withDrunk),
+    );
   }
 
   return {
@@ -110,7 +123,8 @@ export function getRoleDistribution(
     targetTeamCounts,
     unassignedCount,
     dealtRoles,
+    canAddDrunkToFullBag,
     issue,
-    ready: complete && !issue,
+    ready,
   };
 }

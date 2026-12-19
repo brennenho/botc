@@ -167,7 +167,7 @@ test("Add Player and its shortcut stop at 20 seats", async ({
     .toBe(version + 3);
 });
 
-test("@smoke the Drunk counts as an Outsider even with a full bag", async ({
+test("@smoke a full bag disables the extra Drunk but a nonstandard deal can go ahead", async ({
   createActor,
 }) => {
   const actor = await createActor();
@@ -193,16 +193,33 @@ test("@smoke the Drunk counts as an Outsider even with a full bag", async ({
     await button(role).click();
   }
   await expect(deal).toBeEnabled();
+  await expect(button("Drunk")).toBeDisabled();
+  await button("Imp").click();
+  await expect(deal).toBeDisabled();
   await button("Drunk").click();
   await expect(deal).toBeDisabled();
+  await button("Imp").click();
   const warning =
-    "This setup allows no Outsiders. The Drunk counts as one, even with a Townsfolk token.";
+    "This setup normally has no Outsiders. The Drunk counts as one, even with a Townsfolk token.";
   await expect(dialog.getByText(warning)).toBeVisible();
   await expect(deal).toHaveAccessibleDescription(warning);
+  await expect(deal).toBeEnabled();
   await button("Drunk").click();
   await expect(dialog.getByText(warning)).toBeHidden();
   await expect(deal).toHaveAccessibleDescription("");
-  await expect(deal).toBeEnabled();
+  await expect(button("Drunk")).toBeDisabled();
+
+  await button("Imp").click();
+  await button("Drunk").click();
+  await button("Imp").click();
+  await deal.click();
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(async () => {
+      const game = await getStorytellerSnapshot(actor, snapshot.game.joinCode);
+      return game.seats.filter((seat) => seat.roleId).length;
+    })
+    .toBe(7);
 });
 
 test("@smoke the Players panel keeps character names aligned during a partial deal", async ({

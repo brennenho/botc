@@ -259,6 +259,30 @@ describe("character selection", () => {
     expect(remove).toBeDisabled();
   });
 
+  it("lets the Drunk be selected last when a Townsfolk token covers the missing Outsider", async () => {
+    const user = userEvent.setup();
+    const seats = ["chef", "empath", "monk", "mayor", "poisoner", null].map(
+      (roleId, i) => ({ ...createSeat(i), roleId }),
+    );
+    render(
+      <RoleDistributionDialog
+        editionId="tb"
+        seats={seats}
+        gameTokens={[]}
+        onOpenChange={vi.fn()}
+        onDistribute={vi.fn()}
+      />,
+    );
+
+    const deal = screen.getByRole("button", { name: "Distribute Roles" });
+    await user.click(screen.getByRole("button", { name: "Imp" }));
+    expect(deal).toBeEnabled();
+    expect(deal).toHaveAccessibleDescription(/Townsfolk/);
+    await user.click(screen.getByRole("button", { name: "Drunk" }));
+    expect(deal).toHaveAccessibleDescription("");
+    expect(deal).toBeEnabled();
+  });
+
   it("counts a directly assigned Drunk as one occupied seat", async () => {
     const user = userEvent.setup();
     const seats = [
