@@ -3,6 +3,7 @@ import { Check, CircleAlert, CloudOff, RotateCw, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { useStorytellerGame } from "@/hooks/use-storyteller-game";
+import { MAX_PLAYERS } from "@/lib/game-data/constants";
 
 type StorytellerGame = ReturnType<typeof useStorytellerGame>;
 
@@ -15,7 +16,7 @@ function syncMessage({
 }: StorytellerGame) {
   if (saveState === "player_not_added")
     return {
-      title: "The game filled up before we could add the new player.",
+      title: `Couldn’t add the player. All ${MAX_PLAYERS} seats were taken.`,
       icon: <CircleAlert aria-hidden="true" />,
     };
   if (saveState === "synced")
