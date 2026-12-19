@@ -214,9 +214,7 @@ describe("character selection", () => {
     ]) {
       await user.click(screen.getByRole("button", { name }));
     }
-    expect(
-      screen.getByText("6 selected for 6 unassigned players"),
-    ).toBeVisible();
+    expect(screen.getByText("6 / 6 tokens")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Distribute Roles" }));
     expect(onDistribute).toHaveBeenCalledWith([
       "barista",
@@ -285,8 +283,8 @@ describe("character selection", () => {
       await user.click(button(name));
     }
 
-    const hint =
-      "Select one more Townsfolk. The Drunk will secretly receive one of the Townsfolk tokens.";
+    const hint = "Add a Townsfolk token for the Drunk.";
+    expect(screen.getByText("7 / 8 tokens")).toBeVisible();
     expect(screen.getByText(hint)).toBeVisible();
     expect(deal).toHaveAccessibleDescription(hint);
     expect(deal).toBeDisabled();
@@ -299,6 +297,10 @@ describe("character selection", () => {
     await user.click(button("Imp"));
     expect(deal).toBeDisabled();
     expect(deal).toHaveAccessibleDescription("");
+
+    await user.click(button("Spy"));
+    expect(deal).toHaveAccessibleDescription("2 Minions (usually 1)");
+    expect(deal).toBeEnabled();
   });
 
   it("lets the Drunk be selected last when a Townsfolk token covers the missing Outsider", async () => {
@@ -318,6 +320,7 @@ describe("character selection", () => {
 
     const deal = screen.getByRole("button", { name: "Distribute Roles" });
     await user.click(screen.getByRole("button", { name: "Imp" }));
+    expect(screen.getByText("1 / 1 token")).toBeVisible();
     expect(deal).toBeEnabled();
     expect(deal).toHaveAccessibleDescription(/Townsfolk/);
     await user.click(screen.getByRole("button", { name: "Drunk" }));

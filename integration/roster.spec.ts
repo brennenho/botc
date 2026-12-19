@@ -199,8 +199,7 @@ test("@smoke a full bag disables the extra Drunk but a nonstandard deal can go a
   await button("Drunk").click();
   await expect(deal).toBeDisabled();
   await button("Imp").click();
-  const warning =
-    "This setup normally has no Outsiders. The Drunk counts as one, even with a Townsfolk token.";
+  const warning = "The Drunk is an Outsider. This setup usually has none.";
   await expect(dialog.getByText(warning)).toBeVisible();
   await expect(deal).toHaveAccessibleDescription(warning);
   await expect(deal).toBeEnabled();

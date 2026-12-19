@@ -42,9 +42,10 @@ function getTeamCountWarning(
   if (!excess) return null;
 
   if (target.outsider === 0 && roles.includes(DRUNK_ROLE_ID))
-    return "This setup normally has no Outsiders. The Drunk counts as one, even with a Townsfolk token.";
+    return "The Drunk is an Outsider. This setup usually has none.";
 
-  return `The usual ${teamLabel(excess)} count is ${target[excess]}. You have ${actual[excess]}.`;
+  const plural = excess !== "townsfolk" && actual[excess] !== 1;
+  return `${actual[excess]} ${teamLabel(excess)}${plural ? "s" : ""} (usually ${target[excess]})`;
 }
 
 export function getRoleDistribution(
@@ -121,8 +122,7 @@ export function getRoleDistribution(
     standardTarget &&
     matchesSetup(teamCounts)
   ) {
-    hint =
-      "Select one more Townsfolk. The Drunk will secretly receive one of the Townsfolk tokens.";
+    hint = "Add a Townsfolk token for the Drunk.";
   }
 
   // In a full bag, one of the selected Townsfolk can be the Drunk.
