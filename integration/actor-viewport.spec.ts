@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures/multiplayer";
 
-test("@smoke @ipad actors use the project viewport unless overridden", async ({
+test("@smoke @tablet actors use the project viewport unless overridden", async ({
   createActor,
   viewport,
 }) => {

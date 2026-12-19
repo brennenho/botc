@@ -81,7 +81,7 @@ jobs:
       - name: Build application for integration tests
         run: pnpm build
 
-      - name: Run mobile and iPad WebKit integration tests
+      - name: Run mobile and tablet WebKit integration tests
         run: pnpm test:integration:webkit
 
       - name: Summarize integration test results

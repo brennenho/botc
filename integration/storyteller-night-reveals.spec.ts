@@ -5,7 +5,7 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
-test("@ipad night reveals complete only the originating step on return to the grimoire", async ({
+test("@tablet night reveals complete only the originating step on return to the grimoire", async ({
   createActor,
 }) => {
   const storyteller = await createActor();

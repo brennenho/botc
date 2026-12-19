@@ -44,7 +44,7 @@ test("@smoke core entry and invitation surfaces have no automated accessibility 
   await expectNoAxeViolations(actor.page);
 });
 
-test("@ipad assigned roles and Night Order keep readable labels after a step is completed", async ({
+test("@tablet assigned roles and Night Order keep readable labels after a step is completed", async ({
   createActor,
 }) => {
   const storyteller = await createActor();
@@ -74,7 +74,7 @@ test("@ipad assigned roles and Night Order keep readable labels after a step is 
   await expectNoAxeViolations(page);
 });
 
-test("@ipad players can identify seat tokens and scroll Reference with the keyboard", async ({
+test("@tablet players can identify seat tokens and scroll Reference with the keyboard", async ({
   createActor,
 }) => {
   const storyteller = await createActor();

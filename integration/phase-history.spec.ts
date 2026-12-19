@@ -6,7 +6,7 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
-test("@ipad Night order keeps its place when the storyteller returns to Game", async ({
+test("@tablet Night order keeps its place when the storyteller returns to Game", async ({
   createActor,
 }) => {
   const storyteller = await createActor();
@@ -34,7 +34,7 @@ test("@ipad Night order keeps its place when the storyteller returns to Game", a
   await expect(checklist).toHaveJSProperty("scrollTop", position);
 });
 
-test("@ipad starting mid-game and stepping back update open history and player views", async ({
+test("@tablet starting mid-game and stepping back update open history and player views", async ({
   createActor,
 }) => {
   const storyteller = await createActor();
@@ -102,7 +102,7 @@ test("@ipad starting mid-game and stepping back update open history and player v
   await expect(playerBoard).toHaveCSS("background-image", dayBackground);
 });
 
-test("@ipad Storyteller tracks phases and each night starts a fresh checklist", async ({
+test("@tablet Storyteller tracks phases and each night starts a fresh checklist", async ({
   createActor,
 }) => {
   const storyteller = await createActor();

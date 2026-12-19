@@ -18,7 +18,7 @@ async function expectBoardWithoutGuide(page: Page) {
   await expect(page.locator("dialog.storyteller-guide")).toHaveCount(0);
 }
 
-test("@smoke @ipad the first guide runs on the live board without changing the game", async ({
+test("@smoke @tablet the first guide runs on the live board without changing the game", async ({
   createActor,
 }) => {
   const storyteller = await createActor();

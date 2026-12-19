@@ -175,8 +175,8 @@ isolated browser context so credentials and browser state cannot leak between
 actors.
 
 The full multiplayer suite runs in desktop Chromium. Tests tagged `@smoke`
-also run in tablet Chromium (844×390) and mobile WebKit (390×844). Tests
-tagged `@ipad` run in landscape WebKit (1024×768) with touch enabled.
+also run in `tablet-chromium` (844×390) and `mobile-webkit` (390×844). Tests
+tagged `@tablet` run in `tablet-webkit` (1024×768) with touch enabled.
 
 Install the tested browser engines once on a new development machine:
 
@@ -210,7 +210,7 @@ ephemeral local Supabase stack, rebuilds the database from migrations, exports
 only the generated local credentials, runs pgTAP database tests, builds the
 production application, and runs the full Chromium suite plus the tablet
 Chromium smoke tests with one worker. A separate integration workflow runs the
-mobile and iPad WebKit tests on pushes to `main` and on manual dispatch. This
+mobile and tablet WebKit tests on pushes to `main` and on manual dispatch. This
 keeps WebKit's system dependency installation out of the required pull request
 checks. Neither workflow connects to the hosted Supabase or PostHog projects.
 
@@ -243,7 +243,7 @@ Useful focused commands include:
 | `pnpm test:db`                   | Run pgTAP database behavior tests            |
 | `pnpm test:integration`          | Run the full browser integration matrix      |
 | `pnpm test:integration:chromium` | Run the Chromium browser matrix              |
-| `pnpm test:integration:webkit`   | Run the mobile and iPad WebKit tests         |
+| `pnpm test:integration:webkit`   | Run the mobile and tablet WebKit tests       |
 | `pnpm test:integration:smoke`    | Run responsive cross-browser smoke tests     |
 | `pnpm test:integration:ui`       | Debug integration tests interactively        |
 | `pnpm supabase:stop`             | Stop the local Supabase stack                |

@@ -7,7 +7,7 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
-test("@smoke @ipad the Demon bluff rack saves a set only on confirmation", async ({
+test("@smoke @tablet the Demon bluff rack saves a set only on confirmation", async ({
   createActor,
 }) => {
   const host = await createActor();
