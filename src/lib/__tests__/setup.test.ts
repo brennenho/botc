@@ -89,6 +89,16 @@ describe("setup modifiers", () => {
     });
   });
 
+  it("includes the Drunk's cover when choosing among valid Legion mixes", () => {
+    const roles = ["legion", "legion", "legion", "chef", "drunk", "saint"];
+    expect(getSetupSelectionTargetCounts(5, roles)).toEqual({
+      townsfolk: 1,
+      outsider: 2,
+      minion: 0,
+      demon: 3,
+    });
+  });
+
   it("applies the Baron while counting the marked Townsfolk as the Drunk", () => {
     const seats = [
       seat(0, "washerwoman"),
@@ -141,6 +151,9 @@ describe("setup modifiers", () => {
     ]);
     expect(getSetupCountOptions(8, ["vigormortis"])).toEqual([
       { townsfolk: 6, outsider: 0, minion: 1, demon: 1 },
+    ]);
+    expect(getSetupCountOptions(7, ["vigormortis"])).toEqual([
+      sevenPlayerCounts,
     ]);
   });
 });

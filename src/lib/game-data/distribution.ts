@@ -6,7 +6,9 @@ import {
   isResidentTeam,
   isTravellerRole,
   roleById,
+  teamLabel,
 } from "./catalog";
+import { RESIDENT_TEAMS } from "./constants";
 import {
   countRoleCopies,
   getLegionSetupIssue,
@@ -14,6 +16,37 @@ import {
   getSetupSelectionTargetCounts,
 } from "./setup";
 import type { GameScript, GameToken, Seat, TeamCounts } from "./types";
+
+function getTeamCountIssue(
+  edition: GameScript,
+  roles: readonly string[],
+  actual: TeamCounts,
+  target: TeamCounts | null,
+) {
+  if (!target) return null;
+  const excess = RESIDENT_TEAMS.find((team) => actual[team] > target[team]);
+  if (!excess) return null;
+
+  // Custom setup rules that we don't model can change the team counts.
+  if (typeof edition === "object") {
+    if (edition.bootlegger?.length || edition.roleIds.includes("sentinel"))
+      return null;
+    for (const id of roles) {
+      const role = roleById.get(id);
+      if (
+        role?.setup &&
+        role.edition === "carousel" &&
+        !["huntsman", "legion", "villageidiot"].includes(id)
+      )
+        return null;
+    }
+  }
+
+  if (target.outsider === 0 && roles.includes(DRUNK_ROLE_ID))
+    return "The Drunk needs an Outsider slot. This setup has none.";
+
+  return `Reduce the ${teamLabel(excess)} count from ${actual[excess]} to ${target[excess]}.`;
+}
 
 export function getRoleDistribution(
   edition: GameScript,
@@ -58,13 +91,16 @@ export function getRoleDistribution(
       !allowed.has(id) || (copies.get(id) ?? 0) > getSetupRoleCopyLimit(id),
   );
   const complete = unassignedCount > 0 && dealtRoles.length === unassignedCount;
-  const issue = invalidRole
-    ? `Remove ${roleById.get(invalidRole)?.name ?? "the unavailable role"} from the selection.`
-    : dealtRoles.length > unassignedCount
-      ? "Remove roles to match the remaining seats."
-      : complete
-        ? getLegionSetupIssue(allRoles, residents)
-        : null;
+  let issue = null;
+  if (invalidRole) {
+    issue = `Remove ${roleById.get(invalidRole)?.name ?? "the unavailable role"} from the selection.`;
+  } else if (dealtRoles.length > unassignedCount) {
+    issue = "Remove roles to match the remaining seats.";
+  } else if (complete) {
+    issue =
+      getLegionSetupIssue(allRoles, residents) ??
+      getTeamCountIssue(edition, allRoles, teamCounts, targetTeamCounts);
+  }
 
   return {
     totalCopies: copies,

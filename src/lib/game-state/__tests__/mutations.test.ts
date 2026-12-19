@@ -432,6 +432,49 @@ describe("role distribution", () => {
     expect(deal(0.99)).toEqual(["imp", "chef"]);
   });
 
+  it("checks the team mix across assigned and newly dealt roles", () => {
+    const current = state([
+      seat("demon", 0, { roleId: "imp" }),
+      ...Array.from({ length: 6 }, (_, i) => seat(`seat-${i + 1}`, i + 1)),
+    ]);
+    const townsfolk = ["chef", "empath", "monk", "mayor"];
+    const pool = [...townsfolk, "washerwoman", "poisoner"];
+    expect(dealRoles(current, [...pool, "drunk"])).toEqual({});
+    expect(dealRoles(current, [...townsfolk, "saint", "poisoner"])).toEqual({});
+    expect(dealRoles(current, [...townsfolk, "spy", "poisoner"])).toEqual({});
+
+    const valid = dealRoles(current, [...townsfolk, "saint", "baron", "drunk"]);
+    expect(valid.seats).toHaveLength(7);
+    expect(valid.gameTokens).toMatchObject([{ roleId: "drunk" }]);
+  });
+
+  it("deals a Townsfolk cover for the Drunk in a standard six-player setup", () => {
+    const current = state(
+      Array.from({ length: 6 }, (_, i) => seat(`seat-${i}`, i)),
+    );
+    const bag = ["chef", "empath", "monk", "mayor", "poisoner", "imp"];
+    const dealt = dealRoles(current, [...bag, "drunk"]);
+    expect(dealt.seats?.map((s) => s.roleId).sort()).toEqual(bag.sort());
+    expect(dealt.gameTokens).toMatchObject([{ roleId: "drunk" }]);
+  });
+
+  it("keeps unmodeled custom setup counts advisory", () => {
+    const current = state(
+      Array.from({ length: 7 }, (_, i) => seat(`seat-${i}`, i)),
+    );
+    const pool = [
+      "balloonist",
+      "empath",
+      "chef",
+      "monk",
+      "saint",
+      "spy",
+      "imp",
+    ];
+    current.game = { ...current.game, edition: parseScriptExport(pool) };
+    expect(dealRoles(current, pool).seats).toHaveLength(7);
+  });
+
   it("deals all three Village Idiots from One In One Out and checks their reminder", () => {
     const current = state(
       Array.from({ length: 7 }, (_, i) => seat(`seat-${i}`, i)),

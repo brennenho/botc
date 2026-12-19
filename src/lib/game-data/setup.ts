@@ -99,15 +99,17 @@ export function getLegionSetupIssue(
   return null;
 }
 
-function getOutsiderDeltas(roleIds: readonly string[]) {
+function getOutsiderCounts(base: number, roleIds: readonly string[]) {
   const selectedIds = new Set(roleIds);
-  let delta = 0;
+  let count = base;
 
-  if (selectedIds.has("baron")) delta += 2;
-  if (selectedIds.has("fanggu")) delta += 1;
-  if (selectedIds.has("vigormortis")) delta -= 1;
+  if (selectedIds.has("baron")) count += 2;
+  if (selectedIds.has("fanggu")) count += 1;
+  if (selectedIds.has("vigormortis")) count -= 1;
 
-  return selectedIds.has("godfather") ? [delta - 1, delta + 1] : [delta];
+  return selectedIds.has("godfather")
+    ? [count - 1, count + 1]
+    : [Math.max(0, count)];
 }
 
 export function getSetupCountOptions(
@@ -134,8 +136,7 @@ export function getSetupCountOptions(
 
   const outsiderCounts = new Set<number>();
   const huntsman = roleIds.includes("huntsman");
-  for (const delta of getOutsiderDeltas(roleIds)) {
-    const count = base.outsider + delta;
+  for (const count of getOutsiderCounts(base.outsider, roleIds)) {
     if (count < 0) continue;
     if (!huntsman || count > 0) outsiderCounts.add(count);
     if (huntsman) outsiderCounts.add(count + 1);
@@ -177,29 +178,27 @@ function countDistance(a: TeamCounts, b: TeamCounts) {
   );
 }
 
-function getSetupTargetCounts(playerCount: number, roleIds: readonly string[]) {
+export function getSetupSelectionTargetCounts(
+  playerCount: number,
+  roleIds: readonly string[],
+  needsDrunkCover = roleIds.includes(DRUNK_ROLE_ID),
+) {
   const actual = roleIds.reduce<TeamCounts>((counts, roleId) => {
     const role = roleById.get(roleId);
     if (role && isResidentTeam(role.team)) counts[role.team] += 1;
     return counts;
   }, emptyTeamCounts());
 
+  const options = getSetupCountOptions(playerCount, roleIds);
+  // Include the cover token before comparing setups with multiple valid mixes.
+  if (needsDrunkCover) {
+    for (const option of options) option.townsfolk++;
+  }
   return (
-    [...getSetupCountOptions(playerCount, roleIds)].sort(
+    options.sort(
       (a, b) => countDistance(a, actual) - countDistance(b, actual),
     )[0] ?? null
   );
-}
-
-export function getSetupSelectionTargetCounts(
-  playerCount: number,
-  roleIds: readonly string[],
-  needsDrunkCover = roleIds.includes(DRUNK_ROLE_ID),
-) {
-  const target = getSetupTargetCounts(playerCount, roleIds);
-  if (!target || !needsDrunkCover) return target;
-
-  return { ...target, townsfolk: target.townsfolk + 1 };
 }
 
 export function getSetupAssessment(

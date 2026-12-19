@@ -167,6 +167,43 @@ test("Add Player and its shortcut stop at 20 seats", async ({
     .toBe(version + 3);
 });
 
+test("@smoke the Drunk needs an Outsider slot even with a full bag", async ({
+  createActor,
+}) => {
+  const actor = await createActor();
+  const { page } = actor;
+  const { snapshot } = await createGameViaApi(actor, { playerCount: 7 });
+  await page.goto(`/game/${snapshot.game.joinCode}/storyteller`);
+  await rotateStorytellerIfPrompted(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Players").click();
+  await button("Distribute Roles").click();
+  const dialog = page.getByRole("dialog", { name: "Distribute Roles" });
+  const deal = dialog.getByRole("button", { name: "Distribute Roles" });
+  for (const role of [
+    "Washerwoman",
+    "Librarian",
+    "Undertaker",
+    "Monk",
+    "Mayor",
+    "Poisoner",
+    "Imp",
+  ]) {
+    await button(role).click();
+  }
+  await expect(deal).toBeEnabled();
+  await button("Drunk").click();
+  await expect(deal).toBeDisabled();
+  const warning = dialog.getByText(
+    "The Drunk needs an Outsider slot. This setup has none.",
+  );
+  await expect(warning).toBeVisible();
+  await button("Drunk").click();
+  await expect(warning).toBeHidden();
+  await expect(deal).toBeEnabled();
+});
+
 test("@smoke the Players panel keeps character names aligned during a partial deal", async ({
   createActor,
 }) => {

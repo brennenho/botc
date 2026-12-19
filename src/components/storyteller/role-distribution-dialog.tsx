@@ -57,9 +57,9 @@ export function RoleDistributionDialog({
       onChangeCopies={changeSelection}
       footer={
         <>
-          <div className="pool-summary">
+          <div className="pool-summary" aria-live="polite">
             <div className="pool-summary-line">
-              <strong aria-live="polite">
+              <strong>
                 {pool.unassignedCount === 0
                   ? "All players have a role."
                   : `${pool.dealtRoles.length} selected for ${pool.unassignedCount} unassigned ${pool.unassignedCount === 1 ? "player" : "players"}`}
