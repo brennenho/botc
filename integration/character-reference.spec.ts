@@ -5,7 +5,7 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
-test("@smoke @ipad static sheet links support direct URLs and browser history", async ({
+test("@smoke @tablet static sheet links support direct URLs and browser history", async ({
   page,
 }) => {
   await page.goto("/bmr");
@@ -37,7 +37,7 @@ test("@smoke @ipad static sheet links support direct URLs and browser history", 
   await expect(current).toHaveAccessibleName("Bad Moon Rising");
 });
 
-test("@ipad Character Reference switches sheets for storytellers and players", async ({
+test("@tablet Character Reference switches sheets for storytellers and players", async ({
   createActor,
 }) => {
   const storyteller = await createActor();

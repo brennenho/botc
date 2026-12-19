@@ -6,7 +6,7 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
-test("@ipad a partial deal appears as one expandable entry in storyteller history", async ({
+test("@tablet a partial deal appears as one expandable entry in storyteller history", async ({
   createActor,
 }) => {
   const storyteller = await createActor();

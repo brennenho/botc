@@ -9,7 +9,7 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
-test("@ipad reminder placement yields the full board and restores Night Order", async ({
+test("@tablet reminder placement yields the full board and restores Night Order", async ({
   createActor,
 }) => {
   const storyteller = await createActor();
@@ -193,7 +193,7 @@ test("@ipad reminder placement yields the full board and restores Night Order", 
   await expect(poisonerStep).toHaveAttribute("aria-pressed", "true");
 });
 
-test("@ipad missing setup reminders place directly from the compact tray", async ({
+test("@tablet missing setup reminders place directly from the compact tray", async ({
   createActor,
 }) => {
   const storyteller = await createActor();

@@ -771,7 +771,7 @@
   text-transform: uppercase;
 }
 
-.entry-join-form label > .entry-field-error {
+.entry-join-form label > .ui-field-error {
   margin: 6px 2px 0;
   color: var(--status-danger);
   font-family: var(--font-body);
