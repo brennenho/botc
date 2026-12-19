@@ -67,6 +67,7 @@ export function getRoleDistribution(
         : null;
 
   return {
+    totalCopies: copies,
     fixedCopies: countRoleCopies(fixedRoles),
     teamCounts,
     travellerCount,

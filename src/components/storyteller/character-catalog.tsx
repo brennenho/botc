@@ -8,12 +8,11 @@ import {
 } from "@/components/storyteller/character-option";
 import { CharacterTeamHeading } from "@/components/storyteller/character-team-heading";
 import {
-  countRoleCopies,
   getRolesByTeam,
   getTravellerRoleGroups,
-  isResidentTeam,
   getSetupRoleCopyLimit,
-  roleById,
+  isResidentTeam,
+  isTravellerRole,
   type GameScript,
   type Team,
   type Role,
@@ -48,7 +47,6 @@ type CatalogSelection =
     }
   | {
       selectionMode: "multiple";
-      selectedRoleIds: string[];
       distribution: ReturnType<typeof getRoleDistribution>;
       seats: readonly Seat[];
       onChangeCopies: ChangeCopies;
@@ -67,29 +65,51 @@ export function CharacterCatalog({
   ...selection
 }: CharacterCatalogProps) {
   const grouped = getRolesByTeam(editionId);
-  const pool = selection.selectionMode === "multiple" ? selection : undefined;
-  const assignment =
-    selection.selectionMode === "single" ? selection : undefined;
-  const bluffs = selection.selectionMode === "bluffs" ? selection : undefined;
-  const copies = countRoleCopies(
-    pool?.selectedRoleIds ??
-      bluffs?.selectedRoleIds ??
-      (assignment?.selectedRoleId ? [assignment.selectedRoleId] : []),
-  );
-  const usedRoleIds = assignment?.usedRoleIds ?? bluffs?.usedRoleIds;
-  const bluffsFull =
-    bluffs?.selectedRoleIds.length === DEMON_BLUFF_SLOTS.length;
   const travellerContentId = useId();
   const [travellersOpen, setTravellersOpen] = useState(
-    roleById.get(assignment?.selectedRoleId ?? "")?.team === "traveller",
+    () =>
+      selection.selectionMode === "single" &&
+      isTravellerRole(selection.selectedRoleId),
   );
 
   function renderRole(role: Role) {
-    const count = copies.get(role.id) ?? 0;
-    const fixedCount = pool?.distribution.fixedCopies.get(role.id) ?? 0;
+    if (selection.selectionMode === "single") {
+      return (
+        <CharacterOption
+          key={role.id}
+          role={role}
+          selectionMode="single"
+          selected={selection.selectedRoleId === role.id}
+          inPlay={selection.usedRoleIds.includes(role.id)}
+          bluff={selection.bluffRoleIds.includes(role.id)}
+          onSelect={onSelect}
+        />
+      );
+    }
+
+    if (selection.selectionMode === "bluffs") {
+      return (
+        <CharacterOption
+          key={role.id}
+          role={role}
+          selectionMode="multiple"
+          selected={selection.selectedRoleIds.includes(role.id)}
+          inPlay={selection.usedRoleIds.includes(role.id)}
+          cannotAdd={
+            selection.selectedRoleIds.length === DEMON_BLUFF_SLOTS.length
+          }
+          onSelect={onSelect}
+        />
+      );
+    }
+
+    const { distribution, seats, onChangeCopies } = selection;
+    const totalCount = distribution.totalCopies.get(role.id) ?? 0;
+    const fixedCount = distribution.fixedCopies.get(role.id) ?? 0;
+    const copyLimit = getSetupRoleCopyLimit(role.id);
     let assignmentLabel: string | undefined;
-    if (pool && fixedCount > 0) {
-      const names = pool.seats
+    if (fixedCount > 0) {
+      const names = seats
         .filter((seat) => seat.roleId === role.id)
         .map((seat) => seat.playerName);
       assignmentLabel = names.length
@@ -97,29 +117,27 @@ export function CharacterCatalog({
         : "In setup";
     }
     const cannotAdd =
-      !!pool &&
-      (pool.distribution.unassignedCount === 0 ||
-        fixedCount + count >= getSetupRoleCopyLimit(role.id) ||
-        (pool.distribution.dealtRoles.length >=
-          pool.distribution.unassignedCount &&
-          role.id !== DRUNK_ROLE_ID));
+      distribution.unassignedCount === 0 ||
+      totalCount >= copyLimit ||
+      (distribution.dealtRoles.length >= distribution.unassignedCount &&
+        role.id !== DRUNK_ROLE_ID);
     return (
       <CharacterOption
         key={role.id}
         role={role}
-        selectionMode={assignment ? "single" : "multiple"}
-        count={count}
-        fixedCount={fixedCount}
+        selectionMode="multiple"
+        selected={totalCount > fixedCount}
+        totalCount={totalCount}
         assignmentLabel={assignmentLabel}
-        cannotAdd={bluffsFull || cannotAdd}
-        inPlay={usedRoleIds?.includes(role.id) ?? false}
-        bluff={assignment?.bluffRoleIds.includes(role.id) ?? false}
+        cannotAdd={cannotAdd}
         onSelect={onSelect}
-        onChangeCopies={pool?.onChangeCopies}
+        onChangeCopies={copyLimit > 1 ? onChangeCopies : undefined}
       />
     );
   }
 
+  const distribution =
+    selection.selectionMode === "multiple" ? selection.distribution : undefined;
   return (
     <div className="character-catalog">
       {teams.map((team) => {
@@ -128,10 +146,10 @@ export function CharacterCatalog({
           ? getTravellerRoleGroups(editionId)
           : [{ label: teamHeadings[team], roles: grouped[team] }];
         const teamCount =
-          pool && isResidentTeam(team)
+          distribution && isResidentTeam(team)
             ? {
-                selected: pool.distribution.teamCounts[team],
-                target: pool.distribution.targetTeamCounts?.[team],
+                selected: distribution.teamCounts[team],
+                target: distribution.targetTeamCounts?.[team],
               }
             : undefined;
 
@@ -148,8 +166,8 @@ export function CharacterCatalog({
               label={teamHeadings[team]}
               count={teamCount}
               detail={
-                isTraveller && pool?.distribution.travellerCount
-                  ? `${pool.distribution.travellerCount} in setup`
+                isTraveller && distribution?.travellerCount
+                  ? `${distribution.travellerCount} in setup`
                   : undefined
               }
               disclosure={

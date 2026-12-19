@@ -102,7 +102,6 @@ describe("character selection", () => {
     const user = userEvent.setup();
     render(
       <RoleDistributionDialog
-        open
         editionId={script}
         gameTokens={[]}
         seats={Array.from({ length: 7 }, (_, i) => createSeat(i))}
@@ -171,7 +170,6 @@ describe("character selection", () => {
     };
     render(
       <RoleDistributionDialog
-        open
         editionId="tb"
         seats={seats}
         gameTokens={[]}
@@ -240,7 +238,6 @@ describe("character selection", () => {
     ];
     render(
       <RoleDistributionDialog
-        open
         editionId={script}
         seats={seats}
         gameTokens={[]}
@@ -275,7 +272,6 @@ describe("character selection", () => {
     const onDistribute = vi.fn();
     render(
       <RoleDistributionDialog
-        open
         editionId="tb"
         seats={seats}
         gameTokens={[]}
@@ -308,7 +304,6 @@ describe("character selection", () => {
     ].map((roleId, i) => ({ ...createSeat(i), roleId }));
     render(
       <RoleDistributionDialog
-        open
         editionId="tb"
         seats={seats}
         gameTokens={[]}
