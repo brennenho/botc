@@ -34,6 +34,7 @@ import { getAdjacentSeatId } from "@/lib/keyboard-shortcuts";
 import {
   setNightOrderStepComplete,
   type NightOrderStep,
+  type ReminderTarget,
 } from "@/lib/night-order-state";
 import { startStorytellerSessionReplay } from "@/lib/observability/client";
 import { cn } from "@/lib/utils";
@@ -57,6 +58,7 @@ export function StorytellerApp({
   const [sheetPinned, setSheetPinned] = usePersistedGrimoireSheetPin(gameCode);
   const [nightOrderState, setNightOrderState] = usePersistedNightOrderState(
     gameCode,
+    game.pendingCount ? undefined : snapshot.gameTokens,
     snapshot.game.phase === "setup" ? undefined : snapshot.game.dayNumber,
   );
   const view = useGrimoireView(sheetPinned, snapshot);
@@ -163,9 +165,12 @@ export function StorytellerApp({
     view.clearSeat();
   }
 
-  function completeNightStep(nightStep: NightOrderStep) {
+  function completeNightStep(
+    nightStep: NightOrderStep,
+    target?: ReminderTarget,
+  ) {
     setNightOrderState(
-      setNightOrderStepComplete(nightOrderState, nightStep, true),
+      setNightOrderStepComplete(nightOrderState, nightStep, true, target),
     );
   }
 
@@ -173,7 +178,10 @@ export function StorytellerApp({
     if (!pendingReminder) return;
     const placed = addReminder(seatId, pendingReminder);
     if (placed && pendingReminder.nightStep)
-      completeNightStep(pendingReminder.nightStep);
+      completeNightStep(pendingReminder.nightStep, {
+        seatId,
+        reminderKey: pendingReminder.key,
+      });
     view.setPendingReminder(null);
   }
 
