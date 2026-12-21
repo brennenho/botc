@@ -19,10 +19,8 @@ import {
   type ReminderPlacement,
 } from "@/lib/grimoire-canvas";
 import {
-  findReminderToRecycle,
   getAnchoredReminders,
-  getReminderCopyLimit,
-  getRemindersForDefinition,
+  getReminderForPlacement,
   reconcileReminderInventory,
   updateReminderPlacement,
   withReminderKey,
@@ -273,31 +271,23 @@ export function placeReminder(
 ): StorytellerPatch {
   if (!current.seats.some((seat) => seat.id === seatId)) return {};
   const gameTokens = reconcileReminderInventory(current.gameTokens);
-  const reminderToRecycle = findReminderToRecycle(
-    gameTokens,
-    definition,
-    seatId,
-  );
-  const supplyIsExhausted =
-    getRemindersForDefinition(gameTokens, definition).length >=
-    getReminderCopyLimit(definition);
-  const inventoryChanged =
-    gameTokens.length !== current.gameTokens.length ||
-    gameTokens.some((token, index) => token !== current.gameTokens[index]);
+  const copy = getReminderForPlacement(gameTokens, definition, seatId);
+  if (!copy) {
+    const inventoryChanged =
+      gameTokens.length !== current.gameTokens.length ||
+      gameTokens.some((token, index) => token !== current.gameTokens[index]);
+    return inventoryChanged
+      ? { gameTokens: normalizeReminderOrders(gameTokens) }
+      : {};
+  }
 
-  if (supplyIsExhausted) {
-    if (!reminderToRecycle) {
-      return inventoryChanged
-        ? { gameTokens: normalizeReminderOrders(gameTokens) }
-        : {};
-    }
-
-    const order = getAnchoredReminders(gameTokens, seatId).length;
+  const order = getAnchoredReminders(gameTokens, seatId).length;
+  if (copy !== "new") {
     return {
       gameTokens: normalizeReminderOrders(
         updateReminderPlacement(
           gameTokens,
-          reminderToRecycle.id,
+          copy.id,
           { mode: "anchored", order },
           seatId,
         ),
@@ -306,7 +296,6 @@ export function placeReminder(
   }
 
   const { createId } = resolveGameStateFactories(factories);
-  const order = getAnchoredReminders(gameTokens, seatId).length;
   const reminder: GameToken = {
     id: createId(),
     seatId,

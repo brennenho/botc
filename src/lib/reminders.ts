@@ -82,7 +82,7 @@ export function getReminderDefinition(
   );
 }
 
-function getReminderDefinitionForToken(token: GameToken) {
+export function getReminderDefinitionForToken(token: GameToken) {
   const role = token.roleId ? (roleById.get(token.roleId) ?? null) : null;
   if (role) return getReminderDefinition(role, token.label);
 
@@ -120,13 +120,15 @@ export function getRemindersForDefinition(
     .sort((left, right) => left.position - right.position);
 }
 
-export function findReminderToRecycle(
+// Use a spare copy, recycle an existing one, or do nothing if all copies
+// are already anchored on the target.
+export function getReminderForPlacement(
   tokens: readonly GameToken[],
   definition: ReminderDefinition,
   targetSeatId: string,
-) {
+): "new" | GameToken | null {
   const reminders = getRemindersForDefinition(tokens, definition);
-  if (reminders.length < getReminderCopyLimit(definition)) return null;
+  if (reminders.length < getReminderCopyLimit(definition)) return "new";
 
   return (
     reminders.find((reminder) => reminder.seatId !== targetSeatId) ??
