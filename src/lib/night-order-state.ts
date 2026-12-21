@@ -1,3 +1,6 @@
+import type { GameToken } from "@/lib/game-data/types";
+import { getReminderKey } from "@/lib/reminders";
+
 const nightOrderNights = ["first", "other"] as const;
 const nightOrderScopes = ["alive", "all"] as const;
 
@@ -11,12 +14,16 @@ export type NightOrderStep = {
   entryKey: string;
 };
 
+export type ReminderTarget = { seatId: string; reminderKey: string };
+type PendingNightReminder = NightOrderStep & ReminderTarget;
+
 export type NightOrderState = {
   trackedNight?: number;
   night: NightOrderNight;
   scope: NightOrderScope;
   smallGameEvilInfo?: boolean;
   completed: Partial<Record<NightOrderViewKey, string[]>>;
+  pendingReminders?: PendingNightReminder[];
 };
 
 export function createDefaultNightOrderState(): NightOrderState {
@@ -39,18 +46,49 @@ export function setNightOrderStepComplete(
   state: NightOrderState,
   { viewKey, entryKey }: NightOrderStep,
   complete: boolean,
+  target?: ReminderTarget,
 ): NightOrderState {
   const entries = state.completed[viewKey] ?? [];
-  if (entries.includes(entryKey) === complete) return state;
+  const pending = state.pendingReminders ?? [];
+  const remaining = pending.filter(
+    (step) => step.viewKey !== viewKey || step.entryKey !== entryKey,
+  );
+  // A later placement can replace a pending check, never a manual one.
+  if (
+    entries.includes(entryKey) === complete &&
+    remaining.length === pending.length
+  )
+    return state;
+  if (target && complete) remaining.push({ viewKey, entryKey, ...target });
   return {
     ...state,
+    pendingReminders: remaining.length ? remaining : undefined,
     completed: {
       ...state.completed,
       [viewKey]: complete
-        ? [...entries, entryKey]
+        ? [...new Set([...entries, entryKey])]
         : entries.filter((key) => key !== entryKey),
     },
   };
+}
+
+// Only confirm automatic checks once. Moving a reminder later must not
+// change the checklist for an already completed night.
+export function settleNightReminders(
+  state: NightOrderState,
+  tokens: readonly GameToken[],
+): NightOrderState {
+  if (!state.pendingReminders) return state;
+  const { pendingReminders, ...settled } = state;
+  return pendingReminders.reduce<NightOrderState>((next, step) => {
+    const placed = tokens.some(
+      (token) =>
+        token.tokenType === "reminder" &&
+        token.seatId === step.seatId &&
+        getReminderKey(token) === step.reminderKey,
+    );
+    return placed ? next : setNightOrderStepComplete(next, step, false);
+  }, settled);
 }
 
 export function checklistForNight(
@@ -75,6 +113,7 @@ export function normalizeNightOrderState(value: unknown): NightOrderState {
     scope?: unknown;
     smallGameEvilInfo?: unknown;
     completed?: unknown;
+    pendingReminders?: unknown;
   };
   const completedSource =
     candidate.completed && typeof candidate.completed === "object"
@@ -105,6 +144,19 @@ export function normalizeNightOrderState(value: unknown): NightOrderState {
     }),
   );
 
+  const pendingReminders = Array.isArray(candidate.pendingReminders)
+    ? candidate.pendingReminders.filter(
+        (
+          step: Partial<PendingNightReminder> | null,
+        ): step is PendingNightReminder =>
+          typeof step?.viewKey === "string" &&
+          typeof step.entryKey === "string" &&
+          typeof step.seatId === "string" &&
+          typeof step.reminderKey === "string" &&
+          Array.isArray(completed[step.viewKey]) &&
+          completed[step.viewKey]!.includes(step.entryKey),
+      )
+    : [];
   return {
     night: nightOrderNights.includes(candidate.night as NightOrderNight)
       ? (candidate.night as NightOrderNight)
@@ -113,6 +165,7 @@ export function normalizeNightOrderState(value: unknown): NightOrderState {
       ? (candidate.scope as NightOrderScope)
       : fallback.scope,
     completed,
+    ...(pendingReminders.length > 0 && { pendingReminders }),
     ...(trackedNight !== undefined && { trackedNight }),
     ...(candidate.smallGameEvilInfo === true && { smallGameEvilInfo: true }),
   };

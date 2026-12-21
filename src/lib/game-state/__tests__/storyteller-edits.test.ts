@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { roleById } from "@/lib/game-data";
 import type { StorytellerSnapshot } from "@/lib/game-data/types";
 import { getReminderDefinition } from "@/lib/reminders";
 import {
   assignSeatRole,
   createSeat,
   deletePlayer,
+  deleteReminder,
   patchSeat,
   placeReminder,
   resetTokenPositions,
@@ -165,6 +167,72 @@ describe("offline storyteller edits", () => {
     const moved = applyEdit(saved, createEdit(local, move));
     expect(moved.gameTokens).toEqual(move.gameTokens);
     expect(applyEdit(moved, reset).gameTokens).toEqual(before.gameTokens);
+  });
+
+  it("replays a competing first reminder on the chosen seat and keeps queued edits working", () => {
+    const before = game();
+    const target = before.seats[1]!.id;
+    const other = before.seats[2]!.id;
+    const poison = getReminderDefinition(roleById.get("poisoner")!, "Poisoned");
+    const local = { ...before, ...placeReminder(before, target, poison) };
+    const edit = createEdit(before, { gameTokens: local.gameTokens });
+    const latest = { ...before, ...setDemonBluff(before, 0, "chef") };
+    latest.gameTokens = setPlayerPosition(latest, target, {
+      x: 20,
+      y: 40,
+    }).gameTokens!;
+    latest.gameTokens = placeReminder(
+      latest,
+      target,
+      getReminderDefinition(null, "Other"),
+    ).gameTokens!;
+    const competing = { ...latest, ...placeReminder(latest, other, poison) };
+
+    const saved = applyEdit(competing, edit);
+    const expected = placeReminder(latest, target, poison, {
+      createId: () => local.gameTokens[0]!.id,
+    });
+    expect(saved.gameTokens).toEqual(expected.gameTokens);
+    expect(patchForEdit(saved, edit)).toEqual({});
+    const remove = createEdit(
+      local,
+      deleteReminder(local, local.gameTokens[0]!.id),
+    );
+    expect(applyEdit(saved, remove).gameTokens).toEqual(latest.gameTokens);
+  });
+
+  it("keeps both Safe copies until a retry must recycle the oldest eligible copy", () => {
+    const before = game();
+    const safe = getReminderDefinition(roleById.get("innkeeper")!, "Safe");
+    const place = (state: StorytellerSnapshot, i: number) =>
+      placeReminder(state, state.seats[i]!.id, safe);
+    const first = { ...before, ...place(before, 0) };
+    const second = applyEdit(first, createEdit(before, place(before, 1)));
+    expect(second.gameTokens).toMatchObject([
+      first.gameTokens[0],
+      { seatId: before.seats[1]!.id, position: 1 },
+    ]);
+    const retry = applyEdit(second, createEdit(first, place(first, 2)));
+    expect(
+      [...retry.gameTokens].sort((a, b) => a.position - b.position),
+    ).toMatchObject([
+      { seatId: before.seats[2]!.id, position: 0 },
+      second.gameTokens[1],
+    ]);
+  });
+
+  it("leaves a recycled reminder in place if its target disappears", () => {
+    const before = game();
+    const target = before.seats[1]!.id;
+    const reminder = getReminderDefinition(null, "Custom");
+    before.gameTokens = placeReminder(
+      before,
+      before.seats[0]!.id,
+      reminder,
+    ).gameTokens!;
+    const edit = createEdit(before, placeReminder(before, target, reminder));
+    const latest = { ...before, ...deletePlayer(before, target) };
+    expect(patchForEdit(latest, edit)).toEqual({});
   });
 
   it("replays a confirmed set as one edit and preserves unrelated tokens", () => {

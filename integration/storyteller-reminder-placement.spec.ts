@@ -4,10 +4,79 @@ import type { StorytellerSnapshot } from "../src/lib/game-data/types";
 import {
   createGameViaApi,
   expect,
+  getStorytellerSnapshot,
   patchStorytellerViaApi,
   responseJson,
   test,
 } from "./fixtures/multiplayer";
+
+for (const conflict of ["another placement", "target removal"] as const) {
+  test(`Night Order reflects the saved Poisoned target after ${conflict}`, async ({
+    createActor,
+  }) => {
+    const actor = await createActor({
+      ignoredClientErrors: [/409 \(Conflict\)/],
+    });
+    const { page } = actor;
+    const { snapshot } = await createGameViaApi(actor, { playerCount: 7 });
+    const { joinCode, version } = snapshot.game;
+    const target = snapshot.seats.at(-1)!;
+    await page.goto(`/game/${joinCode}/storyteller`);
+    await page.getByRole("button", { name: "Game", exact: true }).click();
+    const night = page.getByRole("dialog", { name: "Game" });
+    await night.getByRole("button", { name: "All", exact: true }).click();
+    await night.getByRole("button", { name: /^Place Poisoned on/ }).click();
+
+    // Let a competing write reach the real server before the first placement.
+    await page.route(
+      "**/api/storyteller",
+      async (route) => {
+        const competing = {
+          id: crypto.randomUUID(),
+          seatId: snapshot.seats[2]!.id,
+          tokenType: "reminder" as const,
+          roleId: "poisoner",
+          label: "Poisoned",
+          position: 0,
+          metadata: {},
+        };
+        const patch =
+          conflict === "target removal"
+            ? { seats: snapshot.seats.slice(0, -1) }
+            : { gameTokens: [competing] };
+        const other = await patchStorytellerViaApi(
+          actor,
+          joinCode,
+          version,
+          patch,
+        );
+        expect(other.status()).toBe(200);
+        await route.continue();
+      },
+      { times: 1 },
+    );
+
+    const rejected = page.waitForResponse(
+      (r) => r.request().method() === "PATCH" && r.status() === 409,
+    );
+    const players = page.locator(".canvas-player-position .player-token");
+    await players.last().click();
+    await rejected;
+    const step = night.getByRole("button", { name: /Poisoner/ });
+    if (conflict === "target removal") {
+      await expect(players).toHaveCount(6);
+      await expect(step).toHaveAttribute("aria-pressed", "false");
+    } else {
+      await expect
+        .poll(async () => {
+          const saved = await getStorytellerSnapshot(actor, joinCode);
+          return saved.gameTokens;
+        })
+        .toMatchObject([{ label: "Poisoned", seatId: target.id }]);
+      await expect(step).toHaveAttribute("aria-pressed", "true");
+    }
+  });
+}
 
 test("@tablet reminder placement yields the full board and restores Night Order", async ({
   createActor,

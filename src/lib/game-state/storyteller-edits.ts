@@ -12,6 +12,10 @@ import type {
   StorytellerPatch,
   StorytellerSnapshot,
 } from "@/lib/game-data/types";
+import {
+  getReminderDefinitionForToken,
+  getReminderForPlacement,
+} from "@/lib/reminders";
 import { isDisplacedBluff } from "./demon-bluffs";
 import {
   normalizeReminderOrders,
@@ -169,10 +173,31 @@ export function patchForEdit(
     );
     for (const id of tokens?.removed ?? []) inventory.delete(id);
     const changed = tokens?.changed ?? [];
-    for (const token of changed) inventory.set(token.id, token);
     const seatIds = new Set(
       (patch.seats ?? current.seats).map((seat) => seat.id),
     );
+    for (const token of changed) {
+      if (token.tokenType !== "reminder" || !token.seatId) {
+        inventory.set(token.id, token);
+        continue;
+      }
+      if (!seatIds.has(token.seatId)) continue;
+      // Another tab may have used the last copy. Recycle its slot, keeping
+      // the queued ID so later moves and deletions still target this reminder.
+      const copy =
+        inventory.get(token.id) ??
+        getReminderForPlacement(
+          [...inventory.values()],
+          getReminderDefinitionForToken(token),
+          token.seatId,
+        );
+      if (!copy) continue;
+      if (copy !== "new" && copy.id !== token.id) inventory.delete(copy.id);
+      inventory.set(token.id, {
+        ...token,
+        position: copy === "new" ? inventory.size : copy.position,
+      });
+    }
     const next = normalizeReminderOrders(
       reconcilePlayerPositions([...inventory.values()], changed).filter(
         (token) =>
