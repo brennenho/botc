@@ -12,6 +12,7 @@ type CircularReminderLayoutOptions = {
 
 export type ReminderLayoutOptions = {
   boardSize: { width: number; height: number };
+  compactRows?: boolean;
   staggerRows?: boolean;
   playerSize: number;
   reminderSize: number;
@@ -103,6 +104,7 @@ export function getReminderSlotPositions({
   playerPosition,
   count,
   boardSize,
+  compactRows,
   staggerRows,
   playerSize,
   reminderSize,
@@ -113,13 +115,19 @@ export function getReminderSlotPositions({
 
   const deltaX = ((playerPosition.x - 50) / 100) * boardSize.width;
   const deltaY = ((playerPosition.y - 50) / 100) * boardSize.height;
-  // On a shallow oval, point into the gap between rows and stagger opposing
-  // reminders by half a slot each. The two ends still point toward the center.
+  const singleInRow = compactRows && count === 1;
+  // On short boards even paired seats can be within a player radius of the
+  // midline. Only treat a lone reminder as an end slot close to the midline.
+  const endTolerance = singleInRow ? clearance : playerSize / 2;
   let outwardAngle = (Math.atan2(deltaY, deltaX) * 180) / Math.PI;
-  if (staggerRows && Math.abs(deltaY) > playerSize / 2) {
+  if (staggerRows && Math.abs(deltaY) > endTolerance) {
+    // Opposite seats share a column, so shift each reminder by half a slot.
     const radius = playerSize / 2 + clearance + reminderSize / 2;
     const offset = Math.asin((reminderSize + gap) / (2 * radius));
     outwardAngle = Math.sign(deltaY) * 90 - (offset * 180) / Math.PI;
+  } else if (singleInRow) {
+    // With an odd seat count, or at either end, each seat has its own column.
+    outwardAngle = deltaY < 0 ? -90 : 90;
   }
 
   return Array.from({ length: count }, (_, index) => {
@@ -142,12 +150,7 @@ export function getReminderSlotPositions({
 export function findReminderSnapTarget({
   dropPosition,
   players,
-  boardSize,
-  staggerRows,
-  playerSize,
-  reminderSize,
-  clearance,
-  gap,
+  ...geometry
 }: ReminderLayoutOptions & {
   dropPosition: CanvasPosition;
   players: {
@@ -156,6 +159,7 @@ export function findReminderSnapTarget({
     anchoredReminderCount: number;
   }[];
 }): ReminderSnapTarget | null {
+  const { boardSize, playerSize, reminderSize, clearance } = geometry;
   const dropPixels = {
     x: (dropPosition.x / 100) * boardSize.width,
     y: (dropPosition.y / 100) * boardSize.height,
@@ -182,14 +186,9 @@ export function findReminderSnapTarget({
   if (!nearestPlayer) return null;
 
   const slots = getReminderSlotPositions({
+    ...geometry,
     playerPosition: nearestPlayer.position,
     count: nearestPlayer.anchoredReminderCount + 1,
-    boardSize,
-    staggerRows,
-    playerSize,
-    reminderSize,
-    clearance,
-    gap,
   });
   let order = 0;
   let nearestDistance = Number.POSITIVE_INFINITY;

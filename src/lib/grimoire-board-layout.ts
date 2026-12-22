@@ -72,13 +72,12 @@ export function getGrimoireBoardLayout({
   const reminderSize = compact
     ? Math.max(38, Math.min(54, playerSize * 0.72))
     : Math.max(60, Math.min(72, playerSize * 0.64));
+  const denseRows =
+    fittedLayout?.density === "dense" && boardSize.width > boardSize.height;
   const geometry = {
     boardSize,
-    // Only even seat counts have reminders directly opposite one another.
-    staggerRows:
-      fittedLayout?.density === "dense" &&
-      boardSize.width > boardSize.height &&
-      seats.length % 2 === 0,
+    compactRows: compact && denseRows,
+    staggerRows: denseRows && seats.length % 2 === 0,
     playerSize,
     reminderSize,
     clearance: Math.max(10, playerSize * 0.1),
