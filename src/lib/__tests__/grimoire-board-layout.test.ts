@@ -88,32 +88,40 @@ describe("grimoire board layout", () => {
     expect(free.metadata.canvasPosition).toEqual({ x: 20, y: 40 });
   });
 
-  it("leaves room for reminders on opposite sides of a short board", () => {
-    const boardSize = { width: 844, height: 390 };
-    const seats = Array.from({ length: 20 }, (_, i) =>
-      createSeat(i, { createId: () => String(i) }),
-    );
-    const board = getGrimoireBoardLayout({
-      seats,
-      gameTokens: [reminder("north", "0", 0), reminder("south", "10", 0)],
-      redacted: false,
-      compact: true,
-      boardSize,
-      fittedLayout: getTownCircleLayout({
+  it.each([
+    [844, 390, 20, 1, 11],
+    [844, 390, 20, 5, 6],
+    [812, 375, 15, 1, 8],
+    [740, 360, 11, 1, 6],
+  ])(
+    "separates reminders at %i × %i with %i players on seats %i and %i",
+    (width, height, count, first, second) => {
+      const boardSize = { width, height };
+      const seats = Array.from({ length: count }, (_, i) =>
+        createSeat(i, { createId: () => String(i + 1) }),
+      );
+      const board = getGrimoireBoardLayout({
+        seats,
+        gameTokens: [
+          reminder("a", String(first), 0),
+          reminder("b", String(second), 0),
+        ],
+        redacted: false,
+        compact: true,
         boardSize,
-        seatCount: seats.length,
-        insets: STORYTELLER_BOARD_INSETS,
-      }),
-    });
-    const north = board.reminderPositions.get("north")!;
-    const south = board.reminderPositions.get("south")!;
-    expect(
-      Math.hypot(
-        ((north.x - south.x) * boardSize.width) / 100,
-        ((north.y - south.y) * boardSize.height) / 100,
-      ),
-    ).toBeGreaterThanOrEqual(board.geometry.reminderSize);
-  });
+        fittedLayout: getTownCircleLayout({
+          boardSize,
+          seatCount: seats.length,
+          insets: STORYTELLER_BOARD_INSETS,
+        }),
+      });
+      const a = board.reminderPositions.get("a")!;
+      const b = board.reminderPositions.get("b")!;
+      expect(
+        Math.hypot(((a.x - b.x) * width) / 100, ((a.y - b.y) * height) / 100),
+      ).toBeGreaterThanOrEqual(board.geometry.reminderSize);
+    },
+  );
 
   it("breaks tied anchor orders by token position without changing render order", () => {
     const gameTokens = [
