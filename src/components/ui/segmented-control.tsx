@@ -39,7 +39,7 @@ export function SegmentedControl<T extends string>({
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "h-8 rounded-[var(--radius-control)] px-3 text-xs font-medium text-[var(--control-text-muted)] transition-colors",
+            "h-8 rounded-[var(--radius-control)] px-3 text-xs font-medium text-[var(--control-text-muted)]",
             value === option.value &&
               "bg-[var(--control-secondary-bg-hover)] text-[var(--control-text)] shadow-[var(--shadow-control-selected)]",
           )}
