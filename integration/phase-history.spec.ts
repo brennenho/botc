@@ -6,6 +6,30 @@ import {
   test,
 } from "./fixtures/multiplayer";
 
+test("@tablet Game keeps its active tab while closing and Hide removes it immediately", async ({
+  createActor,
+}) => {
+  const storyteller = await createActor();
+  const { snapshot } = await createGameViaApi(storyteller);
+  const { page } = storyteller;
+  await page.goto(`/game/${snapshot.game.joinCode}/storyteller`);
+  const game = page.getByRole("button", { name: "Game", exact: true });
+  await game.click();
+  await page.getByRole("tab", { name: "History" }).click();
+
+  // Hold the exit so the assertions don't race the 200ms slide.
+  await page.addStyleTag({
+    content: ".side-sheet[data-ending-style] { transition-delay: 30s }",
+  });
+  await game.click();
+  const closing = page.locator(".side-sheet[data-ending-style]");
+  await expect(closing.locator(".modal-heading")).toHaveText("Game");
+  await expect(closing.getByText("No game events yet.")).toBeVisible();
+
+  await page.getByRole("switch", { name: "Hide" }).click();
+  await expect(page.locator(".side-sheet")).toHaveCount(0);
+});
+
 test("@tablet Night order keeps its place when the storyteller returns to Game", async ({
   createActor,
 }) => {

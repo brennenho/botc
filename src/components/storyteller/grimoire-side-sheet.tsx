@@ -1,7 +1,7 @@
 "use client";
 
 import { Pin } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import {
   CharacterReference,
@@ -40,7 +40,7 @@ const panelTitles = {
 export type GrimoirePanel = keyof typeof panelTitles | null;
 
 export function GrimoireSideSheet({
-  panel,
+  panel: openPanel,
   phaseControls,
   gameView,
   keepGameMounted,
@@ -109,14 +109,19 @@ export function GrimoireSideSheet({
   onChooseRevealRole: (heading: RoleRevealHeading) => void;
 }) {
   const nightOrderScrollTop = useRef(0);
+  // Base UI keeps the sheet mounted during exit. Remember only its panel key.
+  const [panel, setPanel] = useState<NonNullable<GrimoirePanel>>(
+    openPanel ?? "players",
+  );
+  if (openPanel && openPanel !== panel) setPanel(openPanel);
 
   return (
     <Sheet
-      open={panel !== null}
+      open={openPanel !== null}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={panelTitles[panel ?? "players"]}
+      title={panelTitles[panel]}
       suspended={suspended}
       modal={false}
       backdrop={false}
@@ -139,7 +144,7 @@ export function GrimoireSideSheet({
     >
       <div className="sheet-panel" hidden={panel !== "players"}>
         <RosterPanel
-          shortcutsEnabled={shortcutsEnabled && panel === "players"}
+          shortcutsEnabled={shortcutsEnabled && openPanel === "players"}
           editionId={editionId}
           seats={seats}
           gameTokens={gameTokens}
@@ -163,7 +168,7 @@ export function GrimoireSideSheet({
             phaseControls={phaseControls}
             events={events}
             scrollTopRef={nightOrderScrollTop}
-            shortcutsEnabled={shortcutsEnabled && panel === "game"}
+            shortcutsEnabled={shortcutsEnabled && openPanel === "game"}
             editionId={editionId}
             seats={seats}
             gameTokens={gameTokens}
