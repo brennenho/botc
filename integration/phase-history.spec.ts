@@ -95,10 +95,9 @@ test("@tablet starting mid-game and stepping back update open history and player
   const dayColor = await phaseLabel.evaluate(
     (label) => getComputedStyle(label).color,
   );
-  const playerBoard = player.page.locator(".grimoire-board");
-  const dayBackground = await playerBoard.evaluate(
-    (board) => getComputedStyle(board).backgroundImage,
-  );
+  const playerBoard = player.page.locator(".grimoire-workspace");
+  const wash = { pseudo: "before" } as const;
+  await expect(playerBoard).toHaveCSS("opacity", "0", wash);
   await expect(
     observer.getByRole("button", { name: "Begin Night 4" }),
   ).toBeHidden();
@@ -114,16 +113,12 @@ test("@tablet starting mid-game and stepping back update open history and player
   );
   await expect(playerEdition.locator(".lucide-moon")).toBeVisible();
   await expect(phaseLabel).toHaveCSS("color", dayColor);
-  const nightBackground = await playerBoard.evaluate(
-    (board) => getComputedStyle(board).backgroundImage,
-  );
-  expect(nightBackground).not.toBe(dayBackground);
-  await expect(page.locator(".grimoire-board")).toHaveCSS(
-    "background-image",
-    nightBackground,
-  );
+  for (const board of [playerBoard, page.locator(".grimoire-workspace")]) {
+    await expect(board).toHaveCSS("background-image", /radial-gradient/, wash);
+    await expect(board).toHaveCSS("opacity", "1", wash);
+  }
   await player.page.getByRole("switch", { name: "Hide" }).click();
-  await expect(playerBoard).toHaveCSS("background-image", dayBackground);
+  await expect(playerBoard).toHaveCSS("content", "none", wash);
 });
 
 test("@tablet Storyteller tracks phases and each night starts a fresh checklist", async ({

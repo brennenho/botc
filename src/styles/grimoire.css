@@ -219,17 +219,31 @@
   width: 100%;
   height: 100svh;
   padding: 0;
-  background: var(--parchment);
+  background-color: var(--parchment);
+  background-image: url("/assets/grimoire-parchment.webp");
+  background-position: center;
+  background-size: cover;
   transition: width 200ms var(--ease-out);
 }
 
-.grimoire-workspace[data-phase="night"] {
-  --board-wash: radial-gradient(
+/* Hide removes data-phase, so the wash disappears immediately even mid-fade. */
+.grimoire-workspace[data-phase]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
     ellipse at center,
     rgb(65 77 136 / 6%) 15%,
     rgb(65 77 136 / 24%) 58%,
     rgb(65 77 136 / 47%)
   );
+  opacity: 0;
+  transition: opacity 240ms var(--ease-out);
+}
+
+.grimoire-workspace[data-phase="night"]::before {
+  opacity: 1;
 }
 
 .grimoire-frame {
@@ -250,11 +264,6 @@
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background-color: var(--parchment);
-  background-image:
-    var(--board-wash, none), url("/assets/grimoire-parchment.webp");
-  background-position: center;
-  background-size: cover;
   box-shadow: inset 0 0 52px rgb(78 48 19 / 23%);
 }
 
