@@ -158,7 +158,7 @@ export function useGrimoireView(
       return;
     }
     if (panel === openPanel && !pendingReminder) {
-      setView(board);
+      setView({ ...board, gameView: view.gameView });
       return;
     }
     if (guide && panel !== "script") showStep(panel);

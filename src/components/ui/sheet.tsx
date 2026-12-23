@@ -54,8 +54,8 @@ export function Sheet({
       viewportClassName="sheet-viewport"
       className={cn("side-sheet", suspended && "is-suspended", className)}
       initialFocus={titleRef}
-      inert={suspended || undefined}
-      aria-hidden={suspended || undefined}
+      inert={!open || suspended || undefined}
+      aria-hidden={!open || suspended || undefined}
       data-suspended={suspended ? "" : undefined}
     >
       <ModalHeader

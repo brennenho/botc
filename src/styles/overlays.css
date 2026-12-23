@@ -39,6 +39,29 @@
   box-shadow: var(--shadow-dialog);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .dialog-backdrop[data-open] {
+    animation: dialog-backdrop-in var(--motion-fast) ease-out;
+  }
+
+  .parchment-dialog[data-open] {
+    animation: parchment-dialog-in var(--motion-standard) var(--ease-out);
+  }
+}
+
+@keyframes dialog-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes parchment-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 .parchment-dialog[data-size="sm"] {
   width: min(420px, 100%);
 }
