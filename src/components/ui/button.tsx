@@ -5,14 +5,14 @@ import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 
 const buttonVariants = cva(
-  "ui-button inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-transparent font-medium outline-none transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out disabled:pointer-events-none disabled:opacity-45",
+  "ui-button inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-transparent font-medium outline-none transition-[color,background-color,border-color,box-shadow,translate] duration-(--motion-fast) ease-out active:duration-0 disabled:pointer-events-none disabled:opacity-45",
   {
     variants: {
       variant: {
         primary:
-          "bg-[var(--control-primary-bg)] text-[var(--control-primary-text)] shadow-[var(--shadow-control-rest)] hover:-translate-y-px hover:bg-[var(--control-primary-bg-hover)] hover:shadow-[var(--shadow-control-hover)] active:translate-y-0 active:bg-[var(--control-primary-bg-hover)] active:shadow-[var(--shadow-control-pressed)]",
+          "bg-[var(--control-primary-bg)] text-[var(--control-primary-text)] shadow-[var(--shadow-control-rest)] motion-safe:hover:-translate-y-px hover:bg-[var(--control-primary-bg-hover)] hover:shadow-[var(--shadow-control-hover)] motion-safe:active:translate-y-0 active:bg-[var(--control-primary-bg-hover)] active:shadow-[var(--shadow-control-pressed)]",
         secondary:
-          "border-[var(--control-border)] bg-[var(--control-secondary-bg)] text-[var(--control-text)] shadow-[var(--shadow-control-rest)] hover:-translate-y-px hover:bg-[var(--control-secondary-bg-hover)] hover:shadow-[var(--shadow-control-hover)] active:translate-y-0 active:bg-[var(--control-secondary-bg-hover)] active:shadow-[var(--shadow-control-pressed)]",
+          "border-[var(--control-border)] bg-[var(--control-secondary-bg)] text-[var(--control-text)] shadow-[var(--shadow-control-rest)] motion-safe:hover:-translate-y-px hover:bg-[var(--control-secondary-bg-hover)] hover:shadow-[var(--shadow-control-hover)] motion-safe:active:translate-y-0 active:bg-[var(--control-secondary-bg-hover)] active:shadow-[var(--shadow-control-pressed)]",
         tinted:
           "border-[var(--oxblood)]/25 bg-[var(--oxblood)]/12 text-[var(--oxblood-dark)] hover:bg-[var(--oxblood)]/18 active:bg-[var(--oxblood)]/24",
         quiet:

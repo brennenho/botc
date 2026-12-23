@@ -367,8 +367,17 @@
   transition: color var(--motion-standard) ease;
 }
 
-.entry-back:hover {
+@media (hover: hover) {
+  .entry-back:enabled:hover,
+  .entry-secondary-action:hover {
+    color: #3d2e25;
+  }
+}
+
+.entry-back:enabled:active,
+.entry-secondary-action:active {
   color: #3d2e25;
+  transition-duration: 0s;
 }
 
 .entry-back:disabled {
@@ -394,7 +403,7 @@
 .entry-step {
   width: min(580px, 100%);
   margin: 0 auto;
-  animation: entry-reveal 360ms ease both;
+  animation: entry-reveal var(--motion-slow) var(--ease-out) both;
 }
 
 .entry-action-heading h2 {
@@ -428,9 +437,11 @@
   stroke-width: 1.6;
 }
 
-.entry-install-button:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .entry-install-button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 .entry-step-heading h2 {
@@ -461,11 +472,9 @@
     inset 0 1px rgb(255 255 255 / 32%),
     0 1px 2px rgb(55 35 20 / 5%);
   text-align: left;
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms ease;
+  transition-property: border-color, background-color, box-shadow, transform;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-out);
 }
 
 .entry-action > svg:first-child {
@@ -499,11 +508,20 @@
   color: #827468;
 }
 
-.entry-action:hover {
-  border-color: rgb(112 53 55 / 35%);
-  background: rgb(255 253 246 / 50%);
-  box-shadow: 0 3px 9px rgb(54 34 19 / 7%);
-  transform: translateY(-0.5px);
+@media (hover: hover) {
+  .entry-action:hover {
+    border-color: rgb(112 53 55 / 35%);
+    background: rgb(255 253 246 / 50%);
+    box-shadow: 0 3px 9px rgb(54 34 19 / 7%);
+    transform: translateY(-1px);
+  }
+}
+
+.entry-action:active {
+  background: rgb(255 253 246 / 60%);
+  box-shadow: var(--shadow-control-pressed);
+  transform: none;
+  transition-duration: 0s;
 }
 
 .entry-action:focus-visible,
@@ -534,13 +552,20 @@
   outline: none;
   background: transparent;
   transition:
-    color 150ms ease,
-    transform 150ms ease;
+    color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
 }
 
-.entry-edition:hover {
-  color: rgb(43 32 26 / 82%);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .entry-edition:where(:enabled):hover {
+    color: rgb(43 32 26 / 82%);
+    transform: translateY(-1px);
+  }
+}
+
+.entry-edition:where(:enabled):active {
+  transform: scale(0.985);
+  transition-duration: 0s;
 }
 
 .entry-edition-art {
@@ -557,8 +582,8 @@
   opacity: 0.42;
   filter: saturate(0.58);
   transition:
-    filter 170ms ease,
-    opacity 170ms ease;
+    filter var(--motion-standard) ease,
+    opacity var(--motion-standard) ease;
 }
 
 .entry-edition.is-selected {
@@ -590,7 +615,7 @@
   content: "";
   background: #7a383a;
   transform: translateX(-50%);
-  transition: width 170ms ease;
+  transition: width var(--motion-standard) var(--ease-out);
 }
 
 .entry-edition.is-selected strong::after {
@@ -669,16 +694,13 @@
 }
 
 .entry-player-stepper button {
+  --control-text-muted: #62564b;
+  --control-text: #2e221c;
+  --control-hover: rgb(66 45 31 / 7%);
+
   min-width: 36px;
   height: 38px;
   border-radius: 0;
-  color: #62564b;
-  background: transparent;
-}
-
-.entry-player-stepper button:hover {
-  color: #2e221c;
-  background: rgb(66 45 31 / 7%);
 }
 
 .entry-player-stepper button:disabled {
@@ -720,16 +742,18 @@
 }
 
 .entry-open-button,
-.entry-join-form button {
-  min-width: 170px;
-  color: #fffaf0;
-  background: #643034;
-  box-shadow: 0 3px 9px rgb(67 34 28 / 16%);
+.entry-join-form button,
+.entry-invitation-actions .ui-button {
+  --control-primary-bg: #643034;
+  --control-primary-bg-hover: #512529;
+  --control-primary-text: #fffaf0;
+  --shadow-control-rest: 0 3px 9px rgb(67 34 28 / 16%);
+  --shadow-control-hover: var(--shadow-control-rest);
 }
 
-.entry-open-button:hover,
-.entry-join-form button:hover {
-  background: #512529;
+.entry-open-button,
+.entry-join-form button {
+  min-width: 170px;
 }
 
 .entry-open-button svg,
@@ -854,10 +878,6 @@
   transition: color var(--motion-standard) ease;
 }
 
-.entry-secondary-action:hover {
-  color: #3d2e25;
-}
-
 .entry-secondary-action svg {
   width: 13px;
   height: 13px;
@@ -883,13 +903,6 @@
 
 .entry-invitation-actions .ui-button {
   width: 100%;
-  color: #fffaf0;
-  background: #643034;
-  box-shadow: 0 3px 9px rgb(67 34 28 / 16%);
-}
-
-.entry-invitation-actions .ui-button:hover {
-  background: #512529;
 }
 
 .entry-community {
@@ -1504,6 +1517,10 @@
   .entry-action,
   .entry-edition {
     transition: none;
+
+    &:is(:hover, :active) {
+      transform: none;
+    }
   }
 
   .entry-character-sheets::before,
@@ -1593,8 +1610,14 @@
   text-align: left;
 }
 
-.entry-library-preset:is(:hover, [aria-pressed="true"]) {
+.entry-library-preset:is(:active, [aria-pressed="true"]) {
   background: rgb(114 64 42 / 7%);
+}
+
+@media (hover: hover) {
+  .entry-library-preset:hover {
+    background: rgb(114 64 42 / 7%);
+  }
 }
 
 .entry-library-preset:focus-visible {

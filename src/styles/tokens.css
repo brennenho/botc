@@ -95,6 +95,7 @@
   --text-title-sm: 26px;
   --motion-fast: 120ms;
   --motion-standard: 150ms;
+  --motion-slow: 200ms;
   --ease-out: cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 
@@ -154,18 +155,27 @@
     transform var(--motion-fast) var(--ease-out);
 }
 
-.tactile-action:hover.tactile-surface,
-.tactile-action:hover .tactile-surface {
-  box-shadow: var(--tactile-shadow-hover);
-  filter: brightness(1.015);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .tactile-action:hover.tactile-surface,
+  .tactile-action:hover .tactile-surface {
+    box-shadow: var(--tactile-shadow-hover);
+    filter: brightness(1.015);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-1px);
+    }
+  }
 }
 
 .tactile-action:active.tactile-surface,
 .tactile-action:active .tactile-surface {
   box-shadow: var(--tactile-shadow-active);
   filter: brightness(0.99);
-  transform: translateY(0) scale(0.985);
+  transition-duration: 0s;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.985);
+  }
 }
 
 .tactile-action:focus-visible.tactile-surface,
@@ -177,6 +187,7 @@
 
 .tactile-action:disabled.tactile-surface,
 .tactile-action:disabled .tactile-surface {
+  box-shadow: var(--tactile-shadow-rest);
   filter: none;
   transform: none;
 }
