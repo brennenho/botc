@@ -128,7 +128,7 @@ export function JoinGameForm({
             <div className="entry-invitation-actions">
               <Button size="lg" onClick={leaveInvitation}>
                 Back to game options
-                <ArrowRight aria-hidden="true" />
+                <ArrowRight className="nav-arrow" aria-hidden="true" />
               </Button>
             </div>
           </div>
@@ -197,7 +197,7 @@ export function JoinGameForm({
                 disabled={!canJoin}
               >
                 <span>Join game</span>
-                <ArrowRight aria-hidden="true" />
+                <ArrowRight className="nav-arrow" aria-hidden="true" />
               </Button>
             </form>
 

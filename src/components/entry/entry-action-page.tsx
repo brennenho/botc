@@ -38,7 +38,7 @@ export function EntryActionPage({
               disabled={pending}
               onClick={onBack}
             >
-              <ArrowLeft aria-hidden="true" />
+              <ArrowLeft className="nav-arrow" aria-hidden="true" />
               {browsingScripts ? "Back to setup" : "Back to game options"}
             </button>
           )}

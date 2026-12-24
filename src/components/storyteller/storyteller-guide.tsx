@@ -301,7 +301,12 @@ export function StorytellerGuide({
           >
             {next ? (
               <>
-                <span>Next</span> <ArrowRight aria-hidden="true" size={14} />
+                <span>Next</span>
+                <ArrowRight
+                  className="nav-arrow"
+                  aria-hidden="true"
+                  size={14}
+                />
               </>
             ) : (
               "Finish guide"

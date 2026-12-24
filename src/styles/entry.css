@@ -348,6 +348,7 @@
 }
 
 .entry-back {
+  --arrow-shift: -3px;
   position: absolute;
   top: 0;
   left: 0;
@@ -501,7 +502,7 @@
   line-height: 1.4;
 }
 
-.entry-action-arrow {
+.entry-action > .nav-arrow {
   width: 17px;
   height: 17px;
   justify-self: end;
