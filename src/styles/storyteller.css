@@ -627,33 +627,23 @@
 }
 
 .night-phase-footer {
-  flex: none;
-  border-top: 1px solid var(--control-border);
-  background: var(--parchment-light);
-}
-
-.night-phase-actions,
-.night-start-form:not([hidden]) {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 6px 10px;
+  border-top: 1px solid var(--control-border);
+  background: var(--parchment-light);
 }
 
-.night-phase-actions button {
+.night-phase-footer button {
   min-height: 44px;
   padding-inline: 10px;
 }
 
-.night-phase-actions button:first-child {
-  margin-right: auto;
-}
-
-.night-start-form label {
-  display: grid;
-  gap: 2px;
-  font-size: 12px;
+.night-phase-footer button:last-child {
+  margin-inline-start: auto;
 }
 
 .night-controls {

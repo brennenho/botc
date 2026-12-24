@@ -16,7 +16,7 @@ import {
 
 const guideSteps = ["players", "token", "arrange", "info", "game"] as const;
 export type GuideStep = (typeof guideSteps)[number];
-export type GuideTarget = GuideStep | "history" | "start";
+export type GuideTarget = GuideStep | "history";
 
 export type PendingReminder = ReminderDefinition & {
   nightStep?: NightOrderStep;
@@ -37,7 +37,7 @@ type GrimoireView = {
 };
 
 const board: GrimoireView = {
-  gameView: { tab: "night", showStartForm: false },
+  gameView: "night",
   openPanel: null,
   selectedSeatId: null,
   selectedReminderId: null,
@@ -77,10 +77,8 @@ export function useGrimoireView(
   function getGuideTarget(): GuideTarget | null {
     if (activePanel === "script" || pendingReminder || selectedReminder)
       return null;
-    if (guideStep === "game" && sheetVisible) {
-      if (view.gameView.tab === "history") return "history";
-      if (view.gameView.showStartForm && game.phase === "setup") return "start";
-    }
+    if (guideStep === "game" && sheetVisible && view.gameView === "history")
+      return "history";
     return guideStep ?? null;
   }
 

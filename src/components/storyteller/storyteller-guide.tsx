@@ -156,16 +156,6 @@ function guideContent(
           </>
         ),
       };
-    case "start":
-      return {
-        title: "Start mid-game",
-        body: (
-          <>
-            Choose <strong>Day</strong> or <strong>Night</strong>, enter the
-            number, then select <strong>Start tracking</strong>.
-          </>
-        ),
-      };
     case "game": {
       if (!panelOpen)
         return {
@@ -221,7 +211,7 @@ export function StorytellerGuide({
   onStep: (step: GuideStep) => void;
   onDismiss: () => void;
 }) {
-  const step = target === "history" || target === "start" ? "game" : target;
+  const step = target === "history" ? "game" : target;
   const index = steps.indexOf(step);
   const player = seats.find((seat) => seat.id === selectedSeatId);
   const { title, body } = guideContent(target, game, seats, panelOpen, player);

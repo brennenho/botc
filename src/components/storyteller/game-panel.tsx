@@ -192,10 +192,7 @@ function GameHistory({ events }: { events: GameEvent[] }) {
   );
 }
 
-export type GamePanelView = {
-  tab: "night" | "history";
-  showStartForm: boolean;
-};
+export type GamePanelView = "night" | "history";
 
 export function GamePanel({
   view,
@@ -213,10 +210,10 @@ export function GamePanel({
   return (
     <Tabs
       label="Game views"
-      value={view.tab}
+      value={view}
       onValueChange={(nextView) => {
         if (nightOrder.pendingReminder) nightOrder.onCancelReminderPlacement();
-        onViewChange({ ...view, tab: nextView });
+        onViewChange(nextView);
       }}
       tabs={[
         {
@@ -227,15 +224,9 @@ export function GamePanel({
             <>
               <NightOrderPanel
                 {...nightOrder}
-                shortcutsEnabled={shortcutsEnabled && view.tab === "night"}
+                shortcutsEnabled={shortcutsEnabled && view === "night"}
               />
-              <NightPhaseControls
-                {...phaseControls}
-                showStartForm={view.showStartForm}
-                onShowStartFormChange={(showStartForm) =>
-                  onViewChange({ ...view, showStartForm })
-                }
-              />
+              <NightPhaseControls {...phaseControls} />
             </>
           ),
         },
