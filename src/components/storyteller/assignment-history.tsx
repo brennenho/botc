@@ -60,7 +60,7 @@ export function AssignmentHistory({
             {assignments.length} {summary}
           </strong>
           <ChevronRight
-            className="size-3.5 shrink-0 text-[var(--ink-muted)] group-open:rotate-90"
+            className="size-3.5 shrink-0 text-[var(--ink-muted)] transition-transform duration-(--motion-standard) ease-(--ease-out) group-open:rotate-90"
             aria-hidden="true"
           />
           {time}
