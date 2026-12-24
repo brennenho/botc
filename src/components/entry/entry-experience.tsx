@@ -84,10 +84,7 @@ export function EntryExperience({
                     <strong>Storyteller</strong>
                     <small>Start and manage a new game</small>
                   </span>
-                  <ArrowRight
-                    className="entry-action-arrow"
-                    aria-hidden="true"
-                  />
+                  <ArrowRight className="nav-arrow" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -99,10 +96,7 @@ export function EntryExperience({
                     <strong>Player</strong>
                     <small>Join with your storyteller’s game code</small>
                   </span>
-                  <ArrowRight
-                    className="entry-action-arrow"
-                    aria-hidden="true"
-                  />
+                  <ArrowRight className="nav-arrow" aria-hidden="true" />
                 </button>
               </div>
 

@@ -38,12 +38,15 @@ export function Select<Value extends string>({
         render={
           <Button
             variant={variant}
-            className={cn("justify-between px-3", className)}
+            className={cn("group/select justify-between px-3", className)}
           />
         }
       >
         <BaseSelect.Value />
-        <ChevronDown aria-hidden="true" className="size-3.5" />
+        <ChevronDown
+          aria-hidden="true"
+          className="size-3.5 transition-transform duration-(--motion-standard) ease-(--ease-out) group-aria-expanded/select:rotate-180"
+        />
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
         <BaseSelect.Positioner

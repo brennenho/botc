@@ -33,7 +33,8 @@ const listClassName =
 function tabClassName(active: boolean) {
   return cn(
     "flex min-h-11 flex-1 items-center justify-center border-b-2 border-transparent px-3 text-[13px] font-semibold whitespace-nowrap text-[var(--ink-muted)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--oxblood)]",
-    active && "border-[var(--oxblood)] text-[var(--oxblood)]",
+    active &&
+      "text-[var(--oxblood)] aria-[current=page]:border-[var(--oxblood)]",
   );
 }
 
@@ -80,7 +81,7 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
       <BaseTabs.List
         aria-label={label}
         activateOnFocus
-        className={listClassName}
+        className={cn(listClassName, "relative")}
       >
         {tabs.map((tab) => (
           <BaseTabs.Tab
@@ -92,6 +93,7 @@ export function Tabs<Value extends string>(props: TabsProps<Value>) {
             {tab.label}
           </BaseTabs.Tab>
         ))}
+        <BaseTabs.Indicator className="pointer-events-none absolute bottom-0 left-0 w-(--active-tab-width) translate-x-(--active-tab-left) border-b-2 border-[var(--oxblood)] transition-transform duration-(--motion-standard) ease-(--ease-out)" />
       </BaseTabs.List>
       {tabs.map((tab) => (
         <BaseTabs.Panel

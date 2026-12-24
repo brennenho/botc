@@ -138,6 +138,22 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .nav-arrow {
+    transition: translate var(--motion-standard) var(--ease-out);
+  }
+
+  button:enabled:focus-visible > .nav-arrow {
+    translate: var(--arrow-shift, 3px);
+  }
+
+  @media (hover: hover) {
+    button:enabled:hover > .nav-arrow {
+      translate: var(--arrow-shift, 3px);
+    }
+  }
+}
+
 /* Shared interaction language: elevation indicates action; rings indicate focus. */
 .tactile-action {
   --tactile-shadow-rest: var(--shadow-tactile-rest);

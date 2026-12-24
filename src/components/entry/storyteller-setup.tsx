@@ -259,7 +259,7 @@ export function StorytellerSetup({
             disabled={!validCount}
           >
             <span>Open grimoire</span>
-            <ArrowRight aria-hidden="true" />
+            <ArrowRight className="nav-arrow" aria-hidden="true" />
           </Button>
         </div>
       </section>
