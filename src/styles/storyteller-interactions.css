@@ -265,11 +265,9 @@
 .player-token-cluster.is-dragging .player-token,
 .reminder-token-control.is-dragging .reminder-token-face {
   box-shadow: var(--shadow-tactile-drag);
-  filter: brightness(1.03);
-
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(-2px) scale(1.015);
-  }
+  filter: none;
+  transform: none;
+  transition-duration: var(--motion-fast);
 }
 
 .reminder-token-control.is-dragging .reminder-token-clear {
