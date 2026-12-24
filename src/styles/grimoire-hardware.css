@@ -374,6 +374,7 @@
   --player-token-border-color: rgb(82 68 47 / 42%);
 
   cursor: default;
+  transition: none;
 }
 
 .player-token.is-redacted:hover,

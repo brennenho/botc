@@ -156,7 +156,15 @@ test("@smoke Hide conceals private and Traveller roles from the accessibility tr
   await expect(ownToken).toHaveAccessibleName(/Alice, Chef/);
   await expect(openSeat).toHaveAccessibleName("Seat 2 Open, Thief, Traveller");
 
+  // Hold any border transition so a lingering alignment color can't escape the check.
+  await page.addStyleTag({
+    content: ".player-token.is-redacted { transition-delay: 30s }",
+  });
+  const alignmentColor = await ownToken.evaluate(
+    (token) => getComputedStyle(token).borderTopColor,
+  );
   await hide.click();
+  await expect(ownToken).not.toHaveCSS("border-top-color", alignmentColor);
   await expect(page.getByLabel("Your Character")).toContainText(
     "Screen Hidden",
   );
