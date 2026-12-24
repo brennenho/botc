@@ -269,8 +269,11 @@
   transform: scale(1) rotate(0deg);
 }
 
-.invite-copy-glyph-check {
+.invite-code-copy .invite-copy-glyph-check {
   color: var(--brass-dark);
+}
+
+.invite-copy-glyph-check {
   opacity: 0;
   transform: scale(0.72) rotate(-8deg);
 }

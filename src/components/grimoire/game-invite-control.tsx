@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Link2, Share2 } from "lucide-react";
+import { Check, Copy, Link2, Share2, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -14,6 +14,25 @@ import { trackEvent } from "@/lib/observability/client";
 
 type ActorRole = "storyteller" | "player";
 type CopiedValue = "link" | "code" | null;
+
+function CopyGlyph({
+  icon: Icon,
+  copied,
+}: {
+  icon: LucideIcon;
+  copied: boolean;
+}) {
+  return (
+    <span
+      className="invite-copy-glyph"
+      data-copied={copied || undefined}
+      aria-hidden="true"
+    >
+      <Icon className="invite-copy-glyph-copy" />
+      <Check className="invite-copy-glyph-check" />
+    </span>
+  );
+}
 
 async function writeToClipboard(value: string) {
   if (navigator.clipboard?.writeText) {
@@ -194,14 +213,7 @@ export function GameInviteControl({
                   className="invite-code-copy"
                   onClick={() => void copyJoinCode()}
                 >
-                  <span
-                    className="invite-copy-glyph"
-                    data-copied={copiedValue === "code" || undefined}
-                    aria-hidden="true"
-                  >
-                    <Copy className="invite-copy-glyph-copy" />
-                    <Check className="invite-copy-glyph-check" />
-                  </span>
+                  <CopyGlyph icon={Copy} copied={copiedValue === "code"} />
                 </IconButton>
               </div>
             </div>
@@ -212,12 +224,11 @@ export function GameInviteControl({
               disabled={!invitationUrl}
               onClick={() => void copyInvitationLink()}
             >
-              {copiedValue === "link" ? (
-                <Check aria-hidden="true" />
-              ) : (
-                <Link2 aria-hidden="true" />
-              )}
-              {copiedValue === "link" ? "Link copied" : "Copy link"}
+              <CopyGlyph icon={Link2} copied={copiedValue === "link"} />
+              <span className="grid *:col-start-1 *:row-start-1 *:aria-hidden:invisible">
+                <span aria-hidden={copiedValue === "link"}>Copy link</span>
+                <span aria-hidden={copiedValue !== "link"}>Link copied</span>
+              </span>
             </Button>
 
             {canShare ? (
