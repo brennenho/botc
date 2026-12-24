@@ -58,7 +58,7 @@ test("@tablet Night order keeps its place when the storyteller returns to Game",
   await expect(checklist).toHaveJSProperty("scrollTop", position);
 });
 
-test("@tablet starting mid-game and stepping back update open history and player views", async ({
+test("@tablet advancing and stepping back update open history and player views", async ({
   createActor,
 }) => {
   const storyteller = await createActor();
@@ -79,15 +79,12 @@ test("@tablet starting mid-game and stepping back update open history and player
   }
   await observer.getByRole("tab", { name: "History" }).click();
   await expect(observer.getByText("No game events yet.")).toBeVisible();
-  await page.getByText("Start mid-game").click();
-  await page.getByRole("combobox", { name: "Phase" }).click();
-  await page.getByRole("option", { name: "Day", exact: true }).click();
-  await page.getByLabel("Number", { exact: true }).fill("3");
-  await page.getByRole("button", { name: "Start tracking" }).click();
+  await page.getByRole("button", { name: "Begin Night 1" }).click();
+  await page.getByRole("button", { name: "Begin Day 1" }).click();
   await expect(
     observer.getByRole("list", { name: "Game history" }).getByRole("heading"),
-  ).toHaveText(["Day 3"], { timeout: 20_000 });
-  await expect(playerEdition.getByText("Day 3", { exact: true })).toBeVisible({
+  ).toHaveText(["Day 1", "Night 1"], { timeout: 20_000 });
+  await expect(playerEdition.getByText("Day 1", { exact: true })).toBeVisible({
     timeout: 20_000,
   });
   await expect(playerEdition.locator(".lucide-sun")).toBeVisible();
@@ -99,14 +96,14 @@ test("@tablet starting mid-game and stepping back update open history and player
   const wash = { pseudo: "before" } as const;
   await expect(playerBoard).toHaveCSS("opacity", "0", wash);
   await expect(
-    observer.getByRole("button", { name: "Begin Night 4" }),
+    observer.getByRole("button", { name: "Begin Night 2" }),
   ).toBeHidden();
   await observer.getByRole("tab", { name: "Night order" }).click();
   await expect(
-    observer.getByRole("button", { name: "Begin Night 4" }),
+    observer.getByRole("button", { name: "Begin Night 2" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Back to Night 3" }).click();
-  await expect(playerEdition.getByText("Night 3", { exact: true })).toBeVisible(
+  await page.getByRole("button", { name: "Back to Night 1" }).click();
+  await expect(playerEdition.getByText("Night 1", { exact: true })).toBeVisible(
     {
       timeout: 20_000,
     },
@@ -138,9 +135,11 @@ test("@tablet Storyteller tracks phases and each night starts a fresh checklist"
   const nightOrder = views.getByRole("tab", { name: "Night order" });
   const history = views.getByRole("tab", { name: "History" });
   await expect(nightOrder).toHaveAttribute("aria-selected", "true");
-  await expect(button(/^Back to /)).toHaveCount(0);
+  const phaseActions = page.locator(".night-phase-footer").getByRole("button");
+  await expect(phaseActions).toHaveText(["Begin Night 1"]);
   await button("Begin Night 1").click();
   await button("Back to Setup").click();
+  await expect(phaseActions).toHaveText(["Begin Night 1"]);
   await button("Begin Night 1").click();
   await button("Begin Day 1").click();
   await button("Begin Night 2").click();

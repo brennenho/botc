@@ -75,7 +75,6 @@ body:not(:has([data-keyboard-shortcuts-modal])) {
     :is(.player-token, .reminder-token-trigger),
   &:has([data-guide-step="info"]) [data-guide-target="info"],
   &:has([data-guide-step="history"]) [data-tab="night"],
-  &:has([data-guide-step="start"]) [data-guide-target="start"],
   &:has([data-guide-step="game"]) [data-guide-target="game"] {
     position: relative;
     scroll-margin: 8px;
