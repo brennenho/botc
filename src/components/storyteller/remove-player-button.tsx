@@ -1,11 +1,28 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
+
+const removeIcon = (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    overflow="visible"
+    fill="none"
+    stroke="currentColor"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M5 6v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6M10 11v6M14 11v6" />
+    <path
+      className="trash-lid"
+      d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+    />
+  </svg>
+);
 
 type ConfirmRemoveButtonProps = {
   itemLabel: string;
@@ -57,14 +74,14 @@ export function ConfirmRemoveButton({
         tooltipSide="left"
         {...sharedProps}
       >
-        <Trash2 className="size-3.5" />
+        {removeIcon}
       </IconButton>
     );
   }
 
   return (
     <Button size="sm" variant="danger" {...sharedProps}>
-      <Trash2 className="size-4" />
+      {removeIcon}
       {armed ? "Click Again to Remove" : idleLabel}
     </Button>
   );

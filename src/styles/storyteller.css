@@ -103,12 +103,21 @@
   border-bottom: 1px solid var(--control-border);
 }
 
+.sheet-pin-button svg {
+  fill: transparent;
+  transform: rotate(30deg) translateY(-5%);
+  transition:
+    transform var(--motion-standard) var(--ease-out),
+    fill var(--motion-standard) ease;
+}
+
 .side-sheet .sheet-pin-button[aria-pressed="true"] {
   color: var(--oxblood);
 }
 
 .side-sheet .sheet-pin-button[aria-pressed="true"] svg {
   fill: currentColor;
+  transform: translateY(5%);
 }
 
 .sheet-footer {
@@ -388,6 +397,15 @@
   .roster-sheet-footer {
     padding-block: 8px;
   }
+}
+
+.trash-lid {
+  transform-origin: 3px 6px;
+  transition: transform var(--motion-standard) var(--ease-out);
+}
+
+.remove-player-button.is-confirming .trash-lid {
+  transform: rotate(-19deg);
 }
 
 .remove-player-button.is-confirming,

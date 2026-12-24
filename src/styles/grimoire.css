@@ -1,6 +1,7 @@
 /* Storyteller shell */
 .storyteller-shell {
   --active-grimoire-sheet-width: var(--grimoire-sheet-width);
+  --phase-duration: 240ms;
 
   position: relative;
   height: 100svh;
@@ -79,6 +80,30 @@
   color: color-mix(in srgb, var(--grimoire-hardware-text) 80%, transparent);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.toolbar-phase-icon {
+  display: grid;
+  flex: none;
+  overflow: hidden;
+}
+
+.toolbar-phase-icon svg {
+  grid-area: 1 / 1;
+  transform-origin: 50% 100%;
+  transition:
+    transform var(--phase-duration) var(--ease-out),
+    opacity var(--phase-duration) ease;
+}
+
+.toolbar-phase-icon[data-phase="night"] .lucide-sun {
+  opacity: 0;
+  transform: translate(24%, 93%) rotate(52deg);
+}
+
+.toolbar-phase-icon[data-phase="day"] .lucide-moon {
+  opacity: 0;
+  transform: translate(-24%, 93%) rotate(-52deg);
 }
 
 .storyteller-shell.is-sheet-pinned .toolbar-brand {
@@ -239,7 +264,7 @@
     rgb(65 77 136 / 47%)
   );
   opacity: 0;
-  transition: opacity 240ms var(--ease-out);
+  transition: opacity var(--phase-duration) var(--ease-out);
 }
 
 .grimoire-workspace[data-phase="night"]::before {

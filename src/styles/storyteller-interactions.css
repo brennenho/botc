@@ -950,6 +950,17 @@
   stroke-width: 1.8;
 }
 
+.reference-page {
+  transform-origin: center;
+  fill: currentColor;
+  fill-opacity: 0.2;
+  transition: transform var(--motion-slow) ease-in-out;
+}
+
+.panel-tab-button[aria-pressed="true"] .reference-page {
+  transform: scaleX(-1);
+}
+
 /* Users has wider painted bounds than Moon at the same Lucide canvas size. */
 .global-dock [data-panel-tab="players"] .panel-tab-icon > svg {
   transform: scaleX(0.9);

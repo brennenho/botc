@@ -87,7 +87,10 @@ test("@tablet advancing and stepping back update open history and player views",
   await expect(playerEdition.getByText("Day 1", { exact: true })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(playerEdition.locator(".lucide-sun")).toBeVisible();
+  const sun = playerEdition.locator(".lucide-sun");
+  const moon = playerEdition.locator(".lucide-moon");
+  await expect(sun).toHaveCSS("opacity", "1");
+  await expect(moon).toHaveCSS("opacity", "0");
   const phaseLabel = playerEdition.locator(".toolbar-phase");
   const dayColor = await phaseLabel.evaluate(
     (label) => getComputedStyle(label).color,
@@ -108,13 +111,15 @@ test("@tablet advancing and stepping back update open history and player views",
       timeout: 20_000,
     },
   );
-  await expect(playerEdition.locator(".lucide-moon")).toBeVisible();
+  await expect(moon).toHaveCSS("opacity", "1");
+  await expect(sun).toHaveCSS("opacity", "0");
   await expect(phaseLabel).toHaveCSS("color", dayColor);
   for (const board of [playerBoard, page.locator(".grimoire-workspace")]) {
     await expect(board).toHaveCSS("background-image", /radial-gradient/, wash);
     await expect(board).toHaveCSS("opacity", "1", wash);
   }
   await player.page.getByRole("switch", { name: "Hide" }).click();
+  await expect(phaseLabel).toHaveCount(0);
   await expect(playerBoard).toHaveCSS("content", "none", wash);
 });
 

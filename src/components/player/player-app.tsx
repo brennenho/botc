@@ -1,13 +1,15 @@
 "use client";
 
-import { BookOpen } from "lucide-react";
 import { useState } from "react";
 
 import {
   CharacterReference,
   type CharacterReferenceView,
 } from "@/components/character-sheet/character-reference";
-import { GrimoirePanelTabs } from "@/components/grimoire/grimoire-panel-tabs";
+import {
+  GrimoirePanelTabs,
+  referencePanel,
+} from "@/components/grimoire/grimoire-panel-tabs";
 import { GrimoireToolbar } from "@/components/grimoire/grimoire-toolbar";
 import { PlayerRoleCard } from "@/components/player/player-role-card";
 import { ReadOnlyGrimoireBoard } from "@/components/player/read-only-grimoire-board";
@@ -104,10 +106,7 @@ export function PlayerApp({
             sheetOpen={scriptOpen}
             tabs={[
               {
-                id: "script",
-                icon: <BookOpen />,
-                label: "Reference",
-                shortcut: "R",
+                ...referencePanel,
                 active: scriptOpen,
                 onClick: () => setScriptOpen((current) => !current),
               },
