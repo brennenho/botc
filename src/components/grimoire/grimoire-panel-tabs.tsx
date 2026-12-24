@@ -1,9 +1,25 @@
 "use client";
 
+import { BookOpen } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+
+export const referencePanel = {
+  id: "script",
+  label: "Reference",
+  shortcut: "R",
+  icon: (
+    <BookOpen>
+      <path
+        className="reference-page"
+        d="M12 5Q14 3 19 3V19Q15 19 12 21Z"
+        strokeWidth="1.2"
+      />
+    </BookOpen>
+  ),
+} as const;
 
 export type GrimoirePanelTab = {
   id: string;

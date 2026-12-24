@@ -1,9 +1,12 @@
 "use client";
 
-import { BookOpen, SunMoon, Users, X } from "lucide-react";
+import { SunMoon, Users, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
-import { GrimoirePanelTabs } from "@/components/grimoire/grimoire-panel-tabs";
+import {
+  GrimoirePanelTabs,
+  referencePanel,
+} from "@/components/grimoire/grimoire-panel-tabs";
 import type { GrimoirePanel } from "@/components/storyteller/grimoire-side-sheet";
 import { RevealIcon } from "@/components/storyteller/reveal-icon";
 import { ReminderIcon } from "@/components/storyteller/reminder-icon";
@@ -19,7 +22,7 @@ export const storytellerPanels = [
   { id: "players", icon: <Users />, label: "Players", shortcut: "P" },
   { id: "game", icon: <SunMoon />, label: "Game", shortcut: "G" },
   { id: "info", icon: <RevealIcon />, label: "Info", shortcut: "I" },
-  { id: "script", icon: <BookOpen />, label: "Reference", shortcut: "R" },
+  referencePanel,
 ] as const;
 
 export function StorytellerDock({

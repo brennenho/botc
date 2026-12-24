@@ -16,8 +16,6 @@ import { getEdition } from "@/lib/game-data";
 import type { Game } from "@/lib/game-data/types";
 import { phaseLabel } from "@/lib/game-phase";
 
-const phaseIcons = { setup: null, day: Sun, night: Moon };
-
 export function GrimoireToolbar({
   game,
   actorRole,
@@ -38,7 +36,6 @@ export function GrimoireToolbar({
   };
 }) {
   const edition = getEdition(game.edition);
-  const PhaseIcon = phaseIcons[game.phase];
   const [inviteOpen, setInviteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
@@ -83,8 +80,15 @@ export function GrimoireToolbar({
           <p>{edition.name}</p>
           {!redacted && (
             <small className="toolbar-phase">
-              {PhaseIcon && (
-                <PhaseIcon aria-hidden="true" className="size-3 shrink-0" />
+              {game.phase !== "setup" && (
+                <span
+                  className="toolbar-phase-icon"
+                  data-phase={game.phase}
+                  aria-hidden="true"
+                >
+                  <Sun size={12} />
+                  <Moon size={12} />
+                </span>
               )}
               <span>{phaseLabel(game)}</span>
             </small>
