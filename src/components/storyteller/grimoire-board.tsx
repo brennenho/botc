@@ -263,6 +263,7 @@ export function GrimoireBoard({
             return (
               <div
                 key={reminder.id}
+                data-on-selected-seat={seat === selectedSeat || undefined}
                 data-guide-target={
                   guidingPlayer &&
                   !compact &&

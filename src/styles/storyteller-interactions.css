@@ -230,6 +230,20 @@
   place-items: center;
 }
 
+/* Only newly mounted reminders on the open player menu's seat should settle in. */
+@media (prefers-reduced-motion: no-preference) {
+  .canvas-reminder-position[data-on-selected-seat] .reminder-token {
+    transition:
+      opacity var(--motion-standard) ease,
+      scale var(--motion-standard) var(--ease-out);
+
+    @starting-style {
+      opacity: 0.5;
+      scale: 0.94;
+    }
+  }
+}
+
 .reminder-token-trigger {
   display: grid;
   place-items: center;
@@ -248,10 +262,14 @@
   cursor: grabbing;
 }
 
+.player-token-cluster.is-dragging .player-token,
 .reminder-token-control.is-dragging .reminder-token-face {
   box-shadow: var(--shadow-tactile-drag);
   filter: brightness(1.03);
-  transform: translateY(-2px) scale(1.015);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(-2px) scale(1.015);
+  }
 }
 
 .reminder-token-control.is-dragging .reminder-token-clear {
