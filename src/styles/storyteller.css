@@ -675,7 +675,7 @@
   border-bottom: 1px solid rgb(35 38 34 / 9%);
   color: var(--ink);
   background: transparent;
-  transition: background-color 120ms ease;
+  transition: background-color var(--motion-fast) ease;
 }
 
 .night-order-row:hover {
@@ -685,6 +685,10 @@
 .night-order-row.is-complete {
   color: var(--ink-muted);
   background: rgb(35 38 34 / 4%);
+}
+
+.night-order-row :is(.character-token, .token-icon) {
+  transition: opacity var(--motion-standard) ease;
 }
 
 .night-order-row.is-complete :is(.character-token, .token-icon) {
@@ -905,6 +909,7 @@
 }
 
 .night-order-index {
+  position: relative;
   display: grid;
   width: 30px;
   height: 30px;
@@ -915,6 +920,20 @@
   color: var(--ink-muted);
   font-family: var(--font-utility);
   font-size: var(--text-caption);
+}
+
+.night-order-index > svg {
+  position: absolute;
+  visibility: hidden;
+  /* Draw Lucide's right-to-left check path from the short end. */
+  stroke-dasharray: 24;
+  stroke-dashoffset: -24;
+}
+
+.night-order-row.is-complete .night-order-index > svg {
+  visibility: visible;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--motion-standard) var(--ease-out);
 }
 
 .night-empty {

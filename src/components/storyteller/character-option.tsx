@@ -54,7 +54,7 @@ export function CharacterOption({
           {assignmentLabel ? (
             <LockKeyhole aria-hidden="true" />
           ) : (
-            selected && <Check aria-hidden="true" />
+            <Check className="character-option-check" aria-hidden="true" />
           )}
         </span>
         <span className="character-option-label">

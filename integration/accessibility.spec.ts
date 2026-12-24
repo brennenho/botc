@@ -68,10 +68,18 @@ test("@tablet assigned roles and Night Order keep readable labels after a step i
 
   await button("Game").click();
   const night = page.getByRole("tabpanel", { name: "Night order" });
-  const step = night.getByRole("button", { name: /Chef Player 1/ });
-  await step.click();
+  const step = night.getByRole("button", { name: /Poisoner Player 2/ });
+  await step.press("Space");
   await expect(step).toHaveAttribute("aria-pressed", "true");
   await expectNoAxeViolations(page);
+
+  // The same step appears on both nights, with independent completion states.
+  await page.keyboard.press("2");
+  await expect(step).toHaveAttribute("aria-pressed", "false");
+  await expect(step).toBeFocused();
+  await page.keyboard.press("1");
+  await expect(step).toHaveAttribute("aria-pressed", "true");
+  await expect(step).toBeFocused();
 });
 
 test("information token artwork stays visible in forced colors", async ({

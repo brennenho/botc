@@ -222,13 +222,20 @@ export function NightOrderPanel({
                   onStateChange(setNightOrderStepComplete(state, step, !done))
                 }
               >
+                {/* Reset the check and token on view changes without replacing the focused button. */}
                 <span
                   className="night-order-index"
                   data-guide-target={entry === nextEntry ? "game" : undefined}
                 >
-                  {done ? <Check className="size-3.5" /> : index + 1}
+                  {!done && index + 1}
+                  <Check
+                    key={viewKey}
+                    className="size-3.5"
+                    aria-hidden="true"
+                  />
                 </span>
                 <TokenIcon
+                  key={viewKey}
                   role={entry.role}
                   className={cn(
                     isEvilInfo(entry.id) && "night-order-information-token",
