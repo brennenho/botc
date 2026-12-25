@@ -72,32 +72,30 @@ export function StorytellerDock({
         <section
           ref={placementDockRef}
           className={cn(
-            "storyteller-context-drawer reminder-placement-dock",
+            "reminder-placement-dock",
             sheetVisible && "is-sheet-adjacent",
           )}
           aria-label={`Place ${pendingReminder.label}`}
           aria-live="polite"
           tabIndex={-1}
         >
-          <div className="storyteller-dock player-dock" role="toolbar">
-            <ReminderToken
-              label={pendingReminder.label}
-              roleId={pendingReminder.roleId}
-              size={32}
-            />
-            <div className="player-inspector-identity">
-              <strong>Place {pendingReminder.label}</strong>
-              <span>Select a Player Token · {pendingReminder.sourceName}</span>
-            </div>
-            <Button
-              aria-label="Cancel Reminder Placement"
-              variant="quiet"
-              onClick={onCancelReminderPlacement}
-            >
-              <X className="size-4" aria-hidden="true" />
-              Cancel
-            </Button>
+          <h2 className="board-token-heading">Choose a player</h2>
+          <ReminderToken
+            label={pendingReminder.label}
+            roleId={pendingReminder.roleId}
+            size={32}
+          />
+          <div className="player-inspector-identity">
+            <strong>{pendingReminder.label}</strong>
+            <span>{pendingReminder.sourceName}</span>
           </div>
+          <Button
+            aria-label="Cancel Reminder Placement"
+            variant="quiet"
+            onClick={onCancelReminderPlacement}
+          >
+            Cancel
+          </Button>
         </section>
       </>
     );

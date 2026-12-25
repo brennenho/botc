@@ -382,6 +382,11 @@ test("@tablet missing setup reminders can be placed directly on the board", asyn
     name: "Place Townsfolk",
   });
   await expect(placementDock).toBeFocused();
+  await expect(
+    placementDock.getByRole("heading", { name: "Choose a player" }),
+  ).toBeVisible();
+  await expect(placementDock.getByText("Townsfolk")).toBeVisible();
+  await expect(placementDock.getByText("Washerwoman")).toBeVisible();
   await expect(reminders).toBeHidden();
   await expect(townsfolkAction).not.toBeVisible();
 

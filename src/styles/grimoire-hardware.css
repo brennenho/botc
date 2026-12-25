@@ -91,6 +91,14 @@
   background: transparent;
 }
 
+@media (hover: hover) {
+  :is(.board-setup-warning-token, .board-bluff-rack):hover:not(:active)
+    .tactile-surface {
+    --tactile-shadow-hover: var(--shadow-tactile-rest);
+    transform: none;
+  }
+}
+
 .bluff-slots,
 .board-setup-warning-tokens {
   display: grid;

@@ -770,18 +770,65 @@
 }
 
 .reminder-placement-dock {
-  width: min(324px, calc(100vw - 36px));
-  border: 1px solid var(--grimoire-hardware-border);
-  border-radius: var(--grimoire-hardware-radius);
-  background: var(--parchment-light);
-  box-shadow: var(--grimoire-hardware-shadow);
-  backdrop-filter: none;
+  position: fixed;
+  z-index: 56;
+  inset-inline: 40px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  display: grid;
+  width: fit-content;
+  min-width: 226px;
+  margin-inline: auto;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 3px 9px;
+  padding-bottom: 3px;
   outline: none;
+}
+
+.reminder-placement-dock.is-sheet-adjacent {
+  right: calc(var(--active-grimoire-sheet-width) + 40px);
 }
 
 .reminder-placement-dock:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
+}
+
+.reminder-placement-dock .board-token-heading {
+  grid-column: 1 / -1;
+  color: #56381d;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+}
+
+.reminder-placement-dock .reminder-token {
+  margin-left: 6px;
+}
+
+.reminder-placement-dock .player-inspector-identity {
+  gap: 2px;
+}
+
+.reminder-placement-dock .player-inspector-identity strong {
+  color: var(--grimoire-hardware-text);
+  font: 570 15px/1.05 var(--font-display);
+  white-space: normal;
+}
+
+.reminder-placement-dock .player-inspector-identity span {
+  color: #493823;
+  font-size: 10.5px;
+}
+
+.reminder-placement-dock > button {
+  height: 44px;
+  padding-inline: 10px;
+  color: var(--grimoire-hardware-text);
+  font-size: 12px;
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--grimoire-hardware-border-strong);
+  text-underline-offset: 3px;
 }
 
 .toolbar-brand,
@@ -798,39 +845,12 @@
   -webkit-backdrop-filter: blur(8px) saturate(0.82);
 }
 
-.reminder-placement-dock.is-sheet-adjacent {
-  left: calc((100vw - var(--active-grimoire-sheet-width)) / 2);
-  width: min(324px, calc(100vw - var(--active-grimoire-sheet-width) - 36px));
-}
-
-.reminder-placement-dock .player-dock,
 .reminder-inspector-dock .player-dock {
   align-items: center;
   gap: 9px;
   padding: 4px 6px 4px 9px;
 }
 
-.reminder-placement-dock .storyteller-dock.player-dock {
-  height: auto;
-  padding: 5px 6px 5px 10px;
-  background: transparent;
-}
-
-.reminder-placement-dock .player-inspector-identity strong {
-  color: var(--grimoire-hardware-text);
-}
-
-.reminder-placement-dock .player-inspector-identity span {
-  color: #65543b;
-  font-size: 10px;
-}
-
-.reminder-placement-dock .player-inspector-identity,
-.reminder-inspector-dock .player-inspector-identity {
-  min-width: 0;
-}
-
-.reminder-placement-dock .player-dock > button,
 .reminder-inspector-dock .player-dock > button {
   flex: 0 0 auto;
 }
@@ -839,15 +859,6 @@
   width: 34px;
   height: 38px;
   flex: 0 0 34px;
-}
-
-.reminder-placement-dock .player-dock > button:last-child {
-  height: 44px;
-  width: auto;
-  padding: 0 6px;
-  gap: 4px;
-  color: var(--grimoire-hardware-text);
-  font-size: 12px;
 }
 
 .grimoire-panel-tabs.global-dock {
