@@ -339,7 +339,10 @@ test("@smoke @tablet setup reminders switch to the compact picker only when they
   // Choosing a setup reminder closes Game. Reopening it restores the picker.
   await page.getByRole("button", { name: "Game", exact: true }).click();
   await expect(summary).toHaveAttribute("aria-expanded", "true");
-  await summary.click();
+  // Reminders must leave the tab order as soon as the picker closes.
+  await summary.press("Enter");
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(bluffs).toBeFocused();
   await expect(bluffs).toBeVisible();
 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { ReminderTokenAction } from "@/components/storyteller/reminder-token-action";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -12,24 +12,6 @@ import {
   type ReminderDefinition,
 } from "@/lib/reminders";
 
-// The tray reserves the space beside the bluffs, even while the picker is open.
-// The grid keeps its natural width, including any second row.
-function observeReminderFit(grid: HTMLDivElement | null) {
-  const tray = grid?.closest("aside");
-  if (!grid || !tray || typeof ResizeObserver === "undefined") return;
-
-  const update = () => {
-    if (!tray.hidden) {
-      tray.toggleAttribute("data-compact", grid.offsetWidth > tray.clientWidth);
-    }
-  };
-  update();
-  const observer = new ResizeObserver(update);
-  observer.observe(tray);
-  observer.observe(grid);
-  return () => observer.disconnect();
-}
-
 export function SetupReminderWarningTray({
   warnings,
   pendingReminderKey,
@@ -39,6 +21,8 @@ export function SetupReminderWarningTray({
   pendingReminderKey: string | null;
   onSelectReminder: (definition: ReminderDefinition) => void;
 }) {
+  // Only animate a deliberate toggle, never a change in available space.
+  const [compact, setCompact] = useState<"auto" | "toggled">();
   const [compactOpen, setCompactOpen] = useState(false);
   const tokenGridId = useId();
   const triggerRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -55,6 +39,24 @@ export function SetupReminderWarningTray({
   });
   const totalMissing = items.reduce((total, item) => total + item.count, 0);
   const compactVisible = compactOpen && pendingReminderKey === null;
+
+  // The tray reserves the space beside the bluffs, even while the picker is open.
+  // The grid keeps its natural width, including any second row.
+  const observeReminderFit = useCallback((grid: HTMLDivElement | null) => {
+    const tray = grid?.closest("aside");
+    if (!grid || !tray || typeof ResizeObserver === "undefined") return;
+
+    const update = () => {
+      if (tray.hidden) return;
+      const overflows = grid.offsetWidth > tray.clientWidth;
+      setCompact((mode) => (overflows ? (mode ?? "auto") : undefined));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(tray);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, []);
 
   useLayoutEffect(() => {
     const previousPendingKey = previousPendingKeyRef.current;
@@ -74,6 +76,7 @@ export function SetupReminderWarningTray({
       className="board-setup-warning"
       hidden={pendingReminderKey !== null}
       aria-label="Missing setup reminders"
+      data-compact={compact}
       data-compact-open={compactOpen ? "" : undefined}
     >
       <header className="board-token-heading">To place</header>
@@ -83,7 +86,10 @@ export function SetupReminderWarningTray({
         aria-label={`Missing reminders ${totalMissing}`}
         aria-expanded={compactVisible}
         aria-controls={tokenGridId}
-        onClick={() => setCompactOpen((open) => !open)}
+        onClick={() => {
+          setCompact("toggled");
+          setCompactOpen((open) => !open);
+        }}
       >
         <strong>{totalMissing}</strong>
         <ChevronRight className="size-4" aria-hidden="true" />
@@ -102,6 +108,7 @@ export function SetupReminderWarningTray({
       <div
         id={tokenGridId}
         className="board-setup-warning-scroll"
+        inert={!!compact && !compactOpen}
         onFocus={({ target }) => {
           if (target.matches(":focus-visible")) {
             target.scrollIntoView?.({ block: "nearest", inline: "nearest" });

@@ -247,7 +247,8 @@
   @media (max-height: 790px) {
     bottom: 8px;
 
-    .board-token-heading {
+    .board-bluff-rack .board-token-heading,
+    .board-setup-warning:not([data-compact]) .board-token-heading {
       max-width: min(10cqw, 96px);
       margin-inline: auto;
     }
@@ -297,66 +298,98 @@
   }
 }
 
-/* Overlay the count on the same row so switching modes can't resize the tray. */
+/* Keep the row in place through both directions of the compact picker. */
 .board-setup-warning[data-compact] {
-  .board-setup-warning-summary {
-    display: flex;
-    grid-area: 2 / 1;
-    margin-top: 4px;
+  grid-template-columns: 44px max-content;
+  column-gap: 4px;
+
+  .board-token-heading {
+    grid-column: 1 / -1;
+    width: 100px;
   }
 
-  &:not([data-compact-open]) {
-    .board-setup-warning-summary {
-      min-width: 100px;
-      gap: 4px;
-      padding-left: 20px;
+  .board-setup-warning-summary {
+    position: relative;
+    display: flex;
+    width: 100px;
+    margin-top: 4px;
+
+    strong {
+      position: absolute;
     }
 
-    .board-setup-warning-scroll {
-      grid-area: 2 / 1;
-      visibility: hidden;
-      width: 0;
+    svg {
+      width: 34px;
+      height: 34px;
+      padding: 8px;
+      border-radius: 50%;
+      transform: translateX(29px);
+    }
+  }
 
-      @media (prefers-reduced-motion: no-preference) {
-        opacity: 0;
-        translate: -8px 0;
-      }
+  .board-setup-warning-scroll {
+    overflow-x: auto;
+    max-width: calc(100cqw - 48px);
+    /* Each solid end of the mask covers the entire row. */
+    mask: linear-gradient(90deg, black 40%, transparent 60%) left / 250% 100%
+      no-repeat;
+
+    &[inert] {
+      visibility: hidden;
+      opacity: 0;
+      mask-position: right;
     }
   }
 
   &[data-compact-open] {
-    grid-template-columns: 44px max-content;
-    column-gap: 4px;
-
     .board-token-heading {
-      grid-column: 1 / -1;
+      width: 100%;
     }
 
-    .board-setup-warning-scroll {
-      overflow-x: auto;
-      max-width: calc(100cqw - 48px);
+    .board-setup-warning-summary {
+      width: 44px;
 
-      @media (prefers-reduced-motion: no-preference) {
-        transition:
-          opacity var(--motion-standard) ease,
-          translate var(--motion-slow) var(--ease-out);
+      strong {
+        opacity: 0;
+      }
+
+      svg {
+        transform: translateX(0) scaleX(-1);
       }
     }
 
     & + .board-bluff-rack {
       visibility: hidden;
+      opacity: 0;
     }
+  }
+}
 
-    .board-setup-warning-summary strong {
-      display: none;
+@media (prefers-reduced-motion: no-preference) {
+  .board-setup-warning[data-compact="toggled"] {
+    .board-token-heading,
+    .board-setup-warning-summary {
+      transition: width var(--motion-slow) var(--ease-out);
     }
 
     .board-setup-warning-summary svg {
-      width: 34px;
-      height: 34px;
-      padding: 8px;
-      border-radius: 50%;
-      transform: rotate(180deg);
+      transition: transform var(--motion-slow) ease;
+    }
+
+    .board-setup-warning-summary strong,
+    & + .board-bluff-rack {
+      transition: opacity var(--motion-standard) ease-in;
+    }
+
+    &[data-compact-open] .board-setup-warning-summary strong {
+      transition-timing-function: var(--ease-out);
+    }
+
+    .board-setup-warning-scroll {
+      transition:
+        opacity var(--motion-standard) ease,
+        mask-position var(--motion-slow) var(--ease-out),
+        visibility var(--motion-standard);
     }
   }
 }
