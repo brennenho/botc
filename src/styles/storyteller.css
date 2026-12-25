@@ -850,9 +850,7 @@
 
 .night-reminder-action-meta {
   display: flex;
-  min-width: 42px;
   align-items: center;
-  justify-content: flex-end;
   gap: 3px;
   color: #533d22;
   font-family: var(--font-utility);
@@ -863,9 +861,15 @@
 .night-reminder-action-meta svg {
   width: 12px;
   height: 12px;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+[aria-pressed="true"] > .night-reminder-action-meta svg {
+  transform: rotate(45deg);
 }
 
 .night-reminder-action-meta strong {
+  width: 6ch;
   font-weight: 600;
 }
 

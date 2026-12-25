@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { Check, Moon, Plus, Sun, X } from "lucide-react";
+import { Check, Moon, Plus, Sun } from "lucide-react";
 
 import { InformationTokenIcon } from "@/components/storyteller/information-token-icon";
 import { ReminderIcon } from "@/components/storyteller/reminder-icon";
@@ -298,7 +298,7 @@ export function NightOrderPanel({
                           {action.instruction}
                         </span>
                         <span className="night-reminder-action-meta">
-                          {active ? <X /> : <Plus />}
+                          <Plus aria-hidden="true" />
                           <strong>{active ? "Cancel" : "Place"}</strong>
                           {placedCount > 0 && (
                             <span className="sr-only">
