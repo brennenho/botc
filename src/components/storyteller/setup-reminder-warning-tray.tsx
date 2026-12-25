@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { ReminderTokenAction } from "@/components/storyteller/reminder-token-action";
@@ -55,22 +55,21 @@ export function SetupReminderWarningTray({
     <aside
       className="board-setup-warning"
       hidden={pendingReminderKey !== null}
-      data-overflow={items.length > 3 || undefined}
       aria-label="Missing setup reminders"
       data-compact-open={compactOpen ? "" : undefined}
     >
+      <header className="board-token-heading">To place</header>
       <button
         type="button"
-        className="board-setup-warning-summary tactile-action"
+        className="board-setup-warning-summary"
+        aria-label={`Missing reminders ${totalMissing}`}
         aria-expanded={compactVisible}
         aria-controls={tokenGridId}
         onClick={() => setCompactOpen((open) => !open)}
       >
-        <AlertTriangle aria-hidden="true" />
-        <span>Missing reminders</span> <strong>{totalMissing}</strong>
+        <strong>{totalMissing}</strong>
+        <ChevronRight className="size-4" aria-hidden="true" />
       </button>
-
-      <header className="board-token-heading">To place</header>
 
       <p
         className="sr-only"

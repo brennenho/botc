@@ -262,26 +262,35 @@ test("@tablet reminder placement yields the full board and restores Night Order"
   await expect(poisonerStep).toHaveAttribute("aria-pressed", "true");
 });
 
-test("@smoke @tablet pinned placement clears both groups and restores the overflow picker", async ({
+test("@smoke @tablet five setup reminders fit on the board and use the compact picker when pinned on a phone", async ({
   createActor,
 }) => {
-  const actor = await createActor({ viewport: { width: 844, height: 390 } });
+  const actor = await createActor({ viewport: { width: 1440, height: 900 } });
   const { page } = actor;
   const { snapshot } = await createGameViaApi(actor, { playerCount: 7 });
   const { joinCode, version } = snapshot.game;
   const update = await patchStorytellerViaApi(actor, joinCode, version, {
     seats: snapshot.seats.map((seat, i) => ({
       ...seat,
-      roleId: ["poisoner", "washerwoman", "investigator"][i] ?? null,
+      roleId:
+        ["poisoner", "washerwoman", "investigator", "fortuneteller"][i] ?? null,
       alignment: i === 0 ? "evil" : "good",
     })),
   });
   expect(update.status()).toBe(200);
   await page.goto(`/game/${joinCode}/storyteller`);
+  const reminders = page.getByRole("complementary", {
+    name: "Missing setup reminders",
+  });
+  const tokens = reminders.getByRole("button", { name: /^Place / });
+  await expect(tokens).toHaveCount(5);
+  await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
+
+  await page.setViewportSize({ width: 844, height: 390 });
   await page.getByRole("button", { name: "Game", exact: true }).click();
   await page.getByRole("button", { name: "Pin Sheet" }).click();
 
-  const summary = page.getByRole("button", { name: "Missing reminders 4" });
+  const summary = page.getByRole("button", { name: "Missing reminders 5" });
   const bluffs = page.getByRole("button", { name: "Demon bluffs" });
   await expect(summary).toBeVisible();
   await expect(bluffs).toBeVisible();
@@ -297,6 +306,8 @@ test("@smoke @tablet pinned placement clears both groups and restores the overfl
   await expect(bluffs).toBeVisible();
 
   await summary.click();
+  await expect(bluffs).toBeHidden();
+  await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
   const wrong = page.getByRole("button", {
     name: /^Place Wrong reminder from Investigator/,
   });
@@ -305,8 +316,14 @@ test("@smoke @tablet pinned placement clears both groups and restores the overfl
   await expect(bluffs).toBeHidden();
   await expect(wrong).toBeHidden();
   await page.keyboard.press("Escape");
-  await expect(summary).toHaveAttribute("aria-expanded", "true");
   await expect(wrong).toBeFocused();
+  await expect(bluffs).toBeVisible();
+
+  // Choosing a setup reminder closes Game. Reopening it restores the picker.
+  await page.getByRole("button", { name: "Game", exact: true }).click();
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
+  await summary.click();
+  await expect(bluffs).toBeVisible();
 });
 
 test("@tablet missing setup reminders can be placed directly on the board", async ({
