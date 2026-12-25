@@ -140,21 +140,12 @@
   color: #785021;
 }
 
-.board-setup-warning-token
-  .reminder-token:not(:has(.reminder-token-count))::after {
-  content: "+";
-  position: absolute;
-  top: -4px;
-  right: -5px;
-  display: grid;
-  width: 15px;
-  height: 15px;
-  place-items: center;
-  border: 1px solid var(--parchment-light);
-  border-radius: 50%;
+.board-setup-warning-token .reminder-token-count:has(svg) {
+  padding: 0;
+  border-color: var(--parchment-light);
   color: white;
   background: #805222;
-  font: 600 12px/1 var(--font-body);
+  box-shadow: none;
 }
 
 .board-setup-warning-summary {

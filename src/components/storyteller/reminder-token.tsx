@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { CharacterToken } from "@/components/grimoire/character-token";
@@ -74,8 +75,14 @@ export function ReminderToken({
           <span className="reminder-token-label-text">{label}</span>
         </span>
       )}
-      {count !== undefined && count >= (showSingleCount ? 1 : 2) && (
-        <span className="reminder-token-count">{count}</span>
+      {count !== undefined && count > 0 && (
+        <span className="reminder-token-count">
+          {count === 1 && !showSingleCount ? (
+            <Plus size={9} strokeWidth={3.5} />
+          ) : (
+            count
+          )}
+        </span>
       )}
     </span>
   );
