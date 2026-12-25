@@ -274,7 +274,7 @@ export function StorytellerApp({
           onMovePlayer={movePlayer}
           onMoveReminder={moveReminder}
         />
-        {!redacted && (
+        {!redacted && !pendingReminder && (
           <DemonBluffRack
             bluffs={bluffs}
             editionId={snapshot.game.edition}

@@ -11,7 +11,6 @@ import {
   getReminderDefinition,
   type ReminderDefinition,
 } from "@/lib/reminders";
-import { cn } from "@/lib/utils";
 
 export function SetupReminderWarningTray({
   warnings,
@@ -54,7 +53,9 @@ export function SetupReminderWarningTray({
 
   return (
     <aside
-      className={cn("board-setup-warning", pendingReminderKey && "is-placing")}
+      className="board-setup-warning"
+      hidden={pendingReminderKey !== null}
+      data-overflow={items.length > 3 || undefined}
       aria-label="Missing setup reminders"
       data-compact-open={compactOpen ? "" : undefined}
     >
@@ -69,13 +70,7 @@ export function SetupReminderWarningTray({
         <span>Missing reminders</span> <strong>{totalMissing}</strong>
       </button>
 
-      <header className="board-setup-warning-header">
-        <AlertTriangle aria-hidden="true" />
-        <span className="utility-label">Missing Reminders</span>
-        <span className="board-setup-warning-total" aria-hidden="true">
-          {totalMissing}
-        </span>
-      </header>
+      <header className="board-token-heading">To place</header>
 
       <p
         className="sr-only"

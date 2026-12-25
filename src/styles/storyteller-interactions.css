@@ -770,9 +770,12 @@
 }
 
 .reminder-placement-dock {
-  bottom: max(30px, env(safe-area-inset-bottom));
-  width: min(310px, calc(100vw - 36px));
+  width: min(324px, calc(100vw - 36px));
+  border: 1px solid var(--grimoire-hardware-border);
   border-radius: var(--grimoire-hardware-radius);
+  background: var(--parchment-light);
+  box-shadow: var(--grimoire-hardware-shadow);
+  backdrop-filter: none;
   outline: none;
 }
 
@@ -782,10 +785,7 @@
 }
 
 .toolbar-brand,
-.join-code-control,
-.board-bluff-rack,
-.board-setup-warning,
-.reminder-placement-dock {
+.join-code-control {
   border: 1px solid var(--grimoire-hardware-border);
   color: var(--grimoire-hardware-text);
   background-color: var(--grimoire-hardware-surface);
@@ -800,7 +800,7 @@
 
 .reminder-placement-dock.is-sheet-adjacent {
   left: calc((100vw - var(--active-grimoire-sheet-width)) / 2);
-  width: min(310px, calc(100vw - var(--active-grimoire-sheet-width) - 36px));
+  width: min(324px, calc(100vw - var(--active-grimoire-sheet-width) - 36px));
 }
 
 .reminder-placement-dock .player-dock,
@@ -810,22 +810,9 @@
   padding: 4px 6px 4px 9px;
 }
 
-.reminder-placement-icon {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  place-items: center;
-  color: rgb(103 76 38 / 72%);
-}
-
-.reminder-placement-icon svg {
-  width: 19px;
-  height: 19px;
-}
-
-.reminder-placement-dock .player-dock {
-  color: var(--grimoire-hardware-text);
+.reminder-placement-dock .storyteller-dock.player-dock {
+  height: auto;
+  padding: 5px 6px 5px 10px;
   background: transparent;
 }
 
@@ -834,7 +821,8 @@
 }
 
 .reminder-placement-dock .player-inspector-identity span {
-  color: var(--grimoire-hardware-muted);
+  color: #65543b;
+  font-size: 10px;
 }
 
 .reminder-placement-dock .player-inspector-identity,
@@ -847,17 +835,19 @@
   flex: 0 0 auto;
 }
 
-.storyteller-context-drawer .player-dock > button:last-child {
+.reminder-inspector-dock .player-dock > button:last-child {
   width: 34px;
   height: 38px;
   flex: 0 0 34px;
 }
 
 .reminder-placement-dock .player-dock > button:last-child {
-  width: 32px;
-  height: 32px;
-  flex-basis: 32px;
-  padding: 0;
+  height: 44px;
+  width: auto;
+  padding: 0 6px;
+  gap: 4px;
+  color: var(--grimoire-hardware-text);
+  font-size: 12px;
 }
 
 .grimoire-panel-tabs.global-dock {
@@ -1053,11 +1043,6 @@
     font-size: 8.5px;
   }
 
-  .storyteller-shell:not(.player-grimoire-shell) .board-bluff-rack {
-    right: 44px;
-    bottom: 16px;
-  }
-
   .storyteller-shell .grimoire-sync ~ .grimoire-panel-tabs.global-dock {
     --panel-tab-padding-block: 5px;
   }
@@ -1077,14 +1062,6 @@
     .join-code-control {
       top: 16px;
       right: 48px;
-    }
-
-    .board-bluff-rack {
-      top: 10px;
-      right: 170px;
-      bottom: auto;
-      gap: 3px;
-      padding-block: 5px;
     }
   }
 }

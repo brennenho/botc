@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useState } from "react";
 
 import { CharacterToken } from "@/components/grimoire/character-token";
@@ -11,7 +11,6 @@ import { RESIDENT_TEAMS } from "@/lib/game-data/constants";
 import type { GameScript, GameToken } from "@/lib/game-data/types";
 import type { DemonBluffChange } from "@/lib/game-state";
 import { DEMON_BLUFF_SLOTS } from "@/lib/game-state/demon-bluffs";
-import { cn } from "@/lib/utils";
 
 type Slots = (string | null)[];
 
@@ -50,27 +49,34 @@ export function DemonBluffRack({
   }
 
   const names = bluffs.map((bluff) => bluff.label).join(", ");
-  const EditIcon = names ? Pencil : Plus;
 
   return (
     <>
       <button
         type="button"
-        className="board-bluff-rack"
+        className="board-bluff-rack tactile-action"
         aria-label={names ? `Demon bluffs, ${names}` : "Demon bluffs"}
         aria-haspopup="dialog"
         onClick={() => setDraft({ initial: saved, slots: saved })}
       >
-        <span className="bluff-rack-header">
-          <span className="bluff-rack-label">Demon bluffs</span>
-          <EditIcon className="size-3.5" aria-hidden="true" />
-        </span>
+        <span className="board-token-heading">Demon bluffs</span>
         <span className="bluff-slots">
           {saved.map((id, slot) => {
-            const role = id && roleById.get(id);
+            const role = id ? roleById.get(id) : undefined;
             return (
-              <span key={slot} className={cn("bluff-slot", role && "has-role")}>
-                {role && <CharacterToken role={role} />}
+              <span key={slot} className="bluff-slot">
+                {role ? (
+                  <CharacterToken
+                    role={role}
+                    size="md"
+                    className="tactile-surface"
+                  />
+                ) : (
+                  <span className="empty-bluff tactile-surface">
+                    <Plus className="size-4" aria-hidden="true" />
+                  </span>
+                )}
+                <span className="bluff-caption"> {role?.name}</span>
               </span>
             );
           })}
