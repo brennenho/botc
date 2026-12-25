@@ -871,6 +871,7 @@
 .night-reminder-action-meta strong {
   width: 6ch;
   font-weight: 600;
+  text-align: center;
 }
 
 .night-reveal-actions {
