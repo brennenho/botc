@@ -66,7 +66,9 @@
   pointer-events: none;
 }
 
-.board-token-groups > * {
+.board-bluff-rack,
+.board-setup-warning-summary,
+.board-setup-warning-scroll {
   pointer-events: auto;
 }
 
@@ -92,6 +94,7 @@
 }
 
 .board-bluff-rack {
+  flex: none;
   margin-left: auto;
   padding: 0;
   border: 0;
@@ -147,12 +150,19 @@
   white-space: nowrap;
 }
 
-.board-setup-warning {
+.board-setup-warning:not([hidden]) {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, max-content);
   min-width: 0;
 }
 
 .board-setup-warning-tokens {
-  overflow-x: auto;
+  width: max-content;
+}
+
+.board-setup-warning-scroll {
+  overflow: hidden;
   scrollbar-width: thin;
 
   /* Snapping can leave a keyboard-focused token half outside the row. */
@@ -180,10 +190,11 @@
 .board-setup-warning-summary {
   display: none;
   min-width: 44px;
-  min-height: 60px;
+  min-height: 44px;
+  align-self: start;
   align-items: center;
   justify-content: center;
-  padding: 0 0 16px;
+  padding: 0;
   border: 0;
   outline: none;
   color: var(--grimoire-hardware-text);
@@ -286,38 +297,50 @@
   }
 }
 
-/* Expand along the bottom edge, keeping the player circle clear. */
-@container (width < 540px) {
-  .board-setup-warning:has(.board-setup-warning-token:nth-child(4)):not(
-      [hidden]
-    ) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 4px;
-    align-items: center;
+/* Overlay the count on the same row so switching modes can't resize the tray. */
+.board-setup-warning[data-compact] {
+  .board-setup-warning-summary {
+    display: flex;
+    grid-area: 2 / 1;
+    margin-top: 4px;
+  }
 
-    .board-token-heading {
-      grid-column: 1 / -1;
-    }
-
+  &:not([data-compact-open]) {
     .board-setup-warning-summary {
-      display: flex;
-      margin-top: 4px;
-    }
-
-    &:not([data-compact-open]) .board-setup-warning-summary {
       min-width: 100px;
       gap: 4px;
       padding-left: 20px;
     }
 
-    &:not([data-compact-open]) .board-setup-warning-tokens,
-    &[data-compact-open] .board-setup-warning-summary strong,
-    &[data-compact-open] + .board-bluff-rack {
+    .board-setup-warning-scroll {
+      grid-area: 2 / 1;
+      visibility: hidden;
+      width: 0;
+    }
+  }
+
+  &[data-compact-open] {
+    grid-template-columns: 44px max-content;
+    column-gap: 4px;
+
+    .board-token-heading {
+      grid-column: 1 / -1;
+    }
+
+    .board-setup-warning-scroll {
+      overflow-x: auto;
+      max-width: calc(100cqw - 48px);
+    }
+
+    & + .board-bluff-rack {
+      visibility: hidden;
+    }
+
+    .board-setup-warning-summary strong {
       display: none;
     }
 
-    &[data-compact-open] .board-setup-warning-summary svg {
+    .board-setup-warning-summary svg {
       width: 34px;
       height: 34px;
       padding: 8px;

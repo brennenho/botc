@@ -12,6 +12,24 @@ import {
   type ReminderDefinition,
 } from "@/lib/reminders";
 
+// The tray reserves the space beside the bluffs, even while the picker is open.
+// The grid keeps its natural width, including any second row.
+function observeReminderFit(grid: HTMLDivElement | null) {
+  const tray = grid?.closest("aside");
+  if (!grid || !tray || typeof ResizeObserver === "undefined") return;
+
+  const update = () => {
+    if (!tray.hidden) {
+      tray.toggleAttribute("data-compact", grid.offsetWidth > tray.clientWidth);
+    }
+  };
+  update();
+  const observer = new ResizeObserver(update);
+  observer.observe(tray);
+  observer.observe(grid);
+  return () => observer.disconnect();
+}
+
 export function SetupReminderWarningTray({
   warnings,
   pendingReminderKey,
@@ -83,43 +101,45 @@ export function SetupReminderWarningTray({
 
       <div
         id={tokenGridId}
-        className="board-setup-warning-tokens"
+        className="board-setup-warning-scroll"
         onFocus={({ target }) => {
           if (target.matches(":focus-visible")) {
             target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
           }
         }}
       >
-        {items.map(({ count, definition }) => {
-          const active = pendingReminderKey === definition.key;
-          const missingLabel = `${count} ${count === 1 ? "copy" : "copies"} missing`;
+        <div className="board-setup-warning-tokens" ref={observeReminderFit}>
+          {items.map(({ count, definition }) => {
+            const active = pendingReminderKey === definition.key;
+            const missingLabel = `${count} ${count === 1 ? "copy" : "copies"} missing`;
 
-          return (
-            <Tooltip
-              key={definition.key}
-              content={`${definition.sourceName}: ${definition.label}`}
-            >
-              <ReminderTokenAction
-                ref={(node) => {
-                  if (node) triggerRefs.current.set(definition.key, node);
-                  else triggerRefs.current.delete(definition.key);
-                }}
-                className="board-setup-warning-token"
-                actionLabel={`Place ${definition.label} reminder from ${definition.sourceName}; ${missingLabel}`}
-                reminderLabel={definition.label}
-                roleId={definition.roleId}
-                tokenSize="tray"
-                count={count}
-                selected={active}
-                caption={definition.label}
-                onClick={() => {
-                  restoreFocusKeyRef.current = definition.key;
-                  onSelectReminder(definition);
-                }}
-              />
-            </Tooltip>
-          );
-        })}
+            return (
+              <Tooltip
+                key={definition.key}
+                content={`${definition.sourceName}: ${definition.label}`}
+              >
+                <ReminderTokenAction
+                  ref={(node) => {
+                    if (node) triggerRefs.current.set(definition.key, node);
+                    else triggerRefs.current.delete(definition.key);
+                  }}
+                  className="board-setup-warning-token"
+                  actionLabel={`Place ${definition.label} reminder from ${definition.sourceName}; ${missingLabel}`}
+                  reminderLabel={definition.label}
+                  roleId={definition.roleId}
+                  tokenSize="tray"
+                  count={count}
+                  selected={active}
+                  caption={definition.label}
+                  onClick={() => {
+                    restoreFocusKeyRef.current = definition.key;
+                    onSelectReminder(definition);
+                  }}
+                />
+              </Tooltip>
+            );
+          })}
+        </div>
       </div>
     </aside>
   );

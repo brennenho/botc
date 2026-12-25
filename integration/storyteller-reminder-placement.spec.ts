@@ -262,7 +262,7 @@ test("@tablet reminder placement yields the full board and restores Night Order"
   await expect(poisonerStep).toHaveAttribute("aria-pressed", "true");
 });
 
-test("@smoke @tablet five setup reminders fit on the board and use the compact picker when pinned on a phone", async ({
+test("@smoke @tablet setup reminders switch to the compact picker only when they no longer fit", async ({
   createActor,
   browserName,
 }) => {
@@ -284,14 +284,22 @@ test("@smoke @tablet five setup reminders fit on the board and use the compact p
     name: "Missing setup reminders",
   });
   const tokens = reminders.getByRole("button", { name: /^Place / });
+  const summary = page.getByRole("button", { name: "Missing reminders 5" });
   await expect(tokens).toHaveCount(5);
+  await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
+
+  // At the same board width, the town can leave just a corner or the full bottom row.
+  await page.setViewportSize({ width: 800, height: 760 });
+  await expect(summary).toBeVisible();
+  await expect(tokens).toHaveCount(0);
+  await page.setViewportSize({ width: 800, height: 390 });
+  await expect(summary).toBeHidden();
   await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
 
   await page.setViewportSize({ width: 844, height: 390 });
   await page.getByRole("button", { name: "Game", exact: true }).click();
   await page.getByRole("button", { name: "Pin Sheet" }).click();
 
-  const summary = page.getByRole("button", { name: "Missing reminders 5" });
   const bluffs = page.getByRole("button", { name: "Demon bluffs" });
   await expect(summary).toBeVisible();
   await expect(bluffs).toBeVisible();
