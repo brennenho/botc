@@ -306,6 +306,11 @@
   .board-token-heading {
     grid-column: 1 / -1;
     width: 100px;
+
+    /* Anchor the label over the count and let only the trailing rule grow. */
+    &::before {
+      flex: 0 0 18px;
+    }
   }
 
   .board-setup-warning-summary {
@@ -330,14 +335,11 @@
   .board-setup-warning-scroll {
     overflow-x: auto;
     max-width: calc(100cqw - 48px);
-    /* Each solid end of the mask covers the entire row. */
-    mask: linear-gradient(90deg, black 40%, transparent 60%) left / 250% 100%
-      no-repeat;
 
     &[inert] {
       visibility: hidden;
       opacity: 0;
-      mask-position: right;
+      translate: -5px;
     }
   }
 
@@ -354,7 +356,7 @@
       }
 
       svg {
-        transform: translateX(0) scaleX(-1);
+        transform: translateX(0) rotateY(180deg);
       }
     }
 
@@ -367,29 +369,38 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .board-setup-warning[data-compact="toggled"] {
+    --picker-motion: var(--motion-standard) ease-in-out;
+
+    &[data-compact-open] {
+      --picker-motion: var(--motion-slow) ease-in-out;
+    }
+
     .board-token-heading,
     .board-setup-warning-summary {
-      transition: width var(--motion-slow) var(--ease-out);
+      transition: width var(--picker-motion);
     }
 
     .board-setup-warning-summary svg {
-      transition: transform var(--motion-slow) ease;
+      transition: transform var(--picker-motion);
     }
 
     .board-setup-warning-summary strong,
     & + .board-bluff-rack {
-      transition: opacity var(--motion-standard) ease-in;
-    }
-
-    &[data-compact-open] .board-setup-warning-summary strong {
-      transition-timing-function: var(--ease-out);
+      transition: opacity var(--motion-fast) ease-in 30ms;
     }
 
     .board-setup-warning-scroll {
       transition:
-        opacity var(--motion-standard) ease,
-        mask-position var(--motion-slow) var(--ease-out),
-        visibility var(--motion-standard);
+        opacity var(--picker-motion),
+        translate var(--picker-motion),
+        visibility var(--picker-motion);
+    }
+
+    &[data-compact-open] .board-setup-warning-summary strong,
+    .board-setup-warning-scroll[inert] {
+      transition-duration: var(--motion-fast);
+      transition-timing-function: ease-out;
+      transition-delay: 0s;
     }
   }
 }
