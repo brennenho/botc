@@ -820,17 +820,6 @@
   font-size: 10.5px;
 }
 
-.reminder-placement-dock > button {
-  height: 44px;
-  padding-inline: 10px;
-  color: var(--grimoire-hardware-text);
-  font-size: 12px;
-  font-weight: 550;
-  text-decoration: underline;
-  text-decoration-color: var(--grimoire-hardware-border-strong);
-  text-underline-offset: 3px;
-}
-
 .toolbar-brand,
 .join-code-control {
   border: 1px solid var(--grimoire-hardware-border);

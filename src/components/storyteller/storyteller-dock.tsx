@@ -11,7 +11,6 @@ import type { GrimoirePanel } from "@/components/storyteller/grimoire-side-sheet
 import { RevealIcon } from "@/components/storyteller/reveal-icon";
 import { ReminderToken } from "@/components/storyteller/reminder-token";
 import { ConfirmRemoveButton } from "@/components/storyteller/remove-player-button";
-import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { roleById } from "@/lib/game-data";
 import type { GameToken, Seat } from "@/lib/game-data/types";
@@ -89,13 +88,14 @@ export function StorytellerDock({
             <strong>{pendingReminder.label}</strong>
             <span>{pendingReminder.sourceName}</span>
           </div>
-          <Button
-            aria-label="Cancel Reminder Placement"
+          <IconButton
+            label="Cancel Reminder Placement"
             variant="quiet"
+            className="size-11 text-[var(--grimoire-hardware-text)]"
             onClick={onCancelReminderPlacement}
           >
-            Cancel
-          </Button>
+            <X className="size-4" aria-hidden="true" />
+          </IconButton>
         </section>
       </>
     );
