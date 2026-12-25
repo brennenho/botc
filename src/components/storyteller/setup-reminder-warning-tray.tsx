@@ -81,7 +81,15 @@ export function SetupReminderWarningTray({
         missing.
       </p>
 
-      <div id={tokenGridId} className="board-setup-warning-tokens">
+      <div
+        id={tokenGridId}
+        className="board-setup-warning-tokens"
+        onFocus={({ target }) => {
+          if (target.matches(":focus-visible")) {
+            target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+          }
+        }}
+      >
         {items.map(({ count, definition }) => {
           const active = pendingReminderKey === definition.key;
           const missingLabel = `${count} ${count === 1 ? "copy" : "copies"} missing`;

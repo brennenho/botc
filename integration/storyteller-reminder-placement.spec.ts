@@ -264,6 +264,7 @@ test("@tablet reminder placement yields the full board and restores Night Order"
 
 test("@smoke @tablet five setup reminders fit on the board and use the compact picker when pinned on a phone", async ({
   createActor,
+  browserName,
 }) => {
   const actor = await createActor({ viewport: { width: 1440, height: 900 } });
   const { page } = actor;
@@ -308,6 +309,14 @@ test("@smoke @tablet five setup reminders fit on the board and use the compact p
   await summary.click();
   await expect(bluffs).toBeHidden();
   await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
+
+  // At this width the last reminder starts partially outside the picker.
+  await page.setViewportSize({ width: 720, height: 360 });
+  await tokens.nth(3).focus();
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(tokens.last()).toBeFocused();
+  await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
+
   const wrong = page.getByRole("button", {
     name: /^Place Wrong reminder from Investigator/,
   });

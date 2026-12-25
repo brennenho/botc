@@ -41,8 +41,7 @@
   box-shadow: var(--grimoire-hardware-shadow), var(--shadow-control-hover);
 }
 
-.join-code-control:focus-visible,
-.board-bluff-rack:focus-visible {
+.join-code-control:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -154,8 +153,12 @@
 
 .board-setup-warning-tokens {
   overflow-x: auto;
-  scroll-snap-type: x proximity;
   scrollbar-width: thin;
+
+  /* Snapping can leave a keyboard-focused token half outside the row. */
+  &:not(:focus-within) {
+    scroll-snap-type: x proximity;
+  }
 }
 
 .board-setup-warning-token {
@@ -181,8 +184,10 @@
   align-items: center;
   justify-content: center;
   padding: 0 0 16px;
-  border-radius: var(--radius-control);
+  border: 0;
+  outline: none;
   color: var(--grimoire-hardware-text);
+  background: transparent;
 }
 
 .board-setup-warning-summary > strong {
@@ -194,18 +199,26 @@
   border-radius: 50%;
   color: white;
   background: #805222;
-  box-shadow:
-    -3px 2px 0 var(--parchment-dark),
-    0 2px 4px rgb(49 32 13 / 17%);
+  box-shadow: var(--shadow-tactile-rest);
   font: 600 14px/1 var(--font-display);
 }
 
-.board-setup-warning-summary:hover {
-  background: var(--grimoire-hardware-surface-hover);
+@media (hover: hover) {
+  .board-setup-warning-summary:hover {
+    color: var(--grimoire-hardware-accent);
+  }
+
+  .board-setup-warning-summary:hover strong {
+    background: #70451c;
+  }
 }
 
-.board-setup-warning-summary:focus-visible {
-  outline: 2px solid var(--focus-ring);
+.board-token-groups :focus-visible .tactile-surface,
+.board-setup-warning-summary:focus-visible strong,
+.board-setup-warning-summary[aria-expanded="true"]:focus-visible svg {
+  outline: 2px solid var(--grimoire-hardware-accent);
+  outline-offset: 1px;
+  box-shadow: none;
 }
 
 /* Fitted towns reserve the entire bottom strip. Keep other towns' centers clear. */
@@ -305,6 +318,10 @@
     }
 
     &[data-compact-open] .board-setup-warning-summary svg {
+      width: 34px;
+      height: 34px;
+      padding: 8px;
+      border-radius: 50%;
       transform: rotate(180deg);
     }
   }
