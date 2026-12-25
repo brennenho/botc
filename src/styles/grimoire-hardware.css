@@ -36,14 +36,12 @@
   letter-spacing: 0;
 }
 
-.join-code-control:hover,
-.board-bluff-rack:hover {
+.join-code-control:hover {
   background-color: var(--grimoire-hardware-surface-hover);
   box-shadow: var(--grimoire-hardware-shadow), var(--shadow-control-hover);
 }
 
-.join-code-control:focus-visible,
-.board-bluff-rack:focus-visible {
+.join-code-control:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -56,230 +54,355 @@
   right: calc(var(--grimoire-pinned-sheet-width) + 30px);
 }
 
-.board-bluff-rack {
+.board-token-groups {
   position: absolute;
-  right: 30px;
-  bottom: 30px;
+  inset: auto 44px 10px 14px;
   z-index: 54;
   display: flex;
-  width: 140px;
-  box-sizing: border-box;
-  align-items: center;
-  flex-direction: column;
-  gap: 7px;
-  padding: 9px 10px 10px;
-  border-radius: var(--grimoire-hardware-radius);
+  align-items: flex-end;
+  gap: 12px;
+  container-type: inline-size;
+  color: var(--grimoire-hardware-text);
+  pointer-events: none;
 }
 
-.board-setup-warning {
-  position: absolute;
-  bottom: 30px;
-  left: 30px;
-  z-index: 54;
+.board-bluff-rack,
+.board-setup-warning-summary,
+.board-setup-warning-scroll {
+  pointer-events: auto;
+}
+
+.board-token-heading {
   display: flex;
-  width: 230px;
-  min-height: 52px;
-  box-sizing: border-box;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
-  padding: 9px 10px 10px;
-  border-radius: var(--grimoire-hardware-radius);
+  color: #65543b;
+  font-family: var(--font-utility);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.board-token-heading::before,
+.board-token-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--grimoire-hardware-border);
+}
+
+.board-bluff-rack {
+  flex: none;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+@media (hover: hover) {
+  :is(.board-setup-warning-token, .board-bluff-rack):hover:not(:active)
+    .tactile-surface {
+    --tactile-shadow-hover: var(--shadow-tactile-rest);
+    transform: none;
+  }
+}
+
+.bluff-slots,
+.board-setup-warning-tokens {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(66px, 8cqw, 76px);
+  margin-top: 4px;
+}
+
+.bluff-slot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px 2px 3px;
+}
+
+.empty-bluff {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px dashed var(--grimoire-hardware-border-strong);
+  border-radius: 50%;
+  color: var(--grimoire-hardware-text);
+  background: rgb(248 236 207 / 46%);
+}
+
+.bluff-caption,
+.board-setup-warning .reminder-token-action-caption {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 1lh;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-setup-warning:not([hidden]) {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, max-content);
+  min-width: 0;
+}
+
+.board-setup-warning-tokens {
+  width: max-content;
+}
+
+.board-setup-warning-scroll {
+  overflow: hidden;
+  scrollbar-width: thin;
+
+  /* Snapping can leave a keyboard-focused token half outside the row. */
+  &:not(:focus-within) {
+    scroll-snap-type: x proximity;
+  }
+}
+
+.board-setup-warning-token {
+  scroll-snap-align: start;
+}
+
+.board-setup-warning .board-token-heading {
+  color: #56381d;
+}
+
+.board-setup-warning-token .reminder-token-count:has(svg) {
+  padding: 0;
+  border-color: var(--parchment-light);
+  color: white;
+  background: #805222;
+  box-shadow: none;
 }
 
 .board-setup-warning-summary {
   display: none;
-  width: 100%;
+  min-width: 44px;
   min-height: 44px;
+  align-self: start;
   align-items: center;
-  gap: 7px;
-  padding: 0 10px;
+  justify-content: center;
+  padding: 0;
   border: 0;
-  border-radius: calc(var(--grimoire-hardware-radius) - 1px);
+  outline: none;
   color: var(--grimoire-hardware-text);
   background: transparent;
-  font-size: 10px;
-  font-weight: 650;
-  text-align: left;
 }
 
-.board-setup-warning-summary > svg {
-  width: 15px;
-  height: 15px;
-  flex: 0 0 15px;
-  color: var(--grimoire-hardware-accent);
-  stroke-width: 1.7;
-}
-
-.board-setup-warning-summary > strong,
-.board-setup-warning-total {
+.board-setup-warning-summary > strong {
   display: grid;
-  min-width: 19px;
-  height: 19px;
+  width: 34px;
+  height: 34px;
   place-items: center;
-  margin-left: auto;
-  padding: 0 5px;
-  border: 1px solid rgb(112 84 45 / 32%);
-  border-radius: 999px;
-  color: var(--grimoire-hardware-text);
-  background: rgb(246 232 199 / 72%);
-  font-family: var(--font-utility);
-  font-size: 8px;
-  line-height: 1;
+  border: 1px solid var(--parchment-light);
+  border-radius: 50%;
+  color: white;
+  background: #805222;
+  box-shadow: var(--shadow-tactile-rest);
+  font: 600 14px/1 var(--font-display);
 }
 
-.board-setup-warning-summary:hover {
-  background: var(--grimoire-hardware-surface-hover);
+@media (hover: hover) {
+  .board-setup-warning-summary:hover {
+    color: var(--grimoire-hardware-accent);
+  }
+
+  .board-setup-warning-summary:hover strong {
+    background: #70451c;
+  }
 }
 
-.board-setup-warning-summary:active {
-  background: var(--grimoire-hardware-surface-active);
+.board-token-groups :focus-visible .tactile-surface,
+.board-setup-warning-summary:focus-visible strong,
+.board-setup-warning-summary[aria-expanded="true"]:focus-visible svg {
+  outline: 2px solid var(--grimoire-hardware-accent);
+  outline-offset: 1px;
+  box-shadow: none;
 }
 
-.board-setup-warning-summary:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.board-setup-warning-header {
-  display: flex;
-  min-height: 18px;
-  align-items: center;
-  gap: 7px;
-}
-
-.board-setup-warning-header > svg {
-  width: 15px;
-  height: 15px;
-  flex: 0 0 15px;
-  color: var(--grimoire-hardware-accent);
-  stroke-width: 1.7;
-}
-
-.board-setup-warning .utility-label {
-  color: var(--grimoire-hardware-muted);
-  font-size: var(--text-caption);
-}
-
-.board-setup-warning-tokens {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: 7px 5px;
-}
-
-.board-setup-warning-token {
-  width: 100%;
-  min-height: 58px;
-  min-width: 0;
-  color: var(--grimoire-hardware-text);
-}
-
-@media (max-width: 1100px) {
+/* Fitted towns reserve the entire bottom strip. Keep other towns' centers clear. */
+.grimoire-workspace:not(:has([data-layout-density])) .board-token-groups {
   .board-setup-warning {
-    width: 172px;
-    min-height: 44px;
-    gap: 0;
-    padding: 0;
+    max-width: 42cqw;
+  }
+
+  @media (max-height: 639px) {
+    .board-setup-warning {
+      max-width: 22cqw;
+    }
+  }
+
+  @media (max-height: 790px) {
+    bottom: 8px;
+
+    .board-bluff-rack .board-token-heading,
+    .board-setup-warning:not([data-compact]) .board-token-heading {
+      max-width: min(10cqw, 96px);
+      margin-inline: auto;
+    }
+
+    .board-setup-warning-token,
+    .bluff-slot {
+      gap: 2px;
+      padding-bottom: 0;
+    }
+
+    .reminder-token {
+      --reminder-token-size: 30px;
+    }
+
+    .bluff-slot .tactile-surface {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  @media (min-height: 840px) {
+    inset: auto 30px 24px;
+
+    @container (width >= 1150px) {
+      .board-setup-warning-tokens:has(:nth-child(4)) {
+        grid-template-rows: repeat(2, auto);
+        row-gap: 6px;
+      }
+    }
+  }
+}
+
+@container (width < 940px) {
+  .bluff-caption,
+  .board-setup-warning .reminder-token-action-caption {
+    font-size: 10px;
+  }
+}
+
+@container (width < 410px) {
+  .bluff-slots {
+    grid-auto-columns: 42px;
+  }
+
+  .bluff-caption {
+    visibility: hidden;
+  }
+}
+
+/* Keep the row in place through both directions of the compact picker. */
+.board-setup-warning[data-compact] {
+  grid-template-columns: 44px max-content;
+  column-gap: 4px;
+
+  .board-token-heading {
+    grid-column: 1 / -1;
+    width: 100px;
+
+    /* Anchor the label over the count and let only the trailing rule grow. */
+    &::before {
+      flex: 0 0 18px;
+    }
   }
 
   .board-setup-warning-summary {
+    position: relative;
     display: flex;
+    width: 100px;
+    margin-top: 4px;
+
+    strong {
+      position: absolute;
+    }
+
+    svg {
+      width: 34px;
+      height: 34px;
+      padding: 8px;
+      border-radius: 50%;
+      transform: translateX(29px);
+    }
   }
 
-  .board-setup-warning-header {
-    display: none;
+  .board-setup-warning-scroll {
+    overflow-x: auto;
+    max-width: calc(100cqw - 48px);
+
+    &[inert] {
+      visibility: hidden;
+      opacity: 0;
+      translate: -5px;
+    }
   }
 
-  .board-setup-warning-tokens {
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: -1px;
-    display: none;
-    width: 230px;
-    padding: 9px 10px 10px;
-    border: 1px solid var(--grimoire-hardware-border);
-    border-radius: var(--grimoire-hardware-radius);
-    background-color: var(--grimoire-hardware-surface);
-    background-image: linear-gradient(
-      rgb(255 251 237 / 10%),
-      rgb(198 175 126 / 8%)
-    );
-    box-shadow: var(--grimoire-hardware-shadow);
-    backdrop-filter: blur(8px) saturate(0.82);
-    -webkit-backdrop-filter: blur(8px) saturate(0.82);
-  }
+  &[data-compact-open] {
+    .board-token-heading {
+      width: 100%;
+    }
 
-  .board-setup-warning[data-compact-open]:not(.is-placing)
-    .board-setup-warning-tokens {
-    display: grid;
-  }
-}
+    .board-setup-warning-summary {
+      width: 44px;
 
-.storyteller-shell:is(.is-sheet-pinned, :has(.grimoire-board[data-layout-density])) {
-  .board-setup-warning {
-    width: 172px;
-    min-height: 44px;
-    gap: 0;
-    padding: 0;
-  }
+      strong {
+        opacity: 0;
+      }
 
-  .board-setup-warning-summary {
-    display: flex;
-  }
+      svg {
+        transform: translateX(0) rotateY(180deg);
+      }
+    }
 
-  .board-setup-warning-header {
-    display: none;
-  }
-
-  .board-setup-warning-tokens {
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: -1px;
-    display: none;
-    width: 230px;
-    padding: 9px 10px 10px;
-    border: 1px solid var(--grimoire-hardware-border);
-    border-radius: var(--grimoire-hardware-radius);
-    background-color: var(--grimoire-hardware-surface);
-    background-image: linear-gradient(
-      rgb(255 251 237 / 10%),
-      rgb(198 175 126 / 8%)
-    );
-    box-shadow: var(--grimoire-hardware-shadow);
-    backdrop-filter: blur(8px) saturate(0.82);
-    -webkit-backdrop-filter: blur(8px) saturate(0.82);
-  }
-
-  .board-setup-warning[data-compact-open]:not(.is-placing)
-    .board-setup-warning-tokens {
-    display: grid;
+    & + .board-bluff-rack {
+      visibility: hidden;
+      opacity: 0;
+    }
   }
 }
 
-.board-bluff-rack .bluff-rack-label {
-  align-self: flex-start;
-  color: var(--grimoire-hardware-muted);
-}
+@media (prefers-reduced-motion: no-preference) {
+  .board-setup-warning[data-compact="toggled"] {
+    --picker-motion: var(--motion-standard) ease-in-out;
 
-.board-bluff-rack .bluff-slots {
-  width: 100%;
-  justify-content: space-between;
-}
+    &[data-compact-open] {
+      --picker-motion: var(--motion-slow) ease-in-out;
+    }
 
-.board-bluff-rack .bluff-slot {
-  border-color: rgb(91 68 38 / 42%);
-  color: rgb(72 55 32 / 58%);
-  background-color: rgb(248 236 207 / 46%);
-  background-image: url("/assets/grimoire-parchment.webp");
-  background-position: center;
-  background-size: 120px auto;
-  background-blend-mode: multiply;
-  box-shadow: inset 0 1px 2px rgb(58 38 17 / 12%);
-}
+    .board-token-heading,
+    .board-setup-warning-summary {
+      transition: width var(--picker-motion);
+    }
 
-.board-bluff-rack .bluff-slot.has-role {
-  border-color: var(--grimoire-hardware-border-strong);
-  background: transparent;
+    .board-setup-warning-summary svg {
+      transition: transform var(--picker-motion);
+    }
+
+    .board-setup-warning-summary strong,
+    & + .board-bluff-rack {
+      transition: opacity var(--motion-fast) ease-in 30ms;
+    }
+
+    .board-setup-warning-scroll {
+      transition:
+        opacity var(--picker-motion),
+        translate var(--picker-motion),
+        visibility var(--picker-motion);
+    }
+
+    &[data-compact-open] .board-setup-warning-summary strong,
+    .board-setup-warning-scroll[inert] {
+      transition-duration: var(--motion-fast);
+      transition-timing-function: ease-out;
+      transition-delay: 0s;
+    }
+  }
 }
 
 .token-clear-button {

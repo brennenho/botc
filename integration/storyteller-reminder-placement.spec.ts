@@ -262,7 +262,91 @@ test("@tablet reminder placement yields the full board and restores Night Order"
   await expect(poisonerStep).toHaveAttribute("aria-pressed", "true");
 });
 
-test("@tablet missing setup reminders place directly from the compact tray", async ({
+test("@smoke @tablet setup reminders switch to the compact picker only when they no longer fit", async ({
+  createActor,
+  browserName,
+}) => {
+  const actor = await createActor({ viewport: { width: 1440, height: 900 } });
+  const { page } = actor;
+  const { snapshot } = await createGameViaApi(actor, { playerCount: 7 });
+  const { joinCode, version } = snapshot.game;
+  const update = await patchStorytellerViaApi(actor, joinCode, version, {
+    seats: snapshot.seats.map((seat, i) => ({
+      ...seat,
+      roleId:
+        ["poisoner", "washerwoman", "investigator", "fortuneteller"][i] ?? null,
+      alignment: i === 0 ? "evil" : "good",
+    })),
+  });
+  expect(update.status()).toBe(200);
+  await page.goto(`/game/${joinCode}/storyteller`);
+  const reminders = page.getByRole("complementary", {
+    name: "Missing setup reminders",
+  });
+  const tokens = reminders.getByRole("button", { name: /^Place / });
+  const summary = page.getByRole("button", { name: "Missing reminders 5" });
+  await expect(tokens).toHaveCount(5);
+  await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
+
+  // At the same board width, the town can leave just a corner or the full bottom row.
+  await page.setViewportSize({ width: 800, height: 760 });
+  await expect(summary).toBeVisible();
+  await expect(tokens).toHaveCount(0);
+  await page.setViewportSize({ width: 800, height: 390 });
+  await expect(summary).toBeHidden();
+  await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.getByRole("button", { name: "Game", exact: true }).click();
+  await page.getByRole("button", { name: "Pin Sheet" }).click();
+
+  const bluffs = page.getByRole("button", { name: "Demon bluffs" });
+  await expect(summary).toBeVisible();
+  await expect(bluffs).toBeVisible();
+  const place = page.getByRole("button", { name: /^Place Poisoned on/ });
+  await place.click();
+  await expect(
+    page.getByRole("region", { name: "Place Poisoned" }),
+  ).toBeFocused();
+  await expect(summary).toBeHidden();
+  await expect(bluffs).toBeHidden();
+  await page.getByRole("button", { name: "Cancel Reminder Placement" }).click();
+  await expect(place).toBeFocused();
+  await expect(bluffs).toBeVisible();
+
+  await summary.click();
+  await expect(bluffs).toBeHidden();
+  await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
+
+  // At this width the last reminder starts partially outside the picker.
+  await page.setViewportSize({ width: 720, height: 360 });
+  await tokens.nth(3).focus();
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(tokens.last()).toBeFocused();
+  await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
+
+  const wrong = page.getByRole("button", {
+    name: /^Place Wrong reminder from Investigator/,
+  });
+  await wrong.click();
+  await expect(page.getByRole("region", { name: "Place Wrong" })).toBeFocused();
+  await expect(bluffs).toBeHidden();
+  await expect(wrong).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(wrong).toBeFocused();
+  await expect(bluffs).toBeVisible();
+
+  // Choosing a setup reminder closes Game. Reopening it restores the picker.
+  await page.getByRole("button", { name: "Game", exact: true }).click();
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
+  // Reminders must leave the tab order as soon as the picker closes.
+  await summary.press("Enter");
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(bluffs).toBeFocused();
+  await expect(bluffs).toBeVisible();
+});
+
+test("@tablet missing setup reminders can be placed directly on the board", async ({
   createActor,
 }) => {
   const storyteller = await createActor();
@@ -297,15 +381,12 @@ test("@tablet missing setup reminders place directly from the compact tray", asy
   const assignment = `${washerwomanSeat.playerName} was assigned the Washerwoman`;
   await expect(setup.getByRole("listitem")).toContainText([assignment]);
 
-  const summary = storyteller.page.getByRole("button", {
-    name: "Missing reminders 2",
+  const reminders = storyteller.page.getByRole("complementary", {
+    name: "Missing setup reminders",
   });
-  await expect(summary).toBeVisible();
-  await expect(summary).toHaveAttribute("aria-expanded", "false");
-
-  const summaryBounds = await summary.boundingBox();
-  if (!summaryBounds)
-    throw new Error("Missing reminder summary has no bounds.");
+  await expect(reminders).toBeVisible();
+  const reminderBounds = await reminders.boundingBox();
+  if (!reminderBounds) throw new Error("Missing reminder group has no bounds.");
   const overlappingPlayers = await storyteller.page
     .locator(".canvas-player-position .player-token")
     .evaluateAll(
@@ -319,11 +400,9 @@ test("@tablet missing setup reminders place directly from the compact tray", asy
             warningBounds.y + warningBounds.height > playerBounds.top;
           return overlaps ? [player.getAttribute("aria-label")] : [];
         }),
-      summaryBounds,
+      reminderBounds,
     );
   expect(overlappingPlayers).toEqual([]);
-
-  await summary.click();
 
   const townsfolkAction = storyteller.page.getByRole("button", {
     name: "Place Townsfolk reminder from Washerwoman; 1 copy missing",
@@ -340,7 +419,12 @@ test("@tablet missing setup reminders place directly from the compact tray", asy
     name: "Place Townsfolk",
   });
   await expect(placementDock).toBeFocused();
-  await expect(summary).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    placementDock.getByRole("heading", { name: "Choose a player" }),
+  ).toBeVisible();
+  await expect(placementDock.getByText("Townsfolk")).toBeVisible();
+  await expect(placementDock.getByText("Washerwoman")).toBeVisible();
+  await expect(reminders).toBeHidden();
   await expect(townsfolkAction).not.toBeVisible();
 
   const targetPlayer = storyteller.page
@@ -357,11 +441,7 @@ test("@tablet missing setup reminders place directly from the compact tray", asy
       name: `Townsfolk reminder on ${targetPlayerName}`,
     }),
   ).toBeVisible();
-  await expect(
-    storyteller.page.getByRole("button", {
-      name: "Missing reminders 1",
-    }),
-  ).toHaveAttribute("aria-expanded", "true");
+  await expect(reminders).toBeVisible();
   await expect(townsfolkAction).toHaveCount(0);
 
   const wrongAction = storyteller.page.getByRole("button", {
