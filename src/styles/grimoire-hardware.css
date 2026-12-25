@@ -316,6 +316,11 @@
       grid-area: 2 / 1;
       visibility: hidden;
       width: 0;
+
+      @media (prefers-reduced-motion: no-preference) {
+        opacity: 0;
+        translate: -8px 0;
+      }
     }
   }
 
@@ -330,6 +335,12 @@
     .board-setup-warning-scroll {
       overflow-x: auto;
       max-width: calc(100cqw - 48px);
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          opacity var(--motion-standard) ease,
+          translate var(--motion-slow) var(--ease-out);
+      }
     }
 
     & + .board-bluff-rack {
