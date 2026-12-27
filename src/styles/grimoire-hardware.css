@@ -225,8 +225,7 @@
 }
 
 .board-token-groups :focus-visible .tactile-surface,
-.board-setup-warning-summary:focus-visible strong,
-.board-setup-warning-summary[aria-expanded="true"]:focus-visible svg {
+.board-setup-warning-summary:focus-visible strong {
   outline: 2px solid var(--grimoire-hardware-accent);
   outline-offset: 1px;
   box-shadow: none;
@@ -298,43 +297,31 @@
   }
 }
 
-/* Keep the row in place through both directions of the compact picker. */
+/* Reserve the same tap target when the reminders open and close. */
 .board-setup-warning[data-compact] {
-  grid-template-columns: 44px max-content;
-  column-gap: 4px;
+  --summary-width: 80px;
+  grid-template-columns: var(--summary-width) max-content;
 
   .board-token-heading {
     grid-column: 1 / -1;
-    width: 100px;
+    width: var(--summary-width);
 
-    /* Anchor the label over the count and let only the trailing rule grow. */
+    /* Anchor the label over the toggle and let only the trailing rule grow. */
     &::before {
-      flex: 0 0 18px;
+      flex: 0 0 8px;
     }
   }
 
   .board-setup-warning-summary {
-    position: relative;
+    z-index: 1; /* Keep the sliding row clear of the toggle's hit area. */
     display: flex;
-    width: 100px;
+    gap: 4px;
     margin-top: 4px;
-
-    strong {
-      position: absolute;
-    }
-
-    svg {
-      width: 34px;
-      height: 34px;
-      padding: 8px;
-      border-radius: 50%;
-      transform: translateX(29px);
-    }
   }
 
   .board-setup-warning-scroll {
     overflow-x: auto;
-    max-width: calc(100cqw - 48px);
+    max-width: calc(100cqw - var(--summary-width));
 
     &[inert] {
       visibility: hidden;
@@ -348,16 +335,8 @@
       width: 100%;
     }
 
-    .board-setup-warning-summary {
-      width: 44px;
-
-      strong {
-        opacity: 0;
-      }
-
-      svg {
-        transform: translateX(0) rotateY(180deg);
-      }
+    .board-setup-warning-summary svg {
+      transform: rotateY(180deg);
     }
 
     & + .board-bluff-rack {
@@ -375,8 +354,7 @@
       --picker-motion: var(--motion-slow) ease-in-out;
     }
 
-    .board-token-heading,
-    .board-setup-warning-summary {
+    .board-token-heading {
       transition: width var(--picker-motion);
     }
 
@@ -384,7 +362,6 @@
       transition: transform var(--picker-motion);
     }
 
-    .board-setup-warning-summary strong,
     & + .board-bluff-rack {
       transition: opacity var(--motion-fast) ease-in 30ms;
     }
@@ -396,11 +373,9 @@
         visibility var(--picker-motion);
     }
 
-    &[data-compact-open] .board-setup-warning-summary strong,
     .board-setup-warning-scroll[inert] {
       transition-duration: var(--motion-fast);
       transition-timing-function: ease-out;
-      transition-delay: 0s;
     }
   }
 }

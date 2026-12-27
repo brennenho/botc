@@ -314,9 +314,11 @@ test("@smoke @tablet setup reminders switch to the compact picker only when they
   await expect(place).toBeFocused();
   await expect(bluffs).toBeVisible();
 
+  const toggleBounds = await summary.boundingBox();
   await summary.click();
   await expect(bluffs).toBeHidden();
   await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
+  expect(await summary.boundingBox()).toEqual(toggleBounds);
 
   // At this width the last reminder starts partially outside the picker.
   await page.setViewportSize({ width: 720, height: 360 });
