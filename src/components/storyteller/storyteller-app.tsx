@@ -275,12 +275,23 @@ export function StorytellerApp({
           onMoveReminder={moveReminder}
         />
         {!redacted && (
-          <DemonBluffRack
-            bluffs={bluffs}
-            editionId={snapshot.game.edition}
-            usedRoleIds={usedRoleIds}
-            onConfirm={chooseBluffs}
-          />
+          <div className="board-token-groups">
+            {setupReminderWarnings.length > 0 && (
+              <SetupReminderWarningTray
+                warnings={setupReminderWarnings}
+                pendingReminderKey={pendingReminder?.key ?? null}
+                onSelectReminder={view.toggleSetupReminder}
+              />
+            )}
+            {!pendingReminder && (
+              <DemonBluffRack
+                bluffs={bluffs}
+                editionId={snapshot.game.edition}
+                usedRoleIds={usedRoleIds}
+                onConfirm={chooseBluffs}
+              />
+            )}
+          </div>
         )}
       </div>
 
@@ -358,14 +369,6 @@ export function StorytellerApp({
           seats={snapshot.seats}
           gameTokens={snapshot.gameTokens}
           onClose={dialogs.returnToGrimoire}
-        />
-      )}
-
-      {!redacted && setupReminderWarnings.length > 0 && (
-        <SetupReminderWarningTray
-          warnings={setupReminderWarnings}
-          pendingReminderKey={pendingReminder?.key ?? null}
-          onSelectReminder={view.toggleSetupReminder}
         />
       )}
 

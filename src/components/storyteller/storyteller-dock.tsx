@@ -9,7 +9,6 @@ import {
 } from "@/components/grimoire/grimoire-panel-tabs";
 import type { GrimoirePanel } from "@/components/storyteller/grimoire-side-sheet";
 import { RevealIcon } from "@/components/storyteller/reveal-icon";
-import { ReminderIcon } from "@/components/storyteller/reminder-icon";
 import { ReminderToken } from "@/components/storyteller/reminder-token";
 import { ConfirmRemoveButton } from "@/components/storyteller/remove-player-button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -72,30 +71,31 @@ export function StorytellerDock({
         <section
           ref={placementDockRef}
           className={cn(
-            "storyteller-context-drawer reminder-placement-dock",
+            "reminder-placement-dock",
             sheetVisible && "is-sheet-adjacent",
           )}
           aria-label={`Place ${pendingReminder.label}`}
           aria-live="polite"
           tabIndex={-1}
         >
-          <div className="storyteller-dock player-dock" role="toolbar">
-            <span className="reminder-placement-icon">
-              <ReminderIcon />
-            </span>
-            <div className="player-inspector-identity">
-              <strong>Place {pendingReminder.label}</strong>
-              <span>Select a Player Token · {pendingReminder.sourceName}</span>
-            </div>
-            <IconButton
-              label="Cancel Reminder Placement"
-              variant="quiet"
-              tooltipSide="top"
-              onClick={onCancelReminderPlacement}
-            >
-              <X className="size-4" />
-            </IconButton>
+          <h2 className="board-token-heading">Choose a player</h2>
+          <ReminderToken
+            label={pendingReminder.label}
+            roleId={pendingReminder.roleId}
+            size={32}
+          />
+          <div className="player-inspector-identity">
+            <strong>{pendingReminder.label}</strong>
+            <span>{pendingReminder.sourceName}</span>
           </div>
+          <IconButton
+            label="Cancel Reminder Placement"
+            variant="quiet"
+            className="size-11 text-[var(--grimoire-hardware-text)]"
+            onClick={onCancelReminderPlacement}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </IconButton>
         </section>
       </>
     );
