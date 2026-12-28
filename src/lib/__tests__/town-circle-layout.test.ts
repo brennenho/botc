@@ -40,6 +40,11 @@ describe("responsive town circle", () => {
     expect(isDefaultTownCrowded({ width: 1440, height: 900 }, 15)).toBe(false);
   });
 
+  it("fits the town when the lowest player label would cover the reminder controls", () => {
+    expect(isDefaultTownCrowded({ width: 1024, height: 640 }, 8)).toBe(true);
+    expect(isDefaultTownCrowded({ width: 1024, height: 900 }, 8)).toBe(false);
+  });
+
   it.each([
     { width: 740, height: 360 },
     { width: 844, height: 390 },

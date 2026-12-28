@@ -29,7 +29,7 @@ const MIN_COMPACT_TOKEN_SIZE = 44;
 const TOKEN_SIZE_STEP = 2;
 const DESKTOP_LABEL_HEIGHT = 36;
 
-// Leave room for the toolbar, right-hand dock and Demon bluff rack.
+// Leave room for the toolbar, right-hand dock, reminders and bluffs.
 export const STORYTELLER_BOARD_INSETS = {
   top: 86,
   right: 36,
@@ -46,11 +46,17 @@ export function isDefaultTownCrowded(
     getDefaultPlayerPosition(index, seatCount),
   );
   const size = getGrimoirePlayerTokenSize(seatCount);
+  const labelExtent = size / 2 + DESKTOP_LABEL_HEIGHT;
+  const bottom = boardSize.height - STORYTELLER_BOARD_INSETS.bottom;
+
+  for (const position of positions) {
+    const y = (position.y / 100) * boardSize.height;
+    if (y - labelExtent < 0 || y + labelExtent > bottom) return true;
+  }
+
   return (
-    (positions[0]!.y / 100) * boardSize.height <
-      size / 2 + DESKTOP_LABEL_HEIGHT ||
     getMinimumAdjacentDistance(positions, boardSize) <
-      size + DESKTOP_LABEL_HEIGHT
+    size + DESKTOP_LABEL_HEIGHT
   );
 }
 
