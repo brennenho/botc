@@ -194,12 +194,9 @@ export function useGrimoireView(
     });
   }
 
-  function toggleSetupReminder(reminder: ReminderDefinition) {
+  function selectSetupReminder(reminder: ReminderDefinition) {
     if (guide?.referenceOpen) closePanel();
-    setView({
-      ...board,
-      pendingReminder: pendingReminder?.key === reminder.key ? null : reminder,
-    });
+    setView({ ...board, pendingReminder: reminder });
   }
 
   function clearSelection() {
@@ -253,7 +250,7 @@ export function useGrimoireView(
     closePanel,
     selectSeat,
     selectReminder,
-    toggleSetupReminder,
+    selectSetupReminder,
     clearSelection,
     dismissLayer,
     reset: () => setView(board),

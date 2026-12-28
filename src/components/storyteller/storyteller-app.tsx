@@ -69,6 +69,7 @@ export function StorytellerApp({
     pendingReminder,
     guideTarget,
   } = view;
+  const placingReminder = pendingReminder !== null;
   const [redacted, setRedacted] = useState(false);
   const {
     updateSeat,
@@ -238,7 +239,7 @@ export function StorytellerApp({
           redacted={redacted}
           selectedSeatId={selectedSeatId}
           selectedReminderId={selectedReminderId}
-          placingReminder={pendingReminder !== null}
+          placingReminder={placingReminder}
           shortcutsEnabled={!redacted && !view.guideStep}
           guideStep={guideTarget ? view.guideStep : undefined}
           onlineSeatIds={presence.onlineSeatIds}
@@ -279,11 +280,11 @@ export function StorytellerApp({
             {setupReminderWarnings.length > 0 && (
               <SetupReminderWarningTray
                 warnings={setupReminderWarnings}
-                pendingReminderKey={pendingReminder?.key ?? null}
-                onSelectReminder={view.toggleSetupReminder}
+                placingReminder={placingReminder}
+                onSelectReminder={view.selectSetupReminder}
               />
             )}
-            {!pendingReminder && (
+            {!placingReminder && (
               <DemonBluffRack
                 bluffs={bluffs}
                 editionId={snapshot.game.edition}
