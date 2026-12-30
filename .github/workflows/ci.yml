@@ -295,11 +295,12 @@ jobs:
         env:
           SUPABASE_TELEMETRY_DISABLED: "true"
 
-  test-report-comment:
-    name: test report comment
+  test-report:
+    name: test report
     needs: [tests, integration]
     if: >-
-      ${{ always() &&
+      ${{ !cancelled() &&
+          github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
@@ -308,7 +309,7 @@ jobs:
       pull-requests: write
 
     steps:
-      - name: Update test report comment
+      - name: Update test results in the pull request description
         uses: actions/github-script@v9
         env:
           COVERAGE_REPORT_URL: ${{ needs.tests.outputs.coverage-url }}
@@ -320,7 +321,8 @@ jobs:
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         with:
           script: |
-            const marker = "<!-- botc-multiplayer-integration-report -->";
+            const startMarker = "<!-- botc-test-report:start -->";
+            const endMarker = "<!-- botc-test-report:end -->";
             const labels = {
               success: "✅ Passed",
               failure: "❌ Failed",
@@ -339,23 +341,20 @@ jobs:
             const integrationResource = process.env.INTEGRATION_REPORT_URL
               ? `[View integration report & artifacts](${process.env.INTEGRATION_REPORT_URL})`
               : "_No integration report artifact was produced._";
-            const body = [
-              marker,
-              "## Automated Test Results",
+            const report = [
+              startMarker,
+              "<details>",
+              `<summary><strong>Automated Test Results</strong> · Unit ${coverageResult} · Integration ${integrationResult}</summary>`,
               "",
               `_Last run: <relative-time datetime="${lastRunIso}">${lastRunFallback}</relative-time>_`,
               "",
               "### Unit & Component Tests",
-              "",
-              `#### ${coverageResult}`,
               "",
               process.env.COVERAGE_SUMMARY || "_Coverage totals were unavailable._",
               "",
               coverageResource,
               "",
               "### Multiplayer Integration Tests",
-              "",
-              `#### ${integrationResult}`,
               "",
               process.env.INTEGRATION_SUMMARY || "_Detailed integration results were unavailable._",
               "",
@@ -366,25 +365,38 @@ jobs:
               `[View workflow run](${process.env.RUN_URL})`,
               "",
               "_Available report artifacts are retained for 14 days._",
+              "",
+              "</details>",
+              endMarker,
             ].join("\n");
-            const comments = await github.paginate(
-              github.rest.issues.listComments,
-              { ...context.repo, issue_number: context.issue.number, per_page: 100 },
-            );
-            const existing = comments.find(
-              (comment) =>
-                comment.user?.type === "Bot" && comment.body?.includes(marker),
-            );
-            if (existing) {
-              await github.rest.issues.updateComment({
-                ...context.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                ...context.repo,
-                issue_number: context.issue.number,
-                body,
-              });
+
+            // The author may have edited the description while the tests ran.
+            const { number, head } = context.payload.pull_request;
+            const pull = { ...context.repo, pull_number: number };
+            const { data: pr } = await github.rest.pulls.get(pull);
+            if (pr.state !== "open" || pr.head.sha !== head.sha) {
+              core.info("Skipping results for a closed or superseded pull request.");
+              return;
             }
+
+            const current = pr.body ?? "";
+            const start = current.indexOf(startMarker);
+            const end = current.indexOf(endMarker);
+            let body;
+            if (start === -1 && end === -1) {
+              body = current ? `${current}\n\n${report}` : report;
+            } else if (
+              start !== -1 && end > start &&
+              start === current.lastIndexOf(startMarker) &&
+              end === current.lastIndexOf(endMarker)
+            ) {
+              body = current.slice(0, start) + report + current.slice(end + endMarker.length);
+            } else {
+              core.warning("Ambiguous test report markers. Leaving the PR description unchanged.");
+              return;
+            }
+            if (body.length > 65536) {
+              core.warning("The test report would exceed the PR description limit. Skipping update.");
+              return;
+            }
+            await github.rest.pulls.update({ ...pull, body });

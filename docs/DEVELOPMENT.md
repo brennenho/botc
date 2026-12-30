@@ -220,11 +220,12 @@ additional WebKit workflow uploads the same diagnostics as
 `webkit-integration-report`. The independent unit test job uploads its HTML and
 JSON coverage report as the 14-day `unit-test-coverage` artifact.
 
-Same-repository pull requests receive one sticky comment that combines the unit
-coverage totals with the browser pass, failure, flaky, and skipped totals;
-duration; a viewer-local last-run time; failed test details; and links to both
-pull request artifacts. Unit and browser tests remain separate CI checks and run
-in parallel.
+On same-repository pull requests, CI adds a collapsible **Automated Test Results**
+section to the PR description. Both test statuses are visible when collapsed.
+Expand the section for coverage, browser test totals, duration, failure details,
+the last run time, and links to the workflow and both artifacts. Each run updates
+only the text between the hidden report markers. Keep your own notes outside
+that section. Unit and browser tests remain separate CI checks and run in parallel.
 
 When adding tests, create a new game for every scenario, give every actor a
 separate browser context, prefer accessible labels over test IDs, and wait on
