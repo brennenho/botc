@@ -33,6 +33,7 @@ function retryAfterSeconds(response: Response) {
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   let response: Response;
+  let body: unknown;
   try {
     response = await fetch(url, {
       ...init,
@@ -41,7 +42,15 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
         ...init?.headers,
       },
     });
-  } catch (cause) {
+    body = await response.json().catch((cause: unknown) => {
+      // WebKit reports malformed JSON as a DOMException named SyntaxError.
+      if (cause instanceof Error && cause.name === "SyntaxError") return;
+      // A failed download can follow a 200. Preserve known HTTP errors like 403.
+      if (response.ok) throw cause;
+    });
+  } catch (error) {
+    // WebKit can abort a timed-out body read with a generic AbortError.
+    const cause: unknown = init?.signal?.reason ?? error;
     if (cause instanceof DOMException && cause.name === "AbortError")
       throw cause;
     throw new AppError(
@@ -51,7 +60,6 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     );
   }
 
-  const body: unknown = await response.json().catch(() => undefined);
   if (response.ok && body !== undefined) return body as T;
 
   const { status, headers } = response;
@@ -66,16 +74,18 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     });
   }
 
+  const requestId = headers.get("x-vercel-id") ?? headers.get("x-request-id");
   const diagnostics = {
     method: init?.method ?? "GET",
     source: "api_client",
     status,
     url: url.replace(/[?#].*$/, ""),
+    content_type: headers.get("content-type") ?? "unknown",
+    ...(requestId && { request_id: requestId }),
   };
 
   // A proxy can return a 403 even when the game cookie is valid.
   if (status === 403) {
-    const requestId = headers.get("x-vercel-id") ?? headers.get("x-request-id");
     const error = new AppError(
       "access_blocked",
       "Access to the game server was blocked.",
@@ -85,12 +95,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
         retryAfterSeconds: retryAfter,
       },
     );
-    captureException(error, {
-      ...diagnostics,
-      failure: error.code,
-      content_type: headers.get("content-type") ?? "unknown",
-      ...(requestId && { request_id: requestId }),
-    });
+    captureException(error, { ...diagnostics, failure: error.code });
     throw error;
   }
 

@@ -26,8 +26,15 @@ const routeContext = {
   }),
 };
 
+function interruptedResponse(cause: Error) {
+  return new Response(
+    new ReadableStream({ start: (controller) => controller.error(cause) }),
+  );
+}
+
 afterEach(() => {
   captureException.mockReset();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -133,6 +140,54 @@ describe("API request errors", () => {
     });
   });
 
+  it("treats a dropped player refresh after HTTP 200 as a network failure", async () => {
+    vi.stubGlobal("fetch", async () =>
+      interruptedResponse(new TypeError("Load failed")),
+    );
+
+    await expect(fetchPlayerGame("ABC234", "seat-id")).rejects.toMatchObject({
+      code: "network",
+      retryable: true,
+    });
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("recognizes a save timeout when WebKit aborts the response body", async () => {
+    const timeout = new DOMException("Timed out", "TimeoutError");
+    vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(
+      AbortSignal.abort(timeout),
+    );
+    vi.stubGlobal("fetch", async () =>
+      interruptedResponse(new DOMException("Aborted", "AbortError")),
+    );
+
+    await expect(
+      updateStorytellerGame("ABC234", { expectedVersion: 1, phase: "night" }),
+    ).rejects.toMatchObject({ code: "network", retryable: true });
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("preserves cancellation while reading a storyteller refresh", async () => {
+    const abort = new DOMException("Canceled", "AbortError");
+    vi.stubGlobal("fetch", async () => interruptedResponse(abort));
+
+    await expect(fetchStorytellerGame("ABC234")).rejects.toBe(abort);
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("reports malformed JSON when WebKit rejects with a DOMException", async () => {
+    const response = new Response("not-json");
+    vi.spyOn(response, "json").mockRejectedValue(
+      new DOMException("Invalid JSON", "SyntaxError"),
+    );
+    vi.stubGlobal("fetch", async () => response);
+
+    await expect(fetchStorytellerGame("ABC234")).rejects.toMatchObject({
+      code: "invalid_response",
+    });
+    expect(captureException).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ["GET", "text/html", "<html>blocked</html>"],
     ["PATCH", "text/html", "<html>blocked</html>"],
@@ -208,13 +263,16 @@ describe("API request errors", () => {
     );
   });
 
-  it("normalizes malformed responses", async () => {
+  it.each([200, 502])("reports malformed JSON on HTTP %i", async (status) => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
         new Response("not-json", {
-          status: 502,
-          headers: { "Content-Type": "text/plain" },
+          status,
+          headers: {
+            "Content-Type": "text/plain",
+            "x-request-id": "request-id",
+          },
         }),
       ),
     );
@@ -224,17 +282,21 @@ describe("API request errors", () => {
     await expect(request).rejects.toMatchObject({
       name: "AppError",
       code: "invalid_response",
-      status: 502,
+      status,
       retryable: true,
     });
-    expect(captureException).toHaveBeenCalledWith(
+    expect(captureException.mock.calls[0]?.[0]).not.toHaveProperty("cause");
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ code: "invalid_response" }),
-      expect.objectContaining({
+      {
         failure: "invalid_json_response",
+        method: "GET",
         url: "/api/player",
         source: "api_client",
-        status: 502,
-      }),
+        status,
+        content_type: "text/plain",
+        request_id: "request-id",
+      },
     );
   });
 });
