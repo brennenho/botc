@@ -288,11 +288,11 @@ test("@smoke @tablet setup reminders switch to the compact picker only when they
   await expect(tokens).toHaveCount(5);
   await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
 
-  // At the same board width, the town can leave just a corner or the full bottom row.
-  await page.setViewportSize({ width: 800, height: 760 });
+  // At the same width, the fitted layout frees the full bottom row.
+  await page.setViewportSize({ width: 800, height: 790 });
   await expect(summary).toBeVisible();
   await expect(tokens).toHaveCount(0);
-  await page.setViewportSize({ width: 800, height: 390 });
+  await page.setViewportSize({ width: 800, height: 760 });
   await expect(summary).toBeHidden();
   await expect(tokens.last()).toBeInViewport({ ratio: 0.99 });
 
@@ -352,11 +352,11 @@ test("@tablet missing setup reminders can be placed directly on the board", asyn
   createActor,
 }) => {
   const storyteller = await createActor();
-  await storyteller.page.setViewportSize({ width: 1024, height: 768 });
-  const created = await createGameViaApi(storyteller, { playerCount: 7 });
+  await storyteller.page.setViewportSize({ width: 1024, height: 640 });
+  const created = await createGameViaApi(storyteller, { playerCount: 8 });
   const snapshot = created.snapshot;
   const joinCode = snapshot.game.joinCode;
-  const washerwomanSeat = snapshot.seats[0]!;
+  const washerwomanSeat = snapshot.seats[4]!;
   const update = await patchStorytellerViaApi(
     storyteller,
     joinCode,
@@ -387,24 +387,19 @@ test("@tablet missing setup reminders can be placed directly on the board", asyn
     name: "Missing setup reminders",
   });
   await expect(reminders).toBeVisible();
-  const reminderBounds = await reminders.boundingBox();
-  if (!reminderBounds) throw new Error("Missing reminder group has no bounds.");
-  const overlappingPlayers = await storyteller.page
-    .locator(".canvas-player-position .player-token")
-    .evaluateAll(
-      (players, warningBounds) =>
-        players.flatMap((player) => {
-          const playerBounds = player.getBoundingClientRect();
-          const overlaps =
-            warningBounds.x < playerBounds.right &&
-            warningBounds.x + warningBounds.width > playerBounds.left &&
-            warningBounds.y < playerBounds.bottom &&
-            warningBounds.y + warningBounds.height > playerBounds.top;
-          return overlaps ? [player.getAttribute("aria-label")] : [];
-        }),
-      reminderBounds,
+
+  const labels = storyteller.page.locator(
+    ".canvas-player-position .player-name-label",
+  );
+  await expect(labels).toHaveCount(snapshot.seats.length);
+  const bottomOfTown = () =>
+    labels.evaluateAll((items) =>
+      Math.max(...items.map((item) => item.getBoundingClientRect().bottom)),
     );
-  expect(overlappingPlayers).toEqual([]);
+  const townBottom = await bottomOfTown();
+  expect(
+    await reminders.evaluate((el) => el.getBoundingClientRect().top),
+  ).toBeGreaterThan(townBottom);
 
   const townsfolkAction = storyteller.page.getByRole("button", {
     name: "Place Townsfolk reminder from Washerwoman; 1 copy missing",
@@ -426,6 +421,10 @@ test("@tablet missing setup reminders can be placed directly on the board", asyn
   ).toBeVisible();
   await expect(placementDock.getByText("Townsfolk")).toBeVisible();
   await expect(placementDock.getByText("Washerwoman")).toBeVisible();
+  expect(await bottomOfTown()).toBe(townBottom);
+  expect(
+    await placementDock.evaluate((el) => el.getBoundingClientRect().top),
+  ).toBeGreaterThan(townBottom);
   await expect(reminders).toBeHidden();
   await expect(townsfolkAction).not.toBeVisible();
 

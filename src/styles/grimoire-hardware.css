@@ -269,7 +269,7 @@
   }
 
   @media (min-height: 840px) {
-    inset: auto 30px 24px;
+    inset-inline: 30px;
 
     @container (width >= 1150px) {
       .board-setup-warning-tokens:has(:nth-child(4)) {
