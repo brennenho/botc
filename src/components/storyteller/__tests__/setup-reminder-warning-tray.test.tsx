@@ -31,14 +31,14 @@ const warnings: SetupReminderWarning[] = [
 afterEach(() => cleanup());
 
 describe("SetupReminderWarningTray", () => {
-  it("turns each missing reminder into its physical reminder action", async () => {
+  it("starts placement with the selected reminder and reports missing copies", async () => {
     const user = userEvent.setup();
     const onSelectReminder = vi.fn();
     render(
       <TooltipProvider delay={0} closeDelay={0}>
         <SetupReminderWarningTray
           warnings={warnings}
-          pendingReminderKey={null}
+          placingReminder={false}
           onSelectReminder={onSelectReminder}
         />
       </TooltipProvider>,
@@ -50,6 +50,7 @@ describe("SetupReminderWarningTray", () => {
     await user.hover(action);
     expect(await screen.findByText("Tea Lady: Cannot Die")).toBeVisible();
     expect(action).not.toHaveAttribute("title");
+    expect(action).not.toHaveAttribute("aria-pressed");
     await user.click(action);
 
     expect(onSelectReminder).toHaveBeenCalledWith(
@@ -60,83 +61,37 @@ describe("SetupReminderWarningTray", () => {
     );
   });
 
-  it("exposes and preserves the compact tray state during placement", async () => {
+  it("restores the expanded picker and focus after cancellation", async () => {
     const user = userEvent.setup();
     const onSelectReminder = vi.fn();
-    const { rerender } = render(
+    const tray = (placingReminder: boolean) => (
       <SetupReminderWarningTray
         warnings={warnings}
-        pendingReminderKey={null}
+        placingReminder={placingReminder}
         onSelectReminder={onSelectReminder}
-      />,
+      />
     );
+    const { rerender } = render(tray(false));
 
     const summary = screen.getByRole("button", {
       name: "Missing reminders 4",
     });
     await user.click(summary);
     expect(summary).toHaveAttribute("aria-expanded", "true");
-    expect(summary).toHaveAccessibleName("Missing reminders 4");
 
-    const definition = getReminderDefinition(
-      roleById.get("washerwoman")!,
-      "Townsfolk",
-    );
-    rerender(
-      <SetupReminderWarningTray
-        warnings={warnings}
-        pendingReminderKey={definition.key}
-        onSelectReminder={onSelectReminder}
-      />,
-    );
-    expect(summary).toHaveAttribute("aria-expanded", "false");
-
-    rerender(
-      <SetupReminderWarningTray
-        warnings={warnings}
-        pendingReminderKey={null}
-        onSelectReminder={onSelectReminder}
-      />,
-    );
-    expect(summary).toHaveAttribute("aria-expanded", "true");
-  });
-
-  it("marks the armed reminder and returns focus when placement ends", async () => {
-    const user = userEvent.setup();
-    const onSelectReminder = vi.fn();
-    const definition = getReminderDefinition(
-      roleById.get("washerwoman")!,
-      "Wrong",
-    );
-    const { rerender } = render(
-      <SetupReminderWarningTray
-        warnings={warnings}
-        pendingReminderKey={null}
-        onSelectReminder={onSelectReminder}
-      />,
-    );
     const action = screen.getByRole("button", {
       name: "Place Wrong reminder from Washerwoman; 1 copy missing",
     });
 
     await user.click(action);
-    rerender(
-      <SetupReminderWarningTray
-        warnings={warnings}
-        pendingReminderKey={definition.key}
-        onSelectReminder={onSelectReminder}
-      />,
-    );
-    expect(action).toHaveAttribute("aria-pressed", "true");
+    rerender(tray(true));
+    expect(summary).not.toBeVisible();
+    expect(action).not.toBeVisible();
+    action.blur(); // jsdom keeps focus on hidden buttons.
 
-    rerender(
-      <SetupReminderWarningTray
-        warnings={warnings}
-        pendingReminderKey={null}
-        onSelectReminder={onSelectReminder}
-      />,
-    );
+    rerender(tray(false));
+    expect(summary).toHaveAttribute("aria-expanded", "true");
+    expect(action).toBeVisible();
     expect(action).toHaveFocus();
-    expect(action).toHaveAttribute("aria-pressed", "false");
   });
 });

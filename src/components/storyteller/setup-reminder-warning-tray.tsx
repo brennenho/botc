@@ -14,20 +14,18 @@ import {
 
 export function SetupReminderWarningTray({
   warnings,
-  pendingReminderKey,
+  placingReminder,
   onSelectReminder,
 }: {
   warnings: SetupReminderWarning[];
-  pendingReminderKey: string | null;
+  placingReminder: boolean;
   onSelectReminder: (definition: ReminderDefinition) => void;
 }) {
   // Only animate a deliberate toggle, never a change in available space.
   const [compact, setCompact] = useState<"auto" | "toggled">();
   const [compactOpen, setCompactOpen] = useState(false);
   const tokenGridId = useId();
-  const triggerRefs = useRef(new Map<string, HTMLButtonElement>());
-  const restoreFocusKeyRef = useRef<string | null>(null);
-  const previousPendingKeyRef = useRef<string | null>(null);
+  const placementOriginRef = useRef<HTMLButtonElement | null>(null);
   const items = warnings.flatMap((warning) => {
     const role = roleById.get(warning.roleId);
     if (!role) return [];
@@ -38,7 +36,6 @@ export function SetupReminderWarningTray({
     }));
   });
   const totalMissing = items.reduce((total, item) => total + item.count, 0);
-  const compactVisible = compactOpen && pendingReminderKey === null;
 
   // The tray reserves the space beside the bluffs, even while the picker is open.
   // The grid keeps its natural width, including any second row.
@@ -59,22 +56,15 @@ export function SetupReminderWarningTray({
   }, []);
 
   useLayoutEffect(() => {
-    const previousPendingKey = previousPendingKeyRef.current;
-    previousPendingKeyRef.current = pendingReminderKey;
-
-    if (previousPendingKey === null || pendingReminderKey !== null) return;
-
-    const restoreFocusKey = restoreFocusKeyRef.current;
-    restoreFocusKeyRef.current = null;
-    if (!restoreFocusKey) return;
-
-    triggerRefs.current.get(restoreFocusKey)?.focus({ preventScroll: true });
-  }, [pendingReminderKey]);
+    if (placingReminder) return;
+    placementOriginRef.current?.focus({ preventScroll: true });
+    placementOriginRef.current = null;
+  }, [placingReminder]);
 
   return (
     <aside
       className="board-setup-warning"
-      hidden={pendingReminderKey !== null}
+      hidden={placingReminder}
       aria-label="Missing setup reminders"
       data-compact={compact}
       data-compact-open={compactOpen ? "" : undefined}
@@ -84,7 +74,7 @@ export function SetupReminderWarningTray({
         type="button"
         className="board-setup-warning-summary"
         aria-label={`Missing reminders ${totalMissing}`}
-        aria-expanded={compactVisible}
+        aria-expanded={compactOpen}
         aria-controls={tokenGridId}
         onClick={() => {
           setCompact("toggled");
@@ -117,7 +107,6 @@ export function SetupReminderWarningTray({
       >
         <div className="board-setup-warning-tokens" ref={observeReminderFit}>
           {items.map(({ count, definition }) => {
-            const active = pendingReminderKey === definition.key;
             const missingLabel = `${count} ${count === 1 ? "copy" : "copies"} missing`;
 
             return (
@@ -126,20 +115,15 @@ export function SetupReminderWarningTray({
                 content={`${definition.sourceName}: ${definition.label}`}
               >
                 <ReminderTokenAction
-                  ref={(node) => {
-                    if (node) triggerRefs.current.set(definition.key, node);
-                    else triggerRefs.current.delete(definition.key);
-                  }}
                   className="board-setup-warning-token"
                   actionLabel={`Place ${definition.label} reminder from ${definition.sourceName}; ${missingLabel}`}
                   reminderLabel={definition.label}
                   roleId={definition.roleId}
                   tokenSize="tray"
                   count={count}
-                  selected={active}
                   caption={definition.label}
-                  onClick={() => {
-                    restoreFocusKeyRef.current = definition.key;
+                  onClick={(event) => {
+                    placementOriginRef.current = event.currentTarget;
                     onSelectReminder(definition);
                   }}
                 />
