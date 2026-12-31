@@ -277,9 +277,17 @@ describe("storyteller sync", () => {
 
   it("recognizes an edit already saved when its response was lost", async () => {
     const sync = start();
-    write.mockRejectedValueOnce(new AppError("network", "Offline"));
+    const offline = new AppError("network", "Offline");
+    write.mockRejectedValueOnce(offline);
     sync.commit({ phase: "night" });
     await vi.waitFor(() => expect(sync.getState().saveState).toBe("pending"));
+
+    read.mockRejectedValueOnce(offline);
+    await sync.refresh();
+    expect(write).toHaveBeenCalledOnce();
+    expect(sync.getState().pendingCount).toBe(1);
+    expect(localStorage.length).toBe(1);
+
     const saved = game();
     saved.game.phase = "night";
     saved.game.version = 2;
@@ -291,6 +299,7 @@ describe("storyteller sync", () => {
       saveState: "synced",
     });
     expect(write).toHaveBeenCalledOnce();
+    expect(localStorage.length).toBe(0);
   });
 
   it("does not replay a restored edit that another tab saved during the initial read", async () => {
